@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Poly Field — Low-Poly 3D FPS Prototype</title>
+  <title>My Dino Collection — Main Lobby</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2348b942'/%3E%3Cpolygon points='16,4 28,26 4,26' fill='%23ffe047' stroke='%23182b9c' stroke-width='2.5'/%3E%3C/svg%3E" />
   <style>
     * {
@@ -339,6 +339,278 @@
       z-index: 30;
     }
 
+    /* Crosshair target state & Interact Prompt */
+    #crosshair.targeting #crosshair-dot {
+      background: #52ff7a;
+      width: 6px;
+      height: 6px;
+    }
+
+    #interact-prompt {
+      position: absolute;
+      top: calc(50% + 26px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      background: rgba(12, 26, 40, 0.86);
+      border: 2px solid #52ff7a;
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #e9ffef;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      white-space: nowrap;
+      z-index: 8;
+    }
+
+    #interact-prompt.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Full-Focus Level-Select Tablet Overlay */
+    #tablet-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at center, rgba(10, 26, 38, 0.28), rgba(6, 14, 24, 0.78));
+      z-index: 15;
+      transition: opacity 0.22s ease;
+    }
+
+    #tablet-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .tablet-bezel {
+      width: 100%;
+      max-width: 760px;
+      background: linear-gradient(180deg, #273447, #192230);
+      border: 4px solid #526782;
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), inset 0 2px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .tablet-screen {
+      background: linear-gradient(180deg, #0f2738, #14384a);
+      border: 3px solid #52e07a;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tablet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: linear-gradient(90deg, #174c37, #1f6448);
+      border-bottom: 3px solid #52e07a;
+    }
+
+    .tablet-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tablet-led {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #5eff87;
+      box-shadow: 0 0 10px #5eff87;
+      flex-shrink: 0;
+    }
+
+    .tablet-title {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      color: #ffe45e;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+    }
+
+    .tablet-subtitle {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #c8ffd6;
+    }
+
+    .tablet-back-btn {
+      appearance: none;
+      background: linear-gradient(180deg, #e85d4a, #b83728);
+      color: #ffffff;
+      border: 2px solid #ffb3a7;
+      border-radius: 10px;
+      padding: 8px 15px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 3px 0 #7a1f16;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    .tablet-back-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .tablet-back-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #7a1f16;
+    }
+
+    .tablet-body {
+      padding: 18px;
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }
+
+    .level-card {
+      grid-column: span 2;
+      background: rgba(255, 255, 255, 0.07);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 14px 12px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: not-allowed;
+      opacity: 0.88;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+    }
+
+    .level-card:nth-child(4) {
+      grid-column: 2 / span 2;
+    }
+
+    .level-card:nth-child(5) {
+      grid-column: 4 / span 2;
+    }
+
+    .level-card:hover {
+      border-color: rgba(255, 228, 94, 0.65);
+      background: rgba(255, 255, 255, 0.11);
+      transform: translateY(-1px);
+    }
+
+    .level-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .level-num {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: #ffffff;
+    }
+
+    .level-soon-pill {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #ffe45e;
+      background: rgba(255, 228, 94, 0.16);
+      border: 1px solid rgba(255, 228, 94, 0.45);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+
+    .level-name {
+      font-size: 16px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    .level-desc {
+      font-size: 12px;
+      color: #bfe0f5;
+      line-height: 1.35;
+      flex-grow: 1;
+    }
+
+    .level-action {
+      margin-top: 4px;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px dashed rgba(255, 228, 94, 0.5);
+      background: rgba(8, 20, 30, 0.55);
+      color: #ffe45e;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 0.03em;
+    }
+
+    .tablet-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      background: rgba(6, 16, 24, 0.62);
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px;
+      color: #b4d8ee;
+      min-height: 40px;
+    }
+
+    #tablet-toast {
+      color: #ffe45e;
+      font-weight: 700;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+    }
+
+    #tablet-toast.visible {
+      opacity: 1;
+    }
+
+    @media (max-width: 680px) {
+      .levels-grid {
+        grid-template-columns: 1fr;
+      }
+      .level-card,
+      .level-card:nth-child(4),
+      .level-card:nth-child(5) {
+        grid-column: span 1;
+      }
+      .tablet-body {
+        max-height: 62vh;
+        overflow-y: auto;
+      }
+      .tablet-title {
+        font-size: 16px;
+      }
+    }
+
     @media (max-width: 600px) {
       .controls-bar {
         font-size: 11px;
@@ -358,9 +630,13 @@
       <div id="crosshair-dot"></div>
     </div>
 
+    <div id="interact-prompt" aria-live="polite">
+      <span class="keycap">Click</span> or <span class="keycap">E</span> Use Level Select Tablet
+    </div>
+
     <div id="hud-top">
       <div class="hud-pill" id="hud-status">
-        POLY FIELD &bull; <span id="coords-readout">X 0.0  Y 0.0  Z 0.0</span>
+        MY DINO COLLECTION &bull; MAIN LOBBY &bull; <span id="coords-readout">X 0.0  Y 0.0  Z 0.0</span>
       </div>
       <div class="hud-badge-row">
         <button class="hud-btn" id="btn-retro" title="Toggle N64 low-res pixel mode">N64 Res: OFF</button>
@@ -374,16 +650,94 @@
         <span><span class="keycap">W A S D</span>Move</span>
         <span><span class="keycap">Mouse</span>Look</span>
         <span><span class="keycap">Space</span>Jump</span>
+        <span><span class="keycap">Click / E</span>Tablet</span>
         <span><span class="keycap">Esc</span>Pause</span>
       </div>
       <div class="hud-pill" id="mode-note">Mouse look active &bull; Click for 360&deg; lock &bull; Esc to pause</div>
+    </div>
+
+    <!-- Level-Select Tablet Full-Focus Overlay -->
+    <div id="tablet-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Level Select Tablet">
+      <div class="tablet-bezel">
+        <div class="tablet-screen">
+          <div class="tablet-header">
+            <div class="tablet-brand">
+              <div class="tablet-led"></div>
+              <div>
+                <div class="tablet-title">MY DINO COLLECTION</div>
+                <div class="tablet-subtitle">Main Lobby &bull; Level Select Tablet</div>
+              </div>
+            </div>
+            <button class="tablet-back-btn" id="btn-tablet-back">&larr; Back (Esc)</button>
+          </div>
+
+          <div class="tablet-body">
+            <div class="levels-grid">
+              <div class="level-card" data-level="Level 1 — Fern Valley" aria-disabled="true">
+                <div class="level-card-top">
+                  <span class="level-num" style="background:#339e40;">Level 1</span>
+                  <span class="level-soon-pill">Coming Soon</span>
+                </div>
+                <div class="level-name">Fern Valley</div>
+                <div class="level-desc">Sunlit prehistoric clearing full of roaming herbivores.</div>
+                <div class="level-action">Coming Soon</div>
+              </div>
+
+              <div class="level-card" data-level="Level 2 — Amber Canyon" aria-disabled="true">
+                <div class="level-card-top">
+                  <span class="level-num" style="background:#c96c22;">Level 2</span>
+                  <span class="level-soon-pill">Coming Soon</span>
+                </div>
+                <div class="level-name">Amber Canyon</div>
+                <div class="level-desc">Steep red-rock cliffs and dusty desert ridges.</div>
+                <div class="level-action">Coming Soon</div>
+              </div>
+
+              <div class="level-card" data-level="Level 3 — Mossy Swamp" aria-disabled="true">
+                <div class="level-card-top">
+                  <span class="level-num" style="background:#268775;">Level 3</span>
+                  <span class="level-soon-pill">Coming Soon</span>
+                </div>
+                <div class="level-name">Mossy Swamp</div>
+                <div class="level-desc">Misty ancient wetlands with tall low-poly cypress trees.</div>
+                <div class="level-action">Coming Soon</div>
+              </div>
+
+              <div class="level-card" data-level="Level 4 — Volcano Ridge" aria-disabled="true">
+                <div class="level-card-top">
+                  <span class="level-num" style="background:#b83828;">Level 4</span>
+                  <span class="level-soon-pill">Coming Soon</span>
+                </div>
+                <div class="level-name">Volcano Ridge</div>
+                <div class="level-desc">Smoldering basalt trails overlooking molten pools.</div>
+                <div class="level-action">Coming Soon</div>
+              </div>
+
+              <div class="level-card" data-level="Level 5 — Rex Crater" aria-disabled="true">
+                <div class="level-card-top">
+                  <span class="level-num" style="background:#7a42b3;">Level 5</span>
+                  <span class="level-soon-pill">Coming Soon</span>
+                </div>
+                <div class="level-name">Rex Crater</div>
+                <div class="level-desc">The giant summit arena home to the apex dinosaurs.</div>
+                <div class="level-action">Coming Soon</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tablet-footer">
+            <span id="tablet-toast"></span>
+            <span>Movement locked on tablet &bull; Press <strong>Back</strong> or <strong>Esc</strong> to return</span>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div id="overlay" class="hidden">
       <div class="menu-card">
         <div class="menu-title">PAUSED</div>
         <div class="menu-sub">
-          Poly Field &bull; Low-Poly 3D FPS Prototype<br />
+          My Dino Collection &bull; Main Lobby<br />
           Mouse is free &mdash; camera is paused
         </div>
         <button class="play-btn" id="btn-play">Resume Playing</button>
@@ -402,8 +756,8 @@
             Jump onto blocks &amp; hills
           </div>
           <div class="control-item">
-            <strong>Esc / R</strong>
-            Pause (free mouse) / Reset
+            <strong>Click / E on Tablet</strong>
+            Open Level Select terminal
           </div>
         </div>
 
@@ -896,67 +1250,78 @@
         }
       }),
 
-      // Classic Mario-64-style sun medallion tile (subtle center landmark!)
-      sunPad: makeTexture(128, 128, (ctx, w, h) => {
-        const cx = w / 2, cy = h / 2;
-        ctx.fillStyle = '#dcdcdc';
+      // Sleek dark slate casing for the Level-Select Tablet
+      tabletFrame: makeTexture(64, 64, (ctx, w, h) => {
+        ctx.fillStyle = '#253142';
         ctx.fillRect(0, 0, w, h);
-        // Checkered outer edge nod to Mario 64 foyer
-        const sq = 16;
-        for (let y = 0; y < h; y += sq) {
-          for (let x = 0; x < w; x += sq) {
-            ctx.fillStyle = ((x / sq + y / sq) % 2 === 0) ? '#ececec' : '#555c66';
-            ctx.fillRect(x, y, sq, sq);
-          }
+        ctx.strokeStyle = '#3c4e66';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, w - 4, h - 4);
+        ctx.fillStyle = '#192230';
+        ctx.fillRect(6, 6, w - 12, h - 12);
+        // Subtle metallic rivets in corners
+        ctx.fillStyle = '#6c829e';
+        for (const [rx, ry] of [[8, 8], [w - 10, 8], [8, h - 10], [w - 10, h - 10]]) {
+          ctx.fillRect(rx, ry, 3, 3);
         }
-        // Bright yellow octagonal border
-        ctx.beginPath();
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-          const px = cx + Math.cos(a) * 56;
-          const py = cy + Math.sin(a) * 56;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fillStyle = '#ffe338';
-        ctx.fill();
+      }),
 
-        // Deep blue inner octagon
-        ctx.beginPath();
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-          const px = cx + Math.cos(a) * 48;
-          const py = cy + Math.sin(a) * 48;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fillStyle = '#182b9c';
-        ctx.fill();
+      // Glowing in-world 3D Tablet screen showing My Dino Collection Level Select (256x256 POT for WebGL1 mipmaps)
+      tabletScreen: makeTexture(256, 256, (ctx, w, h) => {
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#0f2738');
+        bg.addColorStop(1, '#153a4d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
 
-        // Sun rays (orange & warm red)
-        ctx.beginPath();
-        for (let i = 0; i < 16; i++) {
-          const a = (i / 16) * Math.PI * 2;
-          const r = i % 2 === 0 ? 44 : 24;
-          const px = cx + Math.cos(a) * r;
-          const py = cy + Math.sin(a) * r;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fillStyle = '#f25c19';
-        ctx.fill();
+        // Top header bar
+        ctx.fillStyle = '#1d5e43';
+        ctx.fillRect(0, 0, w, 46);
+        ctx.fillStyle = '#52e07a';
+        ctx.fillRect(0, 44, w, 4);
 
-        // Bright sun core
-        const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, 24);
-        g.addColorStop(0, '#fff58a');
-        g.addColorStop(1, '#ffbb1c');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 23, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = '#ffe45e';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('MY DINO COLLECTION', w / 2, 23);
+        ctx.fillStyle = '#c8ffd6';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText('LEVEL SELECT TERMINAL', w / 2, 39);
+
+        // 5 level preview tiles (3 top, 2 bottom)
+        const cards = [
+          { x: 14,  y: 62,  label: 'LVL 1', col: '#3bb54a' },
+          { x: 92,  y: 62,  label: 'LVL 2', col: '#d97a2b' },
+          { x: 170, y: 62,  label: 'LVL 3', col: '#2f9c88' },
+          { x: 52,  y: 142, label: 'LVL 4', col: '#c94332' },
+          { x: 132, y: 142, label: 'LVL 5', col: '#8d52c9' }
+        ];
+        for (const card of cards) {
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          ctx.fillRect(card.x, card.y, 70, 68);
+          ctx.strokeStyle = card.col;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(card.x, card.y, 70, 68);
+          ctx.fillStyle = card.col;
+          ctx.fillRect(card.x, card.y, 70, 18);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText(card.label, card.x + 35, card.y + 13);
+          ctx.fillStyle = '#ffe45e';
+          ctx.font = 'bold 9px sans-serif';
+          ctx.fillText('COMING', card.x + 35, card.y + 40);
+          ctx.fillText('SOON', card.x + 35, card.y + 53);
+        }
+
+        // Bottom prompt strip
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.fillRect(0, h - 28, w, 28);
+        ctx.fillStyle = '#7dff9b';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText('CLICK OR PRESS [E] TO OPEN', w / 2, h - 10);
       }, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE),
 
-      // Vibrant N64 cerulean sky with fluffy Mario-64-style painted clouds!
+      // Vibrant N64 cerulean sky with fluffy painted clouds
       sky: makeTexture(256, 128, (ctx, w, h) => {
         const grad = ctx.createLinearGradient(0, 0, 0, h);
         grad.addColorStop(0.0, '#1e6fe0');
@@ -966,20 +1331,17 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, w, h);
 
-        // Fluffy N64 painted clouds wrapped seamlessly horizontally
         function drawCloud(cx, cy, scale) {
           const puffs = [
             [-14, 2, 10], [-5, -4, 13], [6, -3, 12], [15, 2, 9], [0, 4, 11]
           ];
           for (let ox = -w; ox <= w; ox += w) {
-            // Soft sky-blue cloud belly shadow
             ctx.fillStyle = 'rgba(185, 222, 255, 0.85)';
             for (const [dx, dy, r] of puffs) {
               ctx.beginPath();
               ctx.arc(cx + ox + dx * scale, cy + (dy + 3) * scale, r * scale, 0, Math.PI * 2);
               ctx.fill();
             }
-            // Bright white cloud top
             ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
             for (const [dx, dy, r] of puffs) {
               ctx.beginPath();
@@ -997,7 +1359,6 @@
         drawCloud(158, 76, 0.80);
         drawCloud(224, 74, 0.65);
 
-        // Warm sunny disc in upper sky
         const sunGrad = ctx.createRadialGradient(54, 24, 2, 54, 24, 18);
         sunGrad.addColorStop(0, 'rgba(255, 252, 210, 1.0)');
         sunGrad.addColorStop(0.45, 'rgba(255, 235, 135, 0.65)');
@@ -1012,34 +1373,29 @@
     // =========================================================================
     // 5. WORLD DIMENSIONS, TERRAIN HEIGHT FUNCTION & COLLIDERS
     // =========================================================================
-    // Small-sized grass field: 44m x 44m playable arena (from -22 to +22)
+    // Main Lobby: small 44m x 44m grass meadow enclosed by fence & mountains
     const FIELD_HALF = 22.0;
-    const TERRAIN_HALF = 68.0; // Outer hills extend smoothly beyond the fence
-    const TERRAIN_STEP = 2.0;  // Low-poly 2m grid quads!
+    const TERRAIN_HALF = 76.0;
+    const TERRAIN_STEP = 2.0;
 
-    // Smooth height function: flat center clearing, gentle low-poly grassy undulations,
-    // and taller rolling hills outside the wooden fence perimeter.
     function rawHeight(x, z) {
       const distCenter = Math.hypot(x, z);
-      // Keep the central spawn area flat and clean
-      const centerFlat = Math.min(1.0, Math.max(0.0, (distCenter - 5.5) / 8.0));
+      const centerFlat = Math.min(1.0, Math.max(0.0, (distCenter - 4.5) / 8.5));
       let h = (
-        Math.sin(x * 0.16) * Math.cos(z * 0.14) * 0.42 +
-        Math.sin((x + z) * 0.11) * 0.24
+        Math.sin(x * 0.16) * Math.cos(z * 0.14) * 0.38 +
+        Math.sin((x + z) * 0.11) * 0.22
       ) * centerFlat;
 
-      // Gentle raised berm near field corners for fun jump/elevation variety
+      // Steep enclosing mountains rising outside the lobby fence
       const maxAxis = Math.max(Math.abs(x), Math.abs(z));
-      if (maxAxis > FIELD_HALF + 0.5) {
-        const outside = maxAxis - (FIELD_HALF + 0.5);
-        const hillWave = 0.65 + 0.35 * Math.sin(x * 0.085 + 0.7) * Math.cos(z * 0.09 - 0.4);
-        h += Math.min(14.0, Math.pow(outside * 0.24, 1.35) * 3.8 * hillWave);
+      if (maxAxis > FIELD_HALF + 0.4) {
+        const outside = maxAxis - (FIELD_HALF + 0.4);
+        const ridgeWave = 0.70 + 0.30 * Math.sin(x * 0.095 + 0.7) * Math.cos(z * 0.09 - 0.4);
+        h += Math.min(24.0, Math.pow(outside * 0.26, 1.42) * 5.2 * ridgeWave);
       }
       return h;
     }
 
-    // Exact height matching the low-poly triangulated terrain mesh!
-    // Each quad (x0,z0)-(x1,z0)-(x1,z1)-(x0,z1) is split along diagonal (x0,z0)-(x1,z1).
     function sampleGroundHeight(x, z) {
       const gx = Math.floor((x + TERRAIN_HALF) / TERRAIN_STEP);
       const gz = Math.floor((z + TERRAIN_HALF) / TERRAIN_STEP);
@@ -1057,16 +1413,12 @@
       const h11 = rawHeight(x1, z1);
 
       if (fx >= fz) {
-        // Triangle (0,0) - (1,0) - (1,1)
         return h00 + (h10 - h00) * fx + (h11 - h10) * fz;
       } else {
-        // Triangle (0,0) - (1,1) - (0,1)
         return h00 + (h01 - h00) * fz + (h11 - h01) * fx;
       }
     }
 
-    // Solid AABB colliders (jumpable crates, stone steps, boulders inside the field)
-    // Format: { minX, maxX, minY, maxY, minZ, maxZ, material }
     const colliders = [];
 
     // =========================================================================
@@ -1075,7 +1427,7 @@
     class MeshBatch {
       constructor(texture) {
         this.texture = texture;
-        this.verts = []; // [x,y,z, nx,ny,nz, u,v, r,g,b]
+        this.verts = [];
         this.buffer = null;
         this.vertexCount = 0;
       }
@@ -1111,22 +1463,16 @@
 
         const uX = sx * uvScale, uY = sy * uvScale, uZ = sz * uvScale;
 
-        // +Z (Front)
         this.addQuad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1],
           [0, uY], [uX, uY], [uX, 0], [0, 0], cBot, cBot, cTop, cTop);
-        // -Z (Back)
         this.addQuad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0],
           [0, uY], [uX, uY], [uX, 0], [0, 0], cBot, cBot, cTop, cTop);
-        // +X (Right)
         this.addQuad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1],
           [0, uY], [uZ, uY], [uZ, 0], [0, 0], cBot, cBot, cTop, cTop);
-        // -X (Left)
         this.addQuad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0],
           [0, uY], [uZ, uY], [uZ, 0], [0, 0], cBot, cBot, cTop, cTop);
-        // +Y (Top)
         this.addQuad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0],
           [0, uZ], [uX, uZ], [uX, 0], [0, 0], cTop, cTop, cTop, cTop);
-        // -Y (Bottom)
         this.addQuad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1],
           [0, uZ], [uX, uZ], [uX, 0], [0, 0], cBot, cBot, cBot, cBot);
       }
@@ -1138,9 +1484,7 @@
           const a1 = ((i + 1) / sides) * Math.PI * 2;
           const p0 = [cx + Math.cos(a0) * radius, baseY, cz + Math.sin(a0) * radius];
           const p1 = [cx + Math.cos(a1) * radius, baseY, cz + Math.sin(a1) * radius];
-          // Outward CCW winding
           this.addTri(p1, p0, apex, [1, 1], [0, 1], [0.5, 0], botCol, botCol, topCol);
-          // Underside cap
           this.addTri([cx, baseY, cz], p0, p1, [0.5, 0.5], [0, 1], [1, 1],
             [botCol[0] * 0.65, botCol[1] * 0.65, botCol[2] * 0.65],
             [botCol[0] * 0.65, botCol[1] * 0.65, botCol[2] * 0.65],
@@ -1162,7 +1506,6 @@
         }
       }
 
-      // Low-poly rock / faceted icosa-like boulder
       addRock(cx, cy, cz, rx, ry, rz, color, rng) {
         const rings = 3;
         const segs = 6;
@@ -1205,7 +1548,7 @@
     }
 
     // =========================================================================
-    // 7. BUILD THE SMALL GRASS FIELD LEVEL (N64 Low-Poly World)
+    // 7. BUILD THE MAIN LOBBY LEVEL (Pure Grass Field + Mountains + Tablet)
     // =========================================================================
     const batches = {
       grass: new MeshBatch(textures.grass),
@@ -1214,12 +1557,13 @@
       crate: new MeshBatch(textures.crate),
       foliage: new MeshBatch(textures.foliage),
       bark: new MeshBatch(textures.bark),
-      sunPad: new MeshBatch(textures.sunPad)
+      tabletFrame: new MeshBatch(textures.tabletFrame),
+      tabletScreen: new MeshBatch(textures.tabletScreen)
     };
 
     const randWorld = mulberry32(6464);
 
-    // 7A. Low-Poly Grass Terrain Grid
+    // 7A. Low-Poly Grass Terrain Grid (pure grass field inside, rising mountains outside)
     {
       const count = Math.round((TERRAIN_HALF * 2) / TERRAIN_STEP);
       const uvPerQuad = 0.65;
@@ -1235,44 +1579,97 @@
           const p01 = [x0, rawHeight(x0, z1), z1];
           const p11 = [x1, rawHeight(x1, z1), z1];
 
-          // Subtle N64 vertex color tinting: bright sunlit green inside field,
-          // slightly richer green on hills outside for visual depth
           function grassCol(p) {
             const inside = Math.abs(p[0]) <= FIELD_HALF && Math.abs(p[2]) <= FIELD_HALF;
-            const hTint = Math.max(-0.08, Math.min(0.14, p[1] * 0.025));
+            const hTint = Math.max(-0.08, Math.min(0.18, p[1] * 0.018));
             const patch = (Math.sin(p[0] * 0.25) * Math.cos(p[2] * 0.25)) * 0.045;
             if (inside) {
               return [0.96 + patch + hTint, 1.04 + patch + hTint, 0.90 + patch];
             }
-            return [0.84 + hTint, 0.96 + hTint, 0.80];
+            // Mountain slopes transition to slightly deeper earthy-green rockier hue higher up
+            const rockMix = Math.min(1.0, Math.max(0.0, (p[1] - 7.0) / 14.0));
+            return [
+              0.82 * (1 - rockMix) + 0.68 * rockMix + hTint * 0.4,
+              0.94 * (1 - rockMix) + 0.76 * rockMix + hTint * 0.3,
+              0.78 * (1 - rockMix) + 0.74 * rockMix
+            ];
           }
 
           const c00 = grassCol(p00), c10 = grassCol(p10), c01 = grassCol(p01), c11 = grassCol(p11);
           const u0 = gx * uvPerQuad, v0 = gz * uvPerQuad;
           const u1 = (gx + 1) * uvPerQuad, v1 = (gz + 1) * uvPerQuad;
 
-          // Match exact diagonal split used in sampleGroundHeight(): (0,0)-(1,1)
-          // CCW facing +Y: (0,0)->(1,1)->(1,0) and (0,0)->(0,1)->(1,1)
           batches.grass.addTri(p00, p11, p10, [u0, v0], [u1, v1], [u1, v0], c00, c11, c10);
           batches.grass.addTri(p00, p01, p11, [u0, v0], [u0, v1], [u1, v1], c00, c01, c11);
         }
       }
     }
 
-    // 7B. Iconic N64-style Sun Spawn Pad right in the center (subtle flush stone pad)
+    // 7B. Big Interactive Level-Select Tablet on the front edge of the fence!
+    const TABLET_Z = -FIELD_HALF + 1.05;
+    const TABLET_GY = sampleGroundHeight(0, TABLET_Z);
+    const TABLET_CENTER_Y = TABLET_GY + 2.35;
+    const TABLET_WIDTH = 4.4;
+    const TABLET_HEIGHT = 2.75;
+    const TABLET_DEPTH = 0.34;
+
     {
-      const padHalf = 2.6;
-      const py = sampleGroundHeight(0, 0) + 0.035;
-      const c = [1.0, 1.0, 1.0];
-      batches.sunPad.addQuad(
-        [-padHalf, py, padHalf],
-        [padHalf, py, padHalf],
-        [padHalf, py, -padHalf],
-        [-padHalf, py, -padHalf],
-        [0, 1], [1, 1], [1, 0], [0, 0],
-        c, c, c, c
+      // Sturdy stone base plinth
+      batches.stone.addBox(0, TABLET_GY + 0.18, TABLET_Z, 3.8, 0.44, 1.15, [1.0, 1.0, 1.02], 0.5, 0.74);
+      // Two chunky support legs holding up the big tablet
+      batches.tabletFrame.addBox(-1.45, TABLET_GY + 0.78, TABLET_Z, 0.42, 0.95, 0.42, [0.95, 0.98, 1.05], 0.8, 0.72);
+      batches.tabletFrame.addBox(1.45, TABLET_GY + 0.78, TABLET_Z, 0.42, 0.95, 0.42, [0.95, 0.98, 1.05], 0.8, 0.72);
+      // Main tablet outer casing
+      batches.tabletFrame.addBox(
+        0, TABLET_CENTER_Y, TABLET_Z,
+        TABLET_WIDTH, TABLET_HEIGHT, TABLET_DEPTH,
+        [1.0, 1.04, 1.10], 0.45, 0.78
       );
+      // Small glowing emerald status indicator on top bezel
+      batches.foliage.addBox(0, TABLET_CENTER_Y + TABLET_HEIGHT * 0.5 + 0.08, TABLET_Z, 0.7, 0.16, 0.22, [0.95, 1.45, 0.95], 0.5, 0.9);
+
+      // Glowing 3D front screen face (+Z facing the player in the lobby)
+      const sw = (TABLET_WIDTH - 0.42) * 0.5;
+      const sh = (TABLET_HEIGHT - 0.42) * 0.5;
+      const sz = TABLET_Z + TABLET_DEPTH * 0.5 + 0.025;
+      const screenBright = [1.22, 1.22, 1.22];
+      batches.tabletScreen.addQuad(
+        [-sw, TABLET_CENTER_Y - sh, sz],
+        [ sw, TABLET_CENTER_Y - sh, sz],
+        [ sw, TABLET_CENTER_Y + sh, sz],
+        [-sw, TABLET_CENTER_Y + sh, sz],
+        [0, 1], [1, 1], [1, 0], [0, 0],
+        screenBright, screenBright, screenBright, screenBright
+      );
+
+      // Solid collider around tablet stand so player cannot walk through it
+      colliders.push({
+        minX: -TABLET_WIDTH * 0.5 - 0.1,
+        maxX:  TABLET_WIDTH * 0.5 + 0.1,
+        minY: TABLET_GY - 0.2,
+        maxY: TABLET_CENTER_Y + TABLET_HEIGHT * 0.5 + 0.2,
+        minZ: TABLET_Z - 0.65,
+        maxZ: TABLET_Z + 0.65,
+        material: 'stone'
+      });
     }
+
+    // Raycast target box & focused camera pose for the Level-Select Tablet
+    const TABLET_INTERACT_BOX = {
+      minX: -TABLET_WIDTH * 0.5 - 0.2,
+      maxX:  TABLET_WIDTH * 0.5 + 0.2,
+      minY: TABLET_GY + 0.5,
+      maxY: TABLET_CENTER_Y + TABLET_HEIGHT * 0.5 + 0.25,
+      minZ: TABLET_Z - 0.45,
+      maxZ: TABLET_Z + 0.45
+    };
+    const TABLET_FOCUS_CAM = {
+      x: 0.0,
+      y: TABLET_CENTER_Y,
+      z: TABLET_Z + 3.15,
+      yaw: 0.0,
+      pitch: 0.0
+    };
 
     // 7C. Playable Perimeter: Low-poly Wooden Fence + Corner Stone Pillars
     {
@@ -1287,15 +1684,12 @@
           const isCorner = Math.abs(Math.abs(t) - fenceEdge) < 0.2;
 
           if (isCorner) {
-            // Chunky stone corner pillar
             batches.stone.addBox(x, gy + 1.05, z, 1.25, 2.3, 1.25, [1.0, 1.0, 1.0], 0.55, 0.72);
             batches.stone.addBox(x, gy + 2.28, z, 1.45, 0.26, 1.45, [1.08, 1.06, 1.02], 0.5, 0.85);
           } else {
-            // Wooden fence post
             batches.wood.addBox(x, gy + 0.72, z, 0.34, 1.55, 0.34, [1.02, 0.96, 0.88], 0.7, 0.72);
           }
 
-          // Rails connecting to next post
           if (t < fenceEdge - 0.1) {
             const nt = Math.min(fenceEdge, t + postSpacing);
             const mid = (t + nt) * 0.5;
@@ -1318,7 +1712,23 @@
       addFenceSide(false, fenceEdge);
     }
 
-    // 7D. A few jumpable low-poly crates & stone blocks so jumping with Spacebar feels awesome!
+    // 7C-2. Tall Encircling Low-Poly Mountain Peaks outside the Lobby Valley
+    {
+      const peakCount = 24;
+      for (let i = 0; i < peakCount; i++) {
+        const ang = (i / peakCount) * Math.PI * 2 + (randWorld() - 0.5) * 0.12;
+        const dist = FIELD_HALF + 28.0 + randWorld() * 14.0;
+        const mx = Math.cos(ang) * dist;
+        const mz = Math.sin(ang) * dist;
+        const baseY = Math.max(2.0, sampleGroundHeight(mx, mz) - 4.0);
+        const radius = 12.0 + randWorld() * 8.0;
+        const height = 18.0 + randWorld() * 14.0;
+        const sides = 6 + Math.floor(randWorld() * 2);
+        batches.stone.addCone(mx, baseY, mz, radius, height, sides, [0.76, 0.86, 0.74], [1.14, 1.16, 1.22]);
+      }
+    }
+
+    // 7D. A few jumpable low-poly crates & stone blocks inside the lobby
     function addSolidBox(batch, cx, z, sx, sy, sz, color, uvScale, mat) {
       const gy = sampleGroundHeight(cx, z);
       const minY = gy - 0.15;
@@ -1335,29 +1745,24 @@
       });
     }
 
-    // Cozy jumpable crate cluster to the front-right (great visual & jump test!)
     addSolidBox(batches.crate, 8.0, -7.5, 1.8, 1.15, 1.8, [1.04, 1.0, 0.95], 0.55, 'wood');
     addSolidBox(batches.crate, 10.1, -7.5, 1.8, 2.05, 1.8, [1.0, 0.96, 0.90], 0.52, 'wood');
     addSolidBox(batches.crate, 8.4, -5.4, 1.35, 0.85, 1.35, [1.06, 1.02, 0.95], 0.72, 'wood');
 
-    // Low-poly castle-style stepped stone platform to the front-left
     addSolidBox(batches.stone, -9.5, -8.0, 3.6, 0.8, 3.6, [1.05, 1.05, 1.08], 0.4, 'stone');
     addSolidBox(batches.stone, -10.4, -9.2, 2.2, 1.65, 2.2, [1.08, 1.08, 1.12], 0.45, 'stone');
 
-    // Small single crate across the meadow to jump over
     addSolidBox(batches.crate, -2.5, 9.5, 1.6, 1.05, 1.6, [1.02, 0.98, 0.92], 0.62, 'wood');
 
-    // 7E. Low-Poly N64 Trees (faceted pine cones + sturdy trunks) around the meadow
+    // 7E. Low-Poly N64 Trees
     function addLowPolyTree(x, z, scale) {
       const gy = sampleGroundHeight(x, z) - 0.15;
       const trunkH = 2.1 * scale;
       batches.bark.addCylinder(x, gy, z, 0.42 * scale, 0.28 * scale, trunkH, 6, [0.82, 0.75, 0.70], [1.0, 0.95, 0.90]);
-      // 3 chunky N64 pine tiers
       batches.foliage.addCone(x, gy + trunkH * 0.72, z, 2.05 * scale, 2.5 * scale, 7, [0.76, 0.94, 0.74], [1.05, 1.14, 0.92]);
       batches.foliage.addCone(x, gy + trunkH * 1.45, z, 1.62 * scale, 2.3 * scale, 7, [0.82, 1.00, 0.78], [1.10, 1.18, 0.96]);
       batches.foliage.addCone(x, gy + trunkH * 2.10, z, 1.12 * scale, 1.9 * scale, 6, [0.88, 1.06, 0.82], [1.18, 1.24, 1.00]);
 
-      // If tree is inside the fence, add trunk collider
       if (Math.abs(x) < FIELD_HALF - 0.5 && Math.abs(z) < FIELD_HALF - 0.5) {
         const r = 0.52 * scale;
         colliders.push({
@@ -1369,29 +1774,27 @@
       }
     }
 
-    // 4 signature low-poly trees tucked near the inner corners of the field
     addLowPolyTree(-17.5, -16.5, 1.12);
     addLowPolyTree(17.8, -17.0, 1.05);
     addLowPolyTree(16.8, 16.5, 1.18);
     addLowPolyTree(-17.0, 17.2, 0.98);
 
-    // Scenic ring of low-poly N64 trees on the surrounding hills outside the fence
     for (let i = 0; i < 34; i++) {
       const ang = (i / 34) * Math.PI * 2 + (randWorld() - 0.5) * 0.14;
-      const dist = FIELD_HALF + 6.5 + randWorld() * 24.0;
+      const dist = FIELD_HALF + 6.5 + randWorld() * 20.0;
       const tx = Math.cos(ang) * dist;
       const tz = Math.sin(ang) * dist;
       const sc = 0.95 + randWorld() * 0.75;
       addLowPolyTree(tx, tz, sc);
     }
 
-    // 7F. Low-poly mossy rocks & grass tufts around the edges
+    // 7F. Low-poly mossy rocks & grass tufts around the lobby
     const rockSpots = [
       [-14.5, -13.0, 1.1, 0.75, 0.95],
       [14.5, -14.2, 1.25, 0.85, 1.1],
       [15.0, 11.5, 1.0, 0.7, 0.9],
       [-14.0, 13.5, 1.3, 0.9, 1.1],
-      [3.5, -17.5, 1.15, 0.72, 1.0]
+      [7.2, -17.5, 1.15, 0.72, 1.0]
     ];
     for (const [rx, rz, sx, sy, sz] of rockSpots) {
       const gy = sampleGroundHeight(rx, rz);
@@ -1404,11 +1807,11 @@
       });
     }
 
-    // Little low-poly grass-blade / flower pyramids dotting the field (non-colliding eye candy)
-    for (let i = 0; i < 42; i++) {
+    // Little low-poly grass-blade / flower pyramids naturally across the whole grass field
+    for (let i = 0; i < 48; i++) {
       const fx = (randWorld() * 2 - 1) * (FIELD_HALF - 2.5);
       const fz = (randWorld() * 2 - 1) * (FIELD_HALF - 2.5);
-      if (Math.hypot(fx, fz) < 4.0) continue; // keep center sun pad clean
+      if (Math.abs(fx) < 3.6 && fz < -17.5) continue; // keep area right in front of tablet tidy
       const gy = sampleGroundHeight(fx, fz);
       const h = 0.22 + randWorld() * 0.22;
       const w = 0.16 + randWorld() * 0.12;
@@ -1419,7 +1822,6 @@
       batches.foliage.addCone(fx, gy - 0.03, fz, w, h, 4, [0.65, 0.92, 0.55], topCol);
     }
 
-    // Upload all world batches to GPU
     const batchList = Object.values(batches);
     for (const b of batchList) b.upload();
 
@@ -1503,19 +1905,26 @@
       player.landDip = 0;
     }
 
-    // Input state — starts playing immediately with default mouse-following look
+    // Input & UI state — starts playing immediately with default mouse-following look
     const keys = Object.create(null);
     let sensitivity = 1.0;
     let isPlaying = true;
+    let tabletOpen = false;
+    let tabletBlend = 0.0; // 0 = first-person view, 1 = focused squarely on tablet
+    let aimingAtTablet = false;
     let pointerLocked = false;
     let pointerLockFailed = false;
     let hasLastMouse = false;
     let lastMouseX = 0;
     let lastMouseY = 0;
     let lastPauseTime = 0;
+    let lastTabletCloseTime = 0;
     let retroRes = false;
 
     const overlay = document.getElementById('overlay');
+    const tabletOverlay = document.getElementById('tablet-overlay');
+    const tabletToast = document.getElementById('tablet-toast');
+    const interactPrompt = document.getElementById('interact-prompt');
     const crosshair = document.getElementById('crosshair');
     const modeNote = document.getElementById('mode-note');
     const fallbackBanner = document.getElementById('fallback-banner');
@@ -1524,12 +1933,83 @@
     const btnMenu = document.getElementById('btn-menu');
     const btnMute = document.getElementById('btn-mute');
     const btnRetro = document.getElementById('btn-retro');
+    const btnTabletBack = document.getElementById('btn-tablet-back');
     const sensSlider = document.getElementById('sens-slider');
     const sensValue = document.getElementById('sens-value');
 
+    function wrapAngleDelta(a) {
+      while (a > Math.PI) a -= Math.PI * 2;
+      while (a < -Math.PI) a += Math.PI * 2;
+      return a;
+    }
+
+    // Ray-AABB intersection test for aiming at the Level-Select Tablet
+    function rayHitsBox(ox, oy, oz, dx, dy, dz, box, maxDist) {
+      let tmin = 0.0;
+      let tmax = maxDist;
+      const axes = [
+        [ox, dx, box.minX, box.maxX],
+        [oy, dy, box.minY, box.maxY],
+        [oz, dz, box.minZ, box.maxZ]
+      ];
+      for (const [o, d, minB, maxB] of axes) {
+        if (Math.abs(d) < 1e-6) {
+          if (o < minB || o > maxB) return false;
+        } else {
+          let t1 = (minB - o) / d;
+          let t2 = (maxB - o) / d;
+          if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+          tmin = Math.max(tmin, t1);
+          tmax = Math.min(tmax, t2);
+          if (tmin > tmax) return false;
+        }
+      }
+      return tmin <= tmax && tmax >= 0;
+    }
+
+    function checkAimingAtTablet() {
+      const camX = player.x;
+      const camY = player.y + PLAYER_EYE_HEIGHT;
+      const camZ = player.z;
+      const cp = Math.cos(player.pitch);
+      const fx = -Math.sin(player.yaw) * cp;
+      const fy = Math.sin(player.pitch);
+      const fz = -Math.cos(player.yaw) * cp;
+
+      // Direct crosshair raycast up to 12m
+      if (rayHitsBox(camX, camY, camZ, fx, fy, fz, TABLET_INTERACT_BOX, 12.0)) {
+        return true;
+      }
+      // Also allow close-up interaction when standing right in front of the tablet facing it
+      const distFront = Math.hypot(player.x, player.z - (TABLET_Z + 1.2));
+      if (distFront < 3.6 && fz < -0.35) {
+        return true;
+      }
+      return false;
+    }
+
+    let toastTimer = null;
+    function showTabletNotice(msg) {
+      tabletToast.textContent = msg;
+      tabletToast.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        tabletToast.classList.remove('visible');
+      }, 2200);
+    }
+
     function updateUIState() {
-      if (isPlaying) {
+      if (tabletOpen) {
         overlay.classList.add('hidden');
+        tabletOverlay.classList.remove('hidden');
+        crosshair.classList.remove('visible');
+        interactPrompt.classList.remove('visible');
+        canvas.classList.remove('playing');
+        btnMenu.textContent = 'Back (Esc)';
+        modeNote.textContent = 'Level Select Tablet • Press Back or Esc to exit';
+      } else if (isPlaying) {
+        overlay.classList.add('hidden');
+        tabletOverlay.classList.add('hidden');
         crosshair.classList.add('visible');
         canvas.classList.add('playing');
         btnMenu.textContent = 'Pause (Esc)';
@@ -1540,7 +2020,9 @@
         }
       } else {
         overlay.classList.remove('hidden');
+        tabletOverlay.classList.add('hidden');
         crosshair.classList.remove('visible');
+        interactPrompt.classList.remove('visible');
         canvas.classList.remove('playing');
         btnMenu.textContent = 'Resume';
         modeNote.textContent = 'Paused • Mouse free • Press Esc or Resume';
@@ -1568,8 +2050,40 @@
       }
     }
 
+    function openTablet() {
+      if (tabletOpen) return;
+      SFX.unlock();
+      tabletOpen = true;
+      hasLastMouse = false;
+      // Freeze player completely while on the tablet
+      player.vx = 0;
+      player.vy = 0;
+      player.vz = 0;
+      for (const k in keys) keys[k] = false;
+      if (document.pointerLockElement === canvas && document.exitPointerLock) {
+        document.exitPointerLock();
+      }
+      tabletToast.classList.remove('visible');
+      updateUIState();
+    }
+
+    function closeTablet(tryPointerLock = false) {
+      if (!tabletOpen) return;
+      tabletOpen = false;
+      isPlaying = true;
+      hasLastMouse = false;
+      lastTabletCloseTime = performance.now();
+      for (const k in keys) keys[k] = false;
+      canvas.focus();
+      if (tryPointerLock && !pointerLockFailed) {
+        requestLockSafe();
+      }
+      updateUIState();
+    }
+
     function startPlaying(tryPointerLock = true) {
       SFX.unlock();
+      tabletOpen = false;
       isPlaying = true;
       hasLastMouse = false;
       canvas.focus();
@@ -1580,6 +2094,7 @@
     }
 
     function pausePlaying() {
+      tabletOpen = false;
       isPlaying = false;
       hasLastMouse = false;
       lastPauseTime = performance.now();
@@ -1597,15 +2112,29 @@
 
     btnMenu.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (isPlaying) pausePlaying();
+      if (tabletOpen) closeTablet(false);
+      else if (isPlaying) pausePlaying();
       else startPlaying(true);
+    });
+
+    btnTabletBack.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTablet(false);
+    });
+
+    document.querySelectorAll('.level-card').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const lvlName = card.getAttribute('data-level') || 'This level';
+        showTabletNotice(`${lvlName} is Coming Soon — check back in a future update!`);
+      });
     });
 
     btnMute.addEventListener('click', (e) => {
       e.stopPropagation();
       const m = SFX.toggleMute();
       btnMute.textContent = m ? 'SFX: OFF' : 'SFX: ON';
-      if (isPlaying) canvas.focus();
+      if (isPlaying && !tabletOpen) canvas.focus();
     });
 
     btnRetro.addEventListener('click', (e) => {
@@ -1614,7 +2143,7 @@
       canvas.classList.toggle('retro-pixel', retroRes);
       btnRetro.textContent = retroRes ? 'N64 Res: ON' : 'N64 Res: OFF';
       resizeCanvas();
-      if (isPlaying) canvas.focus();
+      if (isPlaying && !tabletOpen) canvas.focus();
     });
 
     sensSlider.addEventListener('input', () => {
@@ -1635,7 +2164,7 @@
         const wasLocked = pointerLocked;
         pointerLocked = false;
         hasLastMouse = false;
-        if (wasLocked && isPlaying) {
+        if (wasLocked && isPlaying && !tabletOpen) {
           // Pressing Esc while pointer-locked exits lock -> pause game & free mouse
           pausePlaying();
         } else {
@@ -1650,13 +2179,18 @@
       updateUIState();
     });
 
-    // Clicking canvas focuses & upgrades to 360° Pointer Lock if available
+    // Clicking canvas interacts with tablet if aimed at it, else upgrades to 360° Pointer Lock
     canvas.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       SFX.unlock();
+      if (tabletOpen) return;
       canvas.focus();
       if (!isPlaying) {
         startPlaying(true);
+        return;
+      }
+      if (checkAimingAtTablet()) {
+        openTablet();
         return;
       }
       if (!pointerLocked && !pointerLockFailed) {
@@ -1665,9 +2199,9 @@
     });
 
     // Default mouse-look: camera follows mouse movement automatically while playing
-    // (no holding mouse button required), using Pointer Lock when active or raw deltas otherwise.
+    // (disabled while paused OR while viewing the Level-Select Tablet)
     window.addEventListener('mousemove', (e) => {
-      if (!isPlaying) return;
+      if (!isPlaying || tabletOpen) return;
       let dx = 0, dy = 0;
       if (pointerLocked) {
         dx = e.movementX || 0;
@@ -1684,14 +2218,13 @@
         lastMouseX = e.clientX;
         lastMouseY = e.clientY;
       }
-      // Clamp sudden spikes when entering viewport or locking pointer
       dx = Math.max(-120, Math.min(120, dx));
       dy = Math.max(-120, Math.min(120, dy));
 
       const lookScale = 0.0028 * sensitivity;
       player.yaw -= dx * lookScale;
       player.pitch -= dy * lookScale;
-      const maxPitch = Math.PI * 0.47; // +/- ~85 deg
+      const maxPitch = Math.PI * 0.47;
       player.pitch = Math.max(-maxPitch, Math.min(maxPitch, player.pitch));
     });
 
@@ -1703,6 +2236,13 @@
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Escape') {
         e.preventDefault();
+        if (tabletOpen) {
+          closeTablet(false);
+          return;
+        }
+        if (performance.now() - lastTabletCloseTime < 220) {
+          return;
+        }
         if (isPlaying) {
           pausePlaying();
         } else if (performance.now() - lastPauseTime > 250) {
@@ -1710,6 +2250,15 @@
         }
         return;
       }
+
+      // While on the tablet, block walking, jumping, and all lobby movement keys
+      if (tabletOpen) {
+        if (['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+          e.preventDefault();
+        }
+        return;
+      }
+
       if (!isPlaying) {
         if (e.code === 'Enter') {
           e.preventDefault();
@@ -1717,8 +2266,15 @@
         }
         return;
       }
+
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         e.preventDefault();
+      }
+      if (e.code === 'KeyE' && !keys[e.code]) {
+        if (checkAimingAtTablet()) {
+          openTablet();
+          return;
+        }
       }
       if (e.code === 'Space' && !keys[e.code]) {
         player.jumpBuffer = 0.12;
@@ -1744,14 +2300,12 @@
     // 9. PHYSICS & COLLISION STEP
     // =========================================================================
     function updatePlayer(dt) {
-      // Optional keyboard look fallback with arrow keys
       const arrowLookSpeed = 2.1 * sensitivity;
       if (keys.ArrowLeft)  player.yaw += arrowLookSpeed * dt;
       if (keys.ArrowRight) player.yaw -= arrowLookSpeed * dt;
       if (keys.ArrowUp)    player.pitch = Math.min(Math.PI * 0.47, player.pitch + arrowLookSpeed * 0.75 * dt);
       if (keys.ArrowDown)  player.pitch = Math.max(-Math.PI * 0.47, player.pitch - arrowLookSpeed * 0.75 * dt);
 
-      // Desired horizontal movement direction from WASD
       let moveForward = 0;
       let moveRight = 0;
       if (keys.KeyW) moveForward += 1;
@@ -1761,7 +2315,6 @@
 
       const sinY = Math.sin(player.yaw);
       const cosY = Math.cos(player.yaw);
-      // Forward vector on XZ plane: (-sinY, -cosY); Right vector: (cosY, -sinY)
       let dirX = -sinY * moveForward + cosY * moveRight;
       let dirZ = -cosY * moveForward - sinY * moveRight;
       const dirLen = Math.hypot(dirX, dirZ);
@@ -1777,7 +2330,6 @@
       player.vx += (targetVX - player.vx) * blend;
       player.vz += (targetVZ - player.vz) * blend;
 
-      // Coyote time & jump buffering for crisp, joyful FPS platforming
       if (player.onGround) {
         player.coyoteTimer = 0.095;
       } else {
@@ -1795,17 +2347,14 @@
         SFX.playJump();
       }
 
-      // Gravity
       player.vy -= GRAVITY * dt;
 
-      // Move horizontally & resolve AABB wall collisions (with smooth sliding)
       const prevY = player.y;
       player.x += player.vx * dt;
       player.z += player.vz * dt;
 
       const stepUpAllowance = 0.35;
       for (const box of colliders) {
-        // Only collide horizontally if player's body overlaps box vertically
         if (player.y + PLAYER_EYE_HEIGHT > box.minY && player.y + stepUpAllowance < box.maxY) {
           const nearX = Math.max(box.minX, Math.min(player.x, box.maxX));
           const nearZ = Math.max(box.minZ, Math.min(player.z, box.maxZ));
@@ -1819,7 +2368,6 @@
               player.x += (dx / dist) * push;
               player.z += (dz / dist) * push;
             } else {
-              // Inside box center fallback: push along shallowest axis
               const px0 = Math.abs(player.x - box.minX);
               const px1 = Math.abs(box.maxX - player.x);
               const pz0 = Math.abs(player.z - box.minZ);
@@ -1834,14 +2382,13 @@
         }
       }
 
-      // Clamp neatly inside the fenced grass field
+      // Hard lobby fence & mountain boundary — players cannot leave the Main Lobby
       const maxPos = FIELD_HALF - PLAYER_RADIUS - 0.35;
       if (player.x < -maxPos) { player.x = -maxPos; if (player.vx < 0) player.vx = 0; }
       if (player.x >  maxPos) { player.x =  maxPos; if (player.vx > 0) player.vx = 0; }
       if (player.z < -maxPos) { player.z = -maxPos; if (player.vz < 0) player.vz = 0; }
       if (player.z >  maxPos) { player.z =  maxPos; if (player.vz > 0) player.vz = 0; }
 
-      // Move vertically & find highest supporting floor (terrain or top of solid box)
       player.y += player.vy * dt;
 
       let supportY = sampleGroundHeight(player.x, player.z);
@@ -1852,7 +2399,6 @@
             player.x - PLAYER_RADIUS * 0.85 < box.maxX &&
             player.z + PLAYER_RADIUS * 0.85 > box.minZ &&
             player.z - PLAYER_RADIUS * 0.85 < box.maxZ) {
-          // Can land on top if feet were near or above top surface
           if (prevY >= box.maxY - 0.42 && box.maxY > supportY) {
             supportY = box.maxY;
             supportMat = box.material;
@@ -1874,10 +2420,8 @@
         player.onGround = false;
       }
 
-      // Smooth recovery of landing camera dip
       player.landDip += (0 - player.landDip) * Math.min(1, 14 * dt);
 
-      // Subtle walk head-bob & grass footsteps
       const horizSpeed = Math.hypot(player.vx, player.vz);
       if (player.onGround && horizSpeed > 0.6) {
         const speedRatio = Math.min(1, horizSpeed / MOVE_SPEED);
@@ -1903,7 +2447,6 @@
     function resizeCanvas() {
       const rect = canvas.getBoundingClientRect();
       if (retroRes) {
-        // Authentic N64 320p-ish resolution!
         const aspect = Math.max(0.5, rect.width / Math.max(1, rect.height));
         canvas.height = 300;
         canvas.width = Math.max(160, Math.round(300 * aspect));
@@ -1929,26 +2472,57 @@
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      if (isPlaying) {
+      if (isPlaying && !tabletOpen) {
         updatePlayer(dt);
       }
 
-      // Compute FPS camera position (with subtle head-bob & landing dip)
-      const bobY = Math.sin(player.bobPhase) * 0.055 * player.bobAmount;
-      const bobSide = Math.cos(player.bobPhase * 0.5) * 0.03 * player.bobAmount;
-      const camX = player.x + Math.cos(player.yaw) * bobSide;
-      const camY = player.y + PLAYER_EYE_HEIGHT + bobY - player.landDip;
-      const camZ = player.z - Math.sin(player.yaw) * bobSide;
+      // Smoothly transition camera onto the Level-Select Tablet when open
+      const blendTarget = tabletOpen ? 1.0 : 0.0;
+      const blendSpeed = tabletOpen ? 4.2 : 5.5;
+      if (tabletBlend < blendTarget) {
+        tabletBlend = Math.min(blendTarget, tabletBlend + dt * blendSpeed);
+      } else if (tabletBlend > blendTarget) {
+        tabletBlend = Math.max(blendTarget, tabletBlend - dt * blendSpeed);
+      }
+      const ease = tabletBlend * tabletBlend * (3 - 2 * tabletBlend);
+
+      // Update tablet interaction prompt when walking around lobby
+      if (isPlaying && !tabletOpen) {
+        const targeting = checkAimingAtTablet();
+        if (targeting !== aimingAtTablet) {
+          aimingAtTablet = targeting;
+          interactPrompt.classList.toggle('visible', targeting);
+          crosshair.classList.toggle('targeting', targeting);
+        }
+      } else if (aimingAtTablet) {
+        aimingAtTablet = false;
+        interactPrompt.classList.remove('visible');
+        crosshair.classList.remove('targeting');
+      }
+
+      // Compute first-person camera pose
+      const bobY = Math.sin(player.bobPhase) * 0.055 * player.bobAmount * (1 - ease);
+      const bobSide = Math.cos(player.bobPhase * 0.5) * 0.03 * player.bobAmount * (1 - ease);
+      const fpX = player.x + Math.cos(player.yaw) * bobSide;
+      const fpY = player.y + PLAYER_EYE_HEIGHT + bobY - player.landDip * (1 - ease);
+      const fpZ = player.z - Math.sin(player.yaw) * bobSide;
+
+      // Blend seamlessly between first-person pose and focused tablet view
+      const camX = fpX + (TABLET_FOCUS_CAM.x - fpX) * ease;
+      const camY = fpY + (TABLET_FOCUS_CAM.y - fpY) * ease;
+      const camZ = fpZ + (TABLET_FOCUS_CAM.z - fpZ) * ease;
+      const camYaw = player.yaw + wrapAngleDelta(TABLET_FOCUS_CAM.yaw - player.yaw) * ease;
+      const camPitch = player.pitch + (TABLET_FOCUS_CAM.pitch - player.pitch) * ease;
 
       const aspect = canvas.width / Math.max(1, canvas.height);
-      const proj = Mat4.perspective((70 * Math.PI) / 180, aspect, 0.12, 220.0);
-      const view = Mat4.fpsView(camX, camY, camZ, player.yaw, player.pitch);
+      const proj = Mat4.perspective((70 * Math.PI) / 180, aspect, 0.12, 240.0);
+      const view = Mat4.fpsView(camX, camY, camZ, camYaw, camPitch);
       const viewProj = Mat4.multiply(proj, view);
 
       gl.clearColor(0.45, 0.77, 0.98, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-      // --- Pass 1: N64 Painted Cloud Sky Dome ---
+      // Pass 1: N64 Painted Cloud Sky Dome
       gl.depthMask(false);
       gl.disable(gl.CULL_FACE);
       gl.useProgram(skyProg);
@@ -1967,7 +2541,7 @@
       gl.disableVertexAttribArray(skyLoc.aPos);
       gl.disableVertexAttribArray(skyLoc.aUV);
 
-      // --- Pass 2: Low-Poly World Geometry ---
+      // Pass 2: Low-Poly World Geometry
       gl.depthMask(true);
       gl.enable(gl.CULL_FACE);
       gl.useProgram(worldProg);
@@ -2000,7 +2574,6 @@
       gl.disableVertexAttribArray(worldLoc.aUV);
       gl.disableVertexAttribArray(worldLoc.aColor);
 
-      // Update lightweight HUD coordinate readout at ~10Hz
       hudTimer += dt;
       if (hudTimer > 0.1) {
         hudTimer = 0;
