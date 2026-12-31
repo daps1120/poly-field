@@ -18,7 +18,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #4ea4f5;
+      background: #221912;
       font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
       color: #ffffff;
     }
@@ -28,7 +28,7 @@
       width: 100vw;
       height: 100vh;
       overflow: hidden;
-      background: #4ea4f5;
+      background: #221912;
     }
 
     canvas#glcanvas {
@@ -100,6 +100,92 @@
       transform: translate(-50%, -50%);
     }
 
+    #crosshair.targeting #crosshair-dot {
+      background: #52ff7a;
+      width: 6px;
+      height: 6px;
+    }
+
+    /* Top click-to-lock banner & interact prompt */
+    #lock-banner {
+      position: absolute;
+      top: 58px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      background: rgba(14, 30, 50, 0.86);
+      border: 2px solid #ffe047;
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff3b0;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      white-space: nowrap;
+      z-index: 9;
+    }
+
+    #lock-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #interact-prompt {
+      position: absolute;
+      top: calc(50% + 26px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      background: rgba(12, 26, 40, 0.88);
+      border: 2px solid #52ff7a;
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #e9ffef;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      white-space: nowrap;
+      z-index: 8;
+    }
+
+    #interact-prompt.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Teleport transition fade */
+    #teleport-fade {
+      position: absolute;
+      inset: 0;
+      background: #0c1710;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.24s ease;
+      z-index: 25;
+    }
+
+    #teleport-fade.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #teleport-label {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: #ffe45e;
+      text-shadow: 0 3px 0 #1c5927, 0 6px 18px rgba(0, 0, 0, 0.7);
+      text-align: center;
+      padding: 0 20px;
+    }
+
     /* Minimal HUD */
     #hud-top {
       position: absolute;
@@ -111,11 +197,12 @@
       justify-content: space-between;
       pointer-events: none;
       gap: 12px;
+      z-index: 6;
     }
 
     .hud-pill {
-      background: rgba(14, 24, 42, 0.58);
-      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: rgba(14, 24, 42, 0.64);
+      border: 2px solid rgba(255, 255, 255, 0.26);
       border-radius: 10px;
       padding: 7px 12px;
       font-size: 13px;
@@ -134,7 +221,7 @@
 
     .hud-btn {
       appearance: none;
-      background: rgba(14, 24, 42, 0.68);
+      background: rgba(14, 24, 42, 0.72);
       color: #fff;
       border: 2px solid rgba(255, 255, 255, 0.3);
       border-radius: 10px;
@@ -147,7 +234,7 @@
     }
 
     .hud-btn:hover {
-      background: rgba(24, 42, 72, 0.85);
+      background: rgba(24, 42, 72, 0.88);
       border-color: #ffe047;
     }
 
@@ -165,13 +252,14 @@
       justify-content: space-between;
       pointer-events: none;
       gap: 10px;
+      z-index: 6;
     }
 
     .controls-bar {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      background: rgba(14, 24, 42, 0.56);
+      background: rgba(14, 24, 42, 0.62);
       border: 2px solid rgba(255, 255, 255, 0.22);
       border-radius: 10px;
       padding: 7px 12px;
@@ -200,178 +288,7 @@
       color: #ffe97a;
     }
 
-    /* Start / Pause Overlay */
-    #overlay {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at center, rgba(16, 36, 68, 0.38), rgba(8, 18, 36, 0.72));
-      backdrop-filter: blur(3px);
-      z-index: 10;
-      padding: 16px;
-      transition: opacity 0.18s ease;
-    }
-
-    #overlay.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .menu-card {
-      width: 100%;
-      max-width: 420px;
-      background: linear-gradient(180deg, rgba(22, 42, 74, 0.94), rgba(14, 26, 48, 0.96));
-      border: 3px solid #ffe047;
-      border-radius: 16px;
-      padding: 24px 24px 20px;
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      text-align: center;
-    }
-
-    .menu-title {
-      font-size: 28px;
-      font-weight: 900;
-      letter-spacing: 0.03em;
-      color: #ffe047;
-      text-shadow: 0 3px 0 #b34700, 0 5px 12px rgba(0, 0, 0, 0.65);
-      margin-bottom: 6px;
-    }
-
-    .menu-sub {
-      font-size: 13px;
-      color: #d6e9ff;
-      margin-bottom: 18px;
-      line-height: 1.45;
-    }
-
-    .play-btn {
-      width: 100%;
-      appearance: none;
-      background: linear-gradient(180deg, #52d94e, #2fa832);
-      color: #ffffff;
-      border: 3px solid #d9ff9c;
-      border-radius: 12px;
-      padding: 13px 18px;
-      font-size: 17px;
-      font-weight: 900;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      text-shadow: 0 2px 0 #16611a;
-      box-shadow: 0 5px 0 #1b6b1e, 0 10px 20px rgba(0, 0, 0, 0.35);
-      cursor: pointer;
-      transition: transform 0.08s ease, filter 0.12s ease;
-      margin-bottom: 16px;
-    }
-
-    .play-btn:hover {
-      filter: brightness(1.07);
-    }
-
-    .play-btn:active {
-      transform: translateY(3px);
-      box-shadow: 0 2px 0 #1b6b1e;
-    }
-
-    .controls-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      text-align: left;
-      margin-bottom: 16px;
-    }
-
-    .control-item {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 12px;
-      color: #e8f3ff;
-    }
-
-    .control-item strong {
-      display: block;
-      color: #ffe97a;
-      font-size: 12px;
-      margin-bottom: 2px;
-    }
-
-    .settings-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 12px;
-      color: #cfe4ff;
-      padding: 8px 2px 2px;
-      border-top: 1px solid rgba(255, 255, 255, 0.14);
-    }
-
-    .settings-row input[type="range"] {
-      width: 150px;
-      accent-color: #ffe047;
-    }
-
-    #fallback-banner {
-      display: none;
-      margin-top: 10px;
-      padding: 8px 10px;
-      background: rgba(255, 200, 60, 0.16);
-      border: 1px solid rgba(255, 224, 71, 0.45);
-      border-radius: 8px;
-      font-size: 12px;
-      color: #fff3b0;
-      line-height: 1.35;
-    }
-
-    #error-screen {
-      display: none;
-      position: absolute;
-      inset: 0;
-      background: #142238;
-      color: #fff;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
-      z-index: 30;
-    }
-
-    /* Crosshair target state & Interact Prompt */
-    #crosshair.targeting #crosshair-dot {
-      background: #52ff7a;
-      width: 6px;
-      height: 6px;
-    }
-
-    #interact-prompt {
-      position: absolute;
-      top: calc(50% + 26px);
-      left: 50%;
-      transform: translateX(-50%) translateY(4px);
-      background: rgba(12, 26, 40, 0.86);
-      border: 2px solid #52ff7a;
-      border-radius: 10px;
-      padding: 7px 14px;
-      font-size: 13px;
-      font-weight: 800;
-      color: #e9ffef;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.14s ease, transform 0.14s ease;
-      white-space: nowrap;
-      z-index: 8;
-    }
-
-    #interact-prompt.visible {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    /* Full-Focus Level-Select Tablet Overlay */
+    /* Level-Select Tablet Overlay */
     #tablet-overlay {
       position: absolute;
       inset: 0;
@@ -391,7 +308,7 @@
 
     .tablet-bezel {
       width: 100%;
-      max-width: 760px;
+      max-width: 780px;
       background: linear-gradient(180deg, #273447, #192230);
       border: 4px solid #526782;
       border-radius: 22px;
@@ -494,8 +411,8 @@
       flex-direction: column;
       gap: 8px;
       cursor: not-allowed;
-      opacity: 0.88;
-      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+      opacity: 0.84;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
     }
 
     .level-card:nth-child(4) {
@@ -506,10 +423,24 @@
       grid-column: 4 / span 2;
     }
 
-    .level-card:hover {
-      border-color: rgba(255, 228, 94, 0.65);
-      background: rgba(255, 255, 255, 0.11);
-      transform: translateY(-1px);
+    .level-card.playable {
+      cursor: pointer;
+      opacity: 1;
+      background: linear-gradient(180deg, rgba(56, 176, 72, 0.26), rgba(22, 74, 48, 0.35));
+      border-color: #5eff87;
+      box-shadow: 0 0 16px rgba(82, 255, 122, 0.22);
+    }
+
+    .level-card.playable:hover {
+      border-color: #ffe45e;
+      background: linear-gradient(180deg, rgba(72, 206, 86, 0.34), rgba(28, 92, 56, 0.44));
+      transform: translateY(-2px);
+      box-shadow: 0 6px 22px rgba(82, 255, 122, 0.35);
+    }
+
+    .level-card:not(.playable):hover {
+      border-color: rgba(255, 228, 94, 0.55);
+      background: rgba(255, 255, 255, 0.10);
     }
 
     .level-card-top {
@@ -527,6 +458,17 @@
       padding: 3px 8px;
       border-radius: 6px;
       color: #ffffff;
+    }
+
+    .level-ready-pill {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #0b2e13;
+      background: #6bff8e;
+      border-radius: 999px;
+      padding: 2px 9px;
     }
 
     .level-soon-pill {
@@ -558,7 +500,7 @@
     .level-action {
       margin-top: 4px;
       width: 100%;
-      padding: 7px 10px;
+      padding: 8px 10px;
       border-radius: 8px;
       border: 1px dashed rgba(255, 228, 94, 0.5);
       background: rgba(8, 20, 30, 0.55);
@@ -567,6 +509,15 @@
       font-weight: 800;
       text-align: center;
       letter-spacing: 0.03em;
+    }
+
+    .level-card.playable .level-action {
+      border: 2px solid #d9ff9c;
+      background: linear-gradient(180deg, #52d94e, #2fa832);
+      color: #ffffff;
+      text-shadow: 0 1px 2px #145418;
+      box-shadow: 0 3px 0 #1b6b1e;
+      text-transform: uppercase;
     }
 
     .tablet-footer {
@@ -593,6 +544,170 @@
       opacity: 1;
     }
 
+    /* Pause Overlay */
+    #overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(16, 30, 48, 0.42), rgba(8, 14, 24, 0.78));
+      backdrop-filter: blur(3px);
+      z-index: 16;
+      padding: 16px;
+      transition: opacity 0.18s ease;
+    }
+
+    #overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .menu-card {
+      width: 100%;
+      max-width: 420px;
+      background: linear-gradient(180deg, rgba(26, 40, 64, 0.95), rgba(14, 24, 42, 0.97));
+      border: 3px solid #ffe047;
+      border-radius: 16px;
+      padding: 24px 24px 20px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      text-align: center;
+    }
+
+    .menu-title {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      color: #ffe047;
+      text-shadow: 0 3px 0 #b34700, 0 5px 12px rgba(0, 0, 0, 0.65);
+      margin-bottom: 6px;
+    }
+
+    .menu-sub {
+      font-size: 13px;
+      color: #d6e9ff;
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+
+    .menu-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .play-btn {
+      width: 100%;
+      appearance: none;
+      background: linear-gradient(180deg, #52d94e, #2fa832);
+      color: #ffffff;
+      border: 3px solid #d9ff9c;
+      border-radius: 12px;
+      padding: 13px 18px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 0 #16611a;
+      box-shadow: 0 5px 0 #1b6b1e, 0 10px 20px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    .play-btn:hover {
+      filter: brightness(1.07);
+    }
+
+    .play-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #1b6b1e;
+    }
+
+    .exit-lobby-btn {
+      width: 100%;
+      appearance: none;
+      background: linear-gradient(180deg, #e56a45, #ba3c22);
+      color: #ffffff;
+      border: 3px solid #ffc0a8;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 0 #701d0e;
+      box-shadow: 0 4px 0 #7d2212, 0 8px 16px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    .exit-lobby-btn:hover {
+      filter: brightness(1.07);
+    }
+
+    .exit-lobby-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #7d2212;
+    }
+
+    .exit-lobby-btn.hidden {
+      display: none;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      text-align: left;
+      margin-bottom: 16px;
+    }
+
+    .control-item {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #e8f3ff;
+    }
+
+    .control-item strong {
+      display: block;
+      color: #ffe97a;
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: #cfe4ff;
+      padding: 8px 2px 2px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .settings-row input[type="range"] {
+      width: 150px;
+      accent-color: #ffe047;
+    }
+
+    #error-screen {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: #142238;
+      color: #fff;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 30;
+    }
+
     @media (max-width: 680px) {
       .levels-grid {
         grid-template-columns: 1fr;
@@ -609,31 +724,6 @@
       .tablet-title {
         font-size: 16px;
       }
-    }
-
-    #lock-banner {
-      position: absolute;
-      top: 58px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-6px);
-      background: rgba(14, 30, 50, 0.86);
-      border: 2px solid #ffe047;
-      border-radius: 999px;
-      padding: 7px 16px;
-      font-size: 13px;
-      font-weight: 800;
-      color: #fff3b0;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.16s ease, transform 0.16s ease;
-      white-space: nowrap;
-      z-index: 9;
-    }
-
-    #lock-banner.visible {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
     }
 
     @media (max-width: 600px) {
@@ -667,9 +757,13 @@
       <span class="keycap">Click</span> or <span class="keycap">E</span> Use Level Select Tablet
     </div>
 
+    <div id="teleport-fade" aria-hidden="true">
+      <div id="teleport-label">ENTERING LEVEL 1: FERN VALLEY...</div>
+    </div>
+
     <div id="hud-top">
       <div class="hud-pill" id="hud-status">
-        MY DINO COLLECTION &bull; MAIN LOBBY &bull; <span id="coords-readout">X 0.0  Y 0.0  Z 0.0</span>
+        MY DINO COLLECTION &bull; <span id="scene-label">CABIN LOBBY</span> &bull; <span id="coords-readout">X 0.0  Y 0.0  Z 0.0</span>
       </div>
       <div class="hud-badge-row">
         <button class="hud-btn" id="btn-retro" title="Toggle N64 low-res pixel mode">N64 Res: OFF</button>
@@ -683,13 +777,13 @@
         <span><span class="keycap">W A S D</span>Move</span>
         <span><span class="keycap">Mouse</span>Look</span>
         <span><span class="keycap">Space</span>Jump</span>
-        <span><span class="keycap">Click / E</span>Tablet</span>
+        <span id="hint-tablet"><span class="keycap">Click / E</span>Tablet</span>
         <span><span class="keycap">Esc</span>Pause</span>
       </div>
-      <div class="hud-pill" id="mode-note">Mouse look active &bull; Click for 360&deg; lock &bull; Esc to pause</div>
+      <div class="hud-pill" id="mode-note">Click anywhere for 360&deg; mouse lock &bull; Esc to pause</div>
     </div>
 
-    <!-- Level-Select Tablet Full-Focus Overlay -->
+    <!-- Level-Select Tablet Overlay (Cabin Lobby) -->
     <div id="tablet-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Level Select Tablet">
       <div class="tablet-bezel">
         <div class="tablet-screen">
@@ -698,7 +792,7 @@
               <div class="tablet-led"></div>
               <div>
                 <div class="tablet-title">MY DINO COLLECTION</div>
-                <div class="tablet-subtitle">Main Lobby &bull; Level Select Tablet</div>
+                <div class="tablet-subtitle">Cabin Lobby &bull; Level Select Tablet</div>
               </div>
             </div>
             <button class="tablet-back-btn" id="btn-tablet-back">&larr; Back (Esc)</button>
@@ -706,14 +800,14 @@
 
           <div class="tablet-body">
             <div class="levels-grid">
-              <div class="level-card" data-level="Level 1 — Fern Valley" aria-disabled="true">
+              <div class="level-card playable" id="btn-level-1" data-level="Level 1 — Fern Valley" data-target="level1" role="button" tabindex="0">
                 <div class="level-card-top">
                   <span class="level-num" style="background:#339e40;">Level 1</span>
-                  <span class="level-soon-pill">Coming Soon</span>
+                  <span class="level-ready-pill">Ready</span>
                 </div>
                 <div class="level-name">Fern Valley</div>
-                <div class="level-desc">Sunlit prehistoric clearing full of roaming herbivores.</div>
-                <div class="level-action">Coming Soon</div>
+                <div class="level-desc">Sunlit low-poly grass field with pine trees, rocks, and rolling hills.</div>
+                <div class="level-action">Start Level 1 &rarr;</div>
               </div>
 
               <div class="level-card" data-level="Level 2 — Amber Canyon" aria-disabled="true">
@@ -760,20 +854,25 @@
 
           <div class="tablet-footer">
             <span id="tablet-toast"></span>
-            <span>Movement locked on tablet &bull; Press <strong>Back</strong> or <strong>Esc</strong> to return</span>
+            <span>Select <strong>Level 1</strong> to teleport &bull; <strong>Back</strong> or <strong>Esc</strong> to exit</span>
           </div>
         </div>
       </div>
     </div>
 
+    <!-- Pause Screen Overlay -->
     <div id="overlay" class="hidden">
       <div class="menu-card">
         <div class="menu-title">PAUSED</div>
-        <div class="menu-sub">
-          My Dino Collection &bull; Main Lobby<br />
+        <div class="menu-sub" id="pause-subtitle">
+          My Dino Collection &bull; Cabin Lobby<br />
           Mouse is free &mdash; camera is paused
         </div>
-        <button class="play-btn" id="btn-play">Resume Playing</button>
+
+        <div class="menu-actions">
+          <button class="play-btn" id="btn-play">Resume Playing</button>
+          <button class="exit-lobby-btn hidden" id="btn-exit-lobby">&larr; Exit to Lobby</button>
+        </div>
 
         <div class="controls-grid">
           <div class="control-item">
@@ -782,15 +881,15 @@
           </div>
           <div class="control-item">
             <strong>Mouse</strong>
-            Look around by default
+            Click once for 360&deg; look
           </div>
           <div class="control-item">
             <strong>Spacebar</strong>
-            Jump onto blocks &amp; hills
+            Jump around the world
           </div>
           <div class="control-item">
             <strong>Click / E on Tablet</strong>
-            Open Level Select terminal
+            Select a level in the Cabin
           </div>
         </div>
 
@@ -798,10 +897,6 @@
           <label for="sens-slider">Mouse Sensitivity</label>
           <input id="sens-slider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
           <span id="sens-value">1.0x</span>
-        </div>
-
-        <div id="fallback-banner">
-          Free-look mouse mode is active &mdash; move your mouse without holding any button, or use <strong>Arrow keys</strong>. Press <strong>Esc</strong> anytime to pause!
         </div>
       </div>
     </div>
@@ -819,7 +914,7 @@
     'use strict';
 
     // =========================================================================
-    // 1. MATH UTILITIES (Column-major 4x4 matrices for WebGL)
+    // 1. MATH UTILITIES
     // =========================================================================
     const Mat4 = {
       perspective(fovyRad, aspect, near, far) {
@@ -837,11 +932,9 @@
         const cy = Math.cos(yaw), sy = Math.sin(yaw);
         const cp = Math.cos(pitch), sp = Math.sin(pitch);
 
-        // Camera basis vectors (right-handed, -Z forward at yaw=0)
         const rx = cy,       ry = 0,   rz = -sy;
         const ux = sy * sp,  uy = cp,  uz = cy * sp;
-        const fx = -sy * cp, fy = sp,  fz = -cy * cp; // forward
-        // Back axis is -forward
+        const fx = -sy * cp, fy = sp,  fz = -cy * cp;
         const bx = -fx, by = -fy, bz = -fz;
 
         const out = new Float32Array(16);
@@ -872,7 +965,6 @@
       }
     };
 
-    // Deterministic pseudo-random helper for consistent low-poly scenery
     function mulberry32(seed) {
       let a = seed >>> 0;
       return function() {
@@ -884,7 +976,7 @@
     }
 
     // =========================================================================
-    // 2. WEB AUDIO RETRO SOUND EFFECTS (Grass footsteps, hop, soft thud)
+    // 2. WEB AUDIO RETRO SOUND EFFECTS
     // =========================================================================
     const SFX = (() => {
       let ctx = null;
@@ -903,7 +995,7 @@
         return ctx;
       }
 
-      function playStep(onStone) {
+      function playStep(mat) {
         const ac = ensureCtx();
         if (!ac) return;
         const now = ac.currentTime;
@@ -919,11 +1011,12 @@
 
         const filter = ac.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.frequency.value = onStone ? (520 + Math.random() * 140) : (950 + Math.random() * 350);
-        filter.Q.value = onStone ? 1.8 : 0.9;
+        const isHard = mat !== 'grass';
+        filter.frequency.value = isHard ? (460 + Math.random() * 140) : (950 + Math.random() * 350);
+        filter.Q.value = isHard ? 2.0 : 0.9;
 
         const gain = ac.createGain();
-        gain.gain.setValueAtTime(onStone ? 0.14 : 0.10, now);
+        gain.gain.setValueAtTime(isHard ? 0.13 : 0.10, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
 
         src.connect(filter);
@@ -966,11 +1059,31 @@
         osc.stop(now + 0.105);
       }
 
+      function playWarp() {
+        const ac = ensureCtx();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const notes = [330, 440, 587, 784];
+        notes.forEach((freq, i) => {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.055);
+          gain.gain.setValueAtTime(0.09, now + i * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.16);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now + i * 0.055);
+          osc.stop(now + i * 0.055 + 0.17);
+        });
+      }
+
       return {
         unlock: ensureCtx,
         playStep,
         playJump,
         playLand,
+        playWarp,
         isMuted: () => muted,
         toggleMute() {
           muted = !muted;
@@ -1002,6 +1115,10 @@
       uniform mat4 uModel;
       uniform vec3 uSunDir;
       uniform vec3 uCameraPos;
+      uniform vec3 uAmbientLow;
+      uniform vec3 uAmbientHigh;
+      uniform float uFogStart;
+      uniform float uFogRange;
 
       varying vec2 vUV;
       varying vec3 vColor;
@@ -1012,18 +1129,17 @@
         gl_Position = uViewProj * worldPos;
 
         vec3 n = normalize(mat3(uModel) * aNormal);
-        // Classic N64 warm sunny Gouraud-style vertex lighting
         float ndl = max(dot(n, normalize(uSunDir)), 0.0);
         float hemi = n.y * 0.5 + 0.5;
-        vec3 ambient = mix(vec3(0.42, 0.50, 0.62), vec3(0.68, 0.78, 0.90), hemi);
-        vec3 sunCol = vec3(1.00, 0.96, 0.84) * ndl * 0.62;
+        vec3 ambient = mix(uAmbientLow, uAmbientHigh, hemi);
+        vec3 sunCol = vec3(1.00, 0.96, 0.84) * ndl * 0.56;
         vec3 light = min(ambient + sunCol, vec3(1.25));
 
         vColor = aColor * light;
         vUV = aUV;
 
         float dist = length(worldPos.xyz - uCameraPos);
-        vFog = clamp((dist - 42.0) / 85.0, 0.0, 1.0);
+        vFog = clamp((dist - uFogStart) / uFogRange, 0.0, 1.0);
       }
     `;
 
@@ -1071,7 +1187,6 @@
 
       void main() {
         vec4 tex = texture2D(uTex, vUV);
-        // Subtle sunny horizon glow
         vec3 horizon = vec3(0.60, 0.85, 1.00);
         float hBlend = smoothstep(-0.04, 0.16, vHeight);
         vec3 col = mix(horizon, tex.rgb, hBlend);
@@ -1112,6 +1227,10 @@
       uModel: gl.getUniformLocation(worldProg, 'uModel'),
       uSunDir: gl.getUniformLocation(worldProg, 'uSunDir'),
       uCameraPos: gl.getUniformLocation(worldProg, 'uCameraPos'),
+      uAmbientLow: gl.getUniformLocation(worldProg, 'uAmbientLow'),
+      uAmbientHigh: gl.getUniformLocation(worldProg, 'uAmbientHigh'),
+      uFogStart: gl.getUniformLocation(worldProg, 'uFogStart'),
+      uFogRange: gl.getUniformLocation(worldProg, 'uFogRange'),
       uTex: gl.getUniformLocation(worldProg, 'uTex'),
       uFogColor: gl.getUniformLocation(worldProg, 'uFogColor')
     };
@@ -1125,7 +1244,7 @@
     };
 
     // =========================================================================
-    // 4. PROCEDURAL N64-STYLE TEXTURES (Low-res painterly + bilinear filtering)
+    // 4. PROCEDURAL N64-STYLE TEXTURES (All Power-of-Two for WebGL1 Mipmaps!)
     // =========================================================================
     function makeTexture(width, height, drawFn, wrapS = gl.REPEAT, wrapT = gl.REPEAT) {
       const c = document.createElement('canvas');
@@ -1140,7 +1259,6 @@
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapS);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapT);
-      // Classic N64 soft bilinear interpolation on low-res 64x64 textures!
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.generateMipmap(gl.TEXTURE_2D);
@@ -1150,16 +1268,12 @@
     const randTex = mulberry32(1996);
 
     const textures = {
-      // Lush Mario-64-style emerald meadow grass (64x64)
+      // --- Outdoor World 1 Textures ---
       grass: makeTexture(64, 64, (ctx, w, h) => {
         ctx.fillStyle = '#48b942';
         ctx.fillRect(0, 0, w, h);
-
-        // Soft mottled patches (tiling-safe via wrap draws)
         for (let i = 0; i < 90; i++) {
-          const x = randTex() * w;
-          const y = randTex() * h;
-          const r = 3 + randTex() * 8;
+          const x = randTex() * w, y = randTex() * h, r = 3 + randTex() * 8;
           ctx.fillStyle = randTex() > 0.45 ? 'rgba(105, 224, 72, 0.35)' : 'rgba(36, 134, 42, 0.35)';
           for (let ox = -w; ox <= w; ox += w) {
             for (let oy = -h; oy <= h; oy += h) {
@@ -1169,55 +1283,40 @@
             }
           }
         }
-        // Subtle pixel grass tufts
         for (let i = 0; i < 160; i++) {
-          const x = Math.floor(randTex() * w);
-          const y = Math.floor(randTex() * h);
           ctx.fillStyle = randTex() > 0.5 ? '#79e65a' : '#2d8f34';
-          ctx.fillRect(x, y, 2, 3);
+          ctx.fillRect(Math.floor(randTex() * w), Math.floor(randTex() * h), 2, 3);
         }
-        // Tiny warm wildflower flecks
         for (let i = 0; i < 8; i++) {
-          const x = Math.floor(randTex() * w);
-          const y = Math.floor(randTex() * h);
           ctx.fillStyle = i % 2 === 0 ? '#fff280' : '#ffffff';
-          ctx.fillRect(x, y, 2, 2);
+          ctx.fillRect(Math.floor(randTex() * w), Math.floor(randTex() * h), 2, 2);
         }
       }),
 
-      // Warm castle stone blocks inspired by the reference image's masonry
       stone: makeTexture(64, 64, (ctx, w, h) => {
         ctx.fillStyle = '#8fa3b0';
         ctx.fillRect(0, 0, w, h);
-        const rows = 4;
-        const rh = h / rows;
+        const rows = 4, rh = h / rows;
         for (let r = 0; r < rows; r++) {
-          const cols = 2;
-          const cw = w / cols;
-          const offset = (r % 2) * (cw * 0.5);
+          const cols = 2, cw = w / cols, offset = (r % 2) * (cw * 0.5);
           for (let c = -1; c <= cols; c++) {
-            const x = c * cw + offset;
-            const y = r * rh;
+            const x = c * cw + offset, y = r * rh;
             const shade = 152 + Math.floor(randTex() * 34);
             ctx.fillStyle = `rgb(${shade - 8}, ${shade + 2}, ${shade + 10})`;
             ctx.fillRect(x + 1, y + 1, cw - 2, rh - 2);
-            // Top-left bevel highlight
             ctx.fillStyle = 'rgba(255,255,255,0.22)';
             ctx.fillRect(x + 1, y + 1, cw - 2, 2);
-            // Bottom-right bevel shadow
             ctx.fillStyle = 'rgba(30,45,60,0.28)';
             ctx.fillRect(x + 1, y + rh - 3, cw - 2, 2);
           }
         }
-        // Subtle moss tint near bottom edge
         const grad = ctx.createLinearGradient(0, h * 0.65, 0, h);
         grad.addColorStop(0, 'rgba(65,165,65,0)');
-        grad.addColorStop(1, 'rgba(55,145,58,0.38)');
+        grad.addColorStop(1, 'rgba(55,145,58,0.34)');
         ctx.fillStyle = grad;
         ctx.fillRect(0, h * 0.65, w, h * 0.35);
       }),
 
-      // Warm timber wood for fences & jump crates
       wood: makeTexture(64, 64, (ctx, w, h) => {
         ctx.fillStyle = '#a46b39';
         ctx.fillRect(0, 0, w, h);
@@ -1233,23 +1332,16 @@
         }
       }),
 
-      // Chunky crate / jump block with painted frame
       crate: makeTexture(64, 64, (ctx, w, h) => {
         ctx.fillStyle = '#c98842';
         ctx.fillRect(0, 0, w, h);
-        // Inner planks
         for (let i = 0; i < 4; i++) {
           ctx.fillStyle = i % 2 === 0 ? '#d89a52' : '#bc7c38';
           ctx.fillRect(6, 6 + i * 13, 52, 12);
         }
-        // Diagonal brace
         ctx.strokeStyle = '#995e25';
         ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.moveTo(8, 8);
-        ctx.lineTo(56, 56);
-        ctx.stroke();
-        // Outer border frame
+        ctx.beginPath(); ctx.moveTo(8, 8); ctx.lineTo(56, 56); ctx.stroke();
         ctx.strokeStyle = '#8b5320';
         ctx.lineWidth = 10;
         ctx.strokeRect(3, 3, 58, 58);
@@ -1258,22 +1350,17 @@
         ctx.strokeRect(7, 7, 50, 50);
       }),
 
-      // Low-poly pine & tree foliage
       foliage: makeTexture(64, 64, (ctx, w, h) => {
         ctx.fillStyle = '#2e8f38';
         ctx.fillRect(0, 0, w, h);
         for (let i = 0; i < 80; i++) {
-          const x = randTex() * w;
-          const y = randTex() * h;
-          const r = 3 + randTex() * 6;
           ctx.fillStyle = randTex() > 0.45 ? '#48bd46' : '#1e6929';
           ctx.beginPath();
-          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.arc(randTex() * w, randTex() * h, 3 + randTex() * 6, 0, Math.PI * 2);
           ctx.fill();
         }
       }),
 
-      // Tree bark
       bark: makeTexture(64, 64, (ctx, w, h) => {
         ctx.fillStyle = '#7c4d2b';
         ctx.fillRect(0, 0, w, h);
@@ -1283,7 +1370,153 @@
         }
       }),
 
-      // Sleek dark slate casing for the Level-Select Tablet
+      // --- Wooden Cabin Main Lobby Textures ---
+      cabinWall: makeTexture(64, 64, (ctx, w, h) => {
+        // Horizontal rustic N64 log cabin planks
+        const logs = 4;
+        const lh = h / logs;
+        for (let i = 0; i < logs; i++) {
+          const y = i * lh;
+          const grad = ctx.createLinearGradient(0, y, 0, y + lh);
+          grad.addColorStop(0.0, '#784824');
+          grad.addColorStop(0.22, '#c2834b');
+          grad.addColorStop(0.55, '#ad6e39');
+          grad.addColorStop(0.88, '#7e4c24');
+          grad.addColorStop(1.0, '#4f2c12');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, y, w, lh);
+        }
+        for (let i = 0; i < 55; i++) {
+          ctx.fillStyle = randTex() > 0.5 ? 'rgba(255,222,175,0.13)' : 'rgba(55,28,10,0.18)';
+          ctx.fillRect(randTex() * w, randTex() * h, 8 + randTex() * 14, 1.5);
+        }
+      }),
+
+      cabinFloor: makeTexture(64, 64, (ctx, w, h) => {
+        ctx.fillStyle = '#9c6334';
+        ctx.fillRect(0, 0, w, h);
+        const planks = 4, ph = h / planks;
+        for (let p = 0; p < planks; p++) {
+          const y = p * ph;
+          ctx.fillStyle = p % 2 === 0 ? '#b27542' : '#a16736';
+          ctx.fillRect(0, y, w, ph - 1);
+          ctx.fillStyle = '#633918';
+          ctx.fillRect(0, y + ph - 1, w, 1);
+          // Staggered vertical plank joint
+          const jx = ((p * 23 + 12) % w);
+          ctx.fillRect(jx, y, 1, ph);
+        }
+        for (let i = 0; i < 50; i++) {
+          ctx.fillStyle = 'rgba(255,220,170,0.12)';
+          ctx.fillRect(randTex() * w, randTex() * h, 10 + randTex() * 12, 1.2);
+        }
+      }),
+
+      cabinRug: makeTexture(64, 64, (ctx, w, h) => {
+        // Warm cozy woven ranger-cabin rug
+        ctx.fillStyle = '#9c2d25';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#f0c44d';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(5, 5, w - 10, h - 10);
+        ctx.strokeStyle = '#2d7a47';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(11, 11, w - 22, h - 22);
+        // Subtle diamond weave center
+        ctx.fillStyle = '#e0a938';
+        ctx.beginPath();
+        ctx.moveTo(w / 2, 18); ctx.lineTo(w - 18, h / 2);
+        ctx.lineTo(w / 2, h - 18); ctx.lineTo(18, h / 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#2d7a47';
+        ctx.beginPath();
+        ctx.moveTo(w / 2, 24); ctx.lineTo(w - 24, h / 2);
+        ctx.lineTo(w / 2, h - 24); ctx.lineTo(24, h / 2);
+        ctx.closePath();
+        ctx.fill();
+      }, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE),
+
+      cabinWindow: makeTexture(128, 128, (ctx, w, h) => {
+        // Bright sunny outdoor view seen through wooden cabin windowpanes
+        const sky = ctx.createLinearGradient(0, 0, 0, h * 0.72);
+        sky.addColorStop(0, '#3a92f5');
+        sky.addColorStop(1, '#9cd9ff');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+        // Fluffy cloud
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.beginPath();
+        ctx.arc(38, 36, 13, 0, Math.PI * 2);
+        ctx.arc(52, 32, 16, 0, Math.PI * 2);
+        ctx.arc(67, 37, 12, 0, Math.PI * 2);
+        ctx.fill();
+        // Green rolling hill silhouette
+        ctx.fillStyle = '#48b942';
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, h * 0.68);
+        ctx.quadraticCurveTo(w * 0.35, h * 0.48, w * 0.65, h * 0.64);
+        ctx.quadraticCurveTo(w * 0.85, h * 0.72, w, h * 0.56);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+        // Tiny pine tree outside
+        ctx.fillStyle = '#1f702b';
+        ctx.beginPath();
+        ctx.moveTo(92, 46); ctx.lineTo(108, 86); ctx.lineTo(76, 86); ctx.closePath(); ctx.fill();
+        // Wooden window frame + muntin crossbars
+        ctx.strokeStyle = '#6b3e1b';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(5, 5, w - 10, h - 10);
+        ctx.fillStyle = '#7c4a22';
+        ctx.fillRect(w / 2 - 4, 6, 8, h - 12);
+        ctx.fillRect(6, h / 2 - 4, w - 12, 8);
+      }, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE),
+
+      dinoPoster: makeTexture(128, 128, (ctx, w, h) => {
+        // Cozy framed "MY DINO COLLECTION" field sketch poster on cabin wall
+        ctx.fillStyle = '#5c3416';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#f2e4c2';
+        ctx.fillRect(8, 8, w - 16, h - 16);
+        ctx.strokeStyle = '#b08f56';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(12, 12, w - 24, h - 24);
+        // Cute chunky green dino silhouette
+        ctx.fillStyle = '#339c44';
+        ctx.fillRect(38, 56, 36, 26); // body
+        ctx.fillRect(64, 34, 14, 30); // neck
+        ctx.fillRect(64, 28, 28, 16); // head
+        ctx.fillRect(24, 66, 18, 10); // tail
+        ctx.fillRect(40, 80, 10, 18); // back leg
+        ctx.fillRect(62, 80, 10, 18); // front leg
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(80, 32, 5, 5);
+        ctx.fillStyle = '#111111';
+        ctx.fillRect(82, 33, 3, 3);
+        // Caption
+        ctx.fillStyle = '#3d2814';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('DINO FIELD GUIDE', w / 2, 111);
+      }, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE),
+
+      hearthGlow: makeTexture(64, 64, (ctx, w, h) => {
+        // Warm glowing cabin fireplace logs
+        ctx.fillStyle = '#24140e';
+        ctx.fillRect(0, 0, w, h);
+        const g = ctx.createRadialGradient(w / 2, h * 0.65, 3, w / 2, h * 0.6, 30);
+        g.addColorStop(0, '#fff4a3');
+        g.addColorStop(0.45, '#ff8826');
+        g.addColorStop(0.85, '#b82e14');
+        g.addColorStop(1, '#2a120a');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#4a2614';
+        ctx.fillRect(10, 48, 44, 9);
+      }, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE),
+
       tabletFrame: makeTexture(64, 64, (ctx, w, h) => {
         ctx.fillStyle = '#253142';
         ctx.fillRect(0, 0, w, h);
@@ -1292,14 +1525,12 @@
         ctx.strokeRect(2, 2, w - 4, h - 4);
         ctx.fillStyle = '#192230';
         ctx.fillRect(6, 6, w - 12, h - 12);
-        // Subtle metallic rivets in corners
         ctx.fillStyle = '#6c829e';
         for (const [rx, ry] of [[8, 8], [w - 10, 8], [8, h - 10], [w - 10, h - 10]]) {
           ctx.fillRect(rx, ry, 3, 3);
         }
       }),
 
-      // Glowing in-world 3D Tablet screen showing My Dino Collection Level Select (256x256 POT for WebGL1 mipmaps)
       tabletScreen: makeTexture(256, 256, (ctx, w, h) => {
         const bg = ctx.createLinearGradient(0, 0, 0, h);
         bg.addColorStop(0, '#0f2738');
@@ -1307,7 +1538,6 @@
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, w, h);
 
-        // Top header bar
         ctx.fillStyle = '#1d5e43';
         ctx.fillRect(0, 0, w, 46);
         ctx.fillStyle = '#52e07a';
@@ -1321,18 +1551,17 @@
         ctx.font = 'bold 11px sans-serif';
         ctx.fillText('LEVEL SELECT TERMINAL', w / 2, 39);
 
-        // 5 level preview tiles (3 top, 2 bottom)
         const cards = [
-          { x: 14,  y: 62,  label: 'LVL 1', col: '#3bb54a' },
-          { x: 92,  y: 62,  label: 'LVL 2', col: '#d97a2b' },
-          { x: 170, y: 62,  label: 'LVL 3', col: '#2f9c88' },
-          { x: 52,  y: 142, label: 'LVL 4', col: '#c94332' },
-          { x: 132, y: 142, label: 'LVL 5', col: '#8d52c9' }
+          { x: 14,  y: 62,  label: 'LVL 1', col: '#44cf54', ready: true },
+          { x: 92,  y: 62,  label: 'LVL 2', col: '#d97a2b', ready: false },
+          { x: 170, y: 62,  label: 'LVL 3', col: '#2f9c88', ready: false },
+          { x: 52,  y: 142, label: 'LVL 4', col: '#c94332', ready: false },
+          { x: 132, y: 142, label: 'LVL 5', col: '#8d52c9', ready: false }
         ];
         for (const card of cards) {
-          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          ctx.fillStyle = card.ready ? 'rgba(82,255,122,0.22)' : 'rgba(255,255,255,0.10)';
           ctx.fillRect(card.x, card.y, 70, 68);
-          ctx.strokeStyle = card.col;
+          ctx.strokeStyle = card.ready ? '#6bff8e' : card.col;
           ctx.lineWidth = 3;
           ctx.strokeRect(card.x, card.y, 70, 68);
           ctx.fillStyle = card.col;
@@ -1340,13 +1569,18 @@
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold 11px sans-serif';
           ctx.fillText(card.label, card.x + 35, card.y + 13);
-          ctx.fillStyle = '#ffe45e';
-          ctx.font = 'bold 9px sans-serif';
-          ctx.fillText('COMING', card.x + 35, card.y + 40);
-          ctx.fillText('SOON', card.x + 35, card.y + 53);
+          if (card.ready) {
+            ctx.fillStyle = '#7dff9b';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.fillText('PLAY!', card.x + 35, card.y + 47);
+          } else {
+            ctx.fillStyle = '#ffe45e';
+            ctx.font = 'bold 9px sans-serif';
+            ctx.fillText('COMING', card.x + 35, card.y + 40);
+            ctx.fillText('SOON', card.x + 35, card.y + 53);
+          }
         }
 
-        // Bottom prompt strip
         ctx.fillStyle = 'rgba(0,0,0,0.48)';
         ctx.fillRect(0, h - 28, w, 28);
         ctx.fillStyle = '#7dff9b';
@@ -1354,7 +1588,6 @@
         ctx.fillText('CLICK OR PRESS [E] TO OPEN', w / 2, h - 10);
       }, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE),
 
-      // Vibrant N64 cerulean sky with fluffy painted clouds
       sky: makeTexture(256, 128, (ctx, w, h) => {
         const grad = ctx.createLinearGradient(0, 0, 0, h);
         grad.addColorStop(0.0, '#1e6fe0');
@@ -1404,58 +1637,7 @@
     };
 
     // =========================================================================
-    // 5. WORLD DIMENSIONS, TERRAIN HEIGHT FUNCTION & COLLIDERS
-    // =========================================================================
-    // Main Lobby: small 44m x 44m grass meadow enclosed by fence & mountains
-    const FIELD_HALF = 22.0;
-    const TERRAIN_HALF = 76.0;
-    const TERRAIN_STEP = 2.0;
-
-    function rawHeight(x, z) {
-      const distCenter = Math.hypot(x, z);
-      const centerFlat = Math.min(1.0, Math.max(0.0, (distCenter - 4.5) / 8.5));
-      let h = (
-        Math.sin(x * 0.16) * Math.cos(z * 0.14) * 0.38 +
-        Math.sin((x + z) * 0.11) * 0.22
-      ) * centerFlat;
-
-      // Steep enclosing mountains rising outside the lobby fence
-      const maxAxis = Math.max(Math.abs(x), Math.abs(z));
-      if (maxAxis > FIELD_HALF + 0.4) {
-        const outside = maxAxis - (FIELD_HALF + 0.4);
-        const ridgeWave = 0.70 + 0.30 * Math.sin(x * 0.095 + 0.7) * Math.cos(z * 0.09 - 0.4);
-        h += Math.min(24.0, Math.pow(outside * 0.26, 1.42) * 5.2 * ridgeWave);
-      }
-      return h;
-    }
-
-    function sampleGroundHeight(x, z) {
-      const gx = Math.floor((x + TERRAIN_HALF) / TERRAIN_STEP);
-      const gz = Math.floor((z + TERRAIN_HALF) / TERRAIN_STEP);
-      const x0 = -TERRAIN_HALF + gx * TERRAIN_STEP;
-      const z0 = -TERRAIN_HALF + gz * TERRAIN_STEP;
-      const x1 = x0 + TERRAIN_STEP;
-      const z1 = z0 + TERRAIN_STEP;
-
-      const fx = Math.max(0, Math.min(1, (x - x0) / TERRAIN_STEP));
-      const fz = Math.max(0, Math.min(1, (z - z0) / TERRAIN_STEP));
-
-      const h00 = rawHeight(x0, z0);
-      const h10 = rawHeight(x1, z0);
-      const h01 = rawHeight(x0, z1);
-      const h11 = rawHeight(x1, z1);
-
-      if (fx >= fz) {
-        return h00 + (h10 - h00) * fx + (h11 - h10) * fz;
-      } else {
-        return h00 + (h01 - h00) * fz + (h11 - h01) * fx;
-      }
-    }
-
-    const colliders = [];
-
-    // =========================================================================
-    // 6. LOW-POLY MESH BUILDER (Flat-shaded faceted N64 geometry)
+    // 5. LOW-POLY MESH BUILDER
     // =========================================================================
     class MeshBatch {
       constructor(texture) {
@@ -1540,19 +1722,18 @@
       }
 
       addRock(cx, cy, cz, rx, ry, rz, color, rng) {
-        const rings = 3;
-        const segs = 6;
-        const pts = [];
+        const rings = 3, segs = 6, pts = [];
         for (let r = 0; r <= rings; r++) {
           const phi = (r / rings) * Math.PI;
           const row = [];
           for (let s = 0; s < segs; s++) {
             const theta = (s / segs) * Math.PI * 2;
             const jitter = (r === 0 || r === rings) ? 1.0 : (0.82 + rng() * 0.34);
-            const x = cx + Math.sin(phi) * Math.cos(theta) * rx * jitter;
-            const y = cy + Math.cos(phi) * ry * jitter;
-            const z = cz + Math.sin(phi) * Math.sin(theta) * rz * jitter;
-            row.push([x, y, z]);
+            row.push([
+              cx + Math.sin(phi) * Math.cos(theta) * rx * jitter,
+              cy + Math.cos(phi) * ry * jitter,
+              cz + Math.sin(phi) * Math.sin(theta) * rz * jitter
+            ]);
           }
           pts.push(row);
         }
@@ -1580,24 +1761,316 @@
       }
     }
 
-    // =========================================================================
-    // 7. BUILD THE MAIN LOBBY LEVEL (Pure Grass Field + Mountains + Tablet)
-    // =========================================================================
-    const batches = {
-      grass: new MeshBatch(textures.grass),
-      stone: new MeshBatch(textures.stone),
-      wood: new MeshBatch(textures.wood),
-      crate: new MeshBatch(textures.crate),
-      foliage: new MeshBatch(textures.foliage),
-      bark: new MeshBatch(textures.bark),
-      tabletFrame: new MeshBatch(textures.tabletFrame),
-      tabletScreen: new MeshBatch(textures.tabletScreen)
-    };
+    // Shared Sky Dome Mesh (used by outdoor worlds)
+    const skyMesh = (() => {
+      const verts = [];
+      const rings = 12, segs = 20, rad = 110;
+      function pushV(r, s) {
+        const phi = (r / rings) * Math.PI * 0.62;
+        const theta = (s / segs) * Math.PI * 2;
+        verts.push(
+          Math.sin(phi) * Math.cos(theta) * rad,
+          Math.cos(phi) * rad,
+          Math.sin(phi) * Math.sin(theta) * rad,
+          (s / segs) * 2.0,
+          r / rings
+        );
+      }
+      for (let r = 0; r < rings; r++) {
+        for (let s = 0; s < segs; s++) {
+          pushV(r, s); pushV(r + 1, s); pushV(r + 1, s + 1);
+          pushV(r, s); pushV(r + 1, s + 1); pushV(r, s + 1);
+        }
+      }
+      const arr = new Float32Array(verts);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+      return { buffer: buf, count: arr.length / 5 };
+    })();
 
-    const randWorld = mulberry32(6464);
+    // =========================================================================
+    // 6. SCENE BUILDER A: WOODEN CABIN MAIN LOBBY
+    // =========================================================================
+    function buildCabinLobbyScene() {
+      const HX = 8.0;  // 16m wide wooden cabin
+      const HZ = 7.0;  // 14m deep wooden cabin
+      const H  = 5.2;  // Ceiling height
 
-    // 7A. Low-Poly Grass Terrain Grid (pure grass field inside, rising mountains outside)
-    {
+      const batches = {
+        floor: new MeshBatch(textures.cabinFloor),
+        wall: new MeshBatch(textures.cabinWall),
+        wood: new MeshBatch(textures.wood),
+        stone: new MeshBatch(textures.stone),
+        crate: new MeshBatch(textures.crate),
+        rug: new MeshBatch(textures.cabinRug),
+        window: new MeshBatch(textures.cabinWindow),
+        poster: new MeshBatch(textures.dinoPoster),
+        hearth: new MeshBatch(textures.hearthGlow),
+        foliage: new MeshBatch(textures.foliage),
+        tabletFrame: new MeshBatch(textures.tabletFrame),
+        tabletScreen: new MeshBatch(textures.tabletScreen)
+      };
+
+      const colliders = [];
+
+      function addSolidBox(batch, cx, minY, cz, sx, sy, sz, color, uvScale, mat) {
+        const maxY = minY + sy;
+        batch.addBox(cx, minY + sy * 0.5, cz, sx, sy, sz, color, uvScale, 0.78);
+        colliders.push({
+          minX: cx - sx * 0.5, maxX: cx + sx * 0.5,
+          minY: minY - 0.1, maxY: maxY,
+          minZ: cz - sz * 0.5, maxZ: cz + sz * 0.5,
+          material: mat
+        });
+      }
+
+      // 6A. Cabin Wooden Floor, Log Walls, and Timber Ceiling (inward-facing CCW)
+      const cFloor = [1.05, 1.0, 0.94];
+      const cWallTop = [1.05, 0.99, 0.92];
+      const cWallBot = [0.84, 0.78, 0.72];
+      const cCeil = [0.82, 0.74, 0.66];
+
+      // Floor (+Y)
+      batches.floor.addQuad(
+        [-HX, 0,  HZ], [ HX, 0,  HZ], [ HX, 0, -HZ], [-HX, 0, -HZ],
+        [0, 5], [6, 5], [6, 0], [0, 0], cFloor, cFloor, cFloor, cFloor
+      );
+      // Ceiling (-Y)
+      batches.wood.addQuad(
+        [-HX, H, -HZ], [ HX, H, -HZ], [ HX, H,  HZ], [-HX, H,  HZ],
+        [0, 4], [5, 4], [5, 0], [0, 0], cCeil, cCeil, cCeil, cCeil
+      );
+      // Front Wall (z = -HZ, facing +Z)
+      batches.wall.addQuad(
+        [-HX, 0, -HZ], [ HX, 0, -HZ], [ HX, H, -HZ], [-HX, H, -HZ],
+        [0, 2.2], [5.5, 2.2], [5.5, 0], [0, 0], cWallBot, cWallBot, cWallTop, cWallTop
+      );
+      // Back Wall (z = +HZ, facing -Z)
+      batches.wall.addQuad(
+        [ HX, 0,  HZ], [-HX, 0,  HZ], [-HX, H,  HZ], [ HX, H,  HZ],
+        [0, 2.2], [5.5, 2.2], [5.5, 0], [0, 0], cWallBot, cWallBot, cWallTop, cWallTop
+      );
+      // Left Wall (x = -HX, facing +X)
+      batches.wall.addQuad(
+        [-HX, 0,  HZ], [-HX, 0, -HZ], [-HX, H, -HZ], [-HX, H,  HZ],
+        [0, 2.2], [4.8, 2.2], [4.8, 0], [0, 0], cWallBot, cWallBot, cWallTop, cWallTop
+      );
+      // Right Wall (x = +HX, facing -X)
+      batches.wall.addQuad(
+        [ HX, 0, -HZ], [ HX, 0,  HZ], [ HX, H,  HZ], [ HX, H, -HZ],
+        [0, 2.2], [4.8, 2.2], [4.8, 0], [0, 0], cWallBot, cWallBot, cWallTop, cWallTop
+      );
+
+      // Corner structural wooden pillars & overhead ceiling rafters
+      const beamCol = [0.85, 0.78, 0.70];
+      for (const sx of [-HX + 0.28, HX - 0.28]) {
+        for (const sz of [-HZ + 0.28, HZ - 0.28]) {
+          batches.wood.addBox(sx, H * 0.5, sz, 0.58, H, 0.58, beamCol, 0.5, 0.8);
+        }
+      }
+      for (const bz of [-4.2, -1.4, 1.4, 4.2]) {
+        batches.wood.addBox(0, H - 0.22, bz, HX * 2 - 0.4, 0.42, 0.36, beamCol, 0.4, 0.85);
+      }
+      // Subtle wooden baseboard trim along walls
+      batches.wood.addBox(0, 0.14, -HZ + 0.08, HX * 2, 0.28, 0.16, [0.76, 0.68, 0.60], 0.5, 0.85);
+      batches.wood.addBox(0, 0.14,  HZ - 0.08, HX * 2, 0.28, 0.16, [0.76, 0.68, 0.60], 0.5, 0.85);
+      batches.wood.addBox(-HX + 0.08, 0.14, 0, 0.16, 0.28, HZ * 2, [0.76, 0.68, 0.60], 0.5, 0.85);
+      batches.wood.addBox( HX - 0.08, 0.14, 0, 0.16, 0.28, HZ * 2, [0.76, 0.68, 0.60], 0.5, 0.85);
+
+      // 6B. Cozy Woven Rug on the cabin floor
+      const rCol = [1.06, 1.04, 1.0];
+      batches.rug.addQuad(
+        [-3.2, 0.025, 3.0], [3.2, 0.025, 3.0], [3.2, 0.025, -2.0], [-3.2, 0.025, -2.0],
+        [0, 1], [1, 1], [1, 0], [0, 0], rCol, rCol, rCol, rCol
+      );
+
+      // 6C. Big Interactive Level-Select Tablet mounted prominently at front of cabin!
+      const TABLET_Z = -HZ + 1.15;
+      const TABLET_CENTER_Y = 2.35;
+      const TABLET_WIDTH = 4.2;
+      const TABLET_HEIGHT = 2.65;
+      const TABLET_DEPTH = 0.34;
+
+      // Wooden console desk/pedestal supporting the tablet
+      addSolidBox(batches.wood, 0, 0, TABLET_Z, 4.6, 0.88, 1.15, [1.0, 0.94, 0.86], 0.55, 'wood');
+      batches.tabletFrame.addBox(-1.35, 0.98, TABLET_Z, 0.38, 0.36, 0.38, [0.95, 0.98, 1.05], 0.8, 0.78);
+      batches.tabletFrame.addBox( 1.35, 0.98, TABLET_Z, 0.38, 0.36, 0.38, [0.95, 0.98, 1.05], 0.8, 0.78);
+      batches.tabletFrame.addBox(
+        0, TABLET_CENTER_Y, TABLET_Z,
+        TABLET_WIDTH, TABLET_HEIGHT, TABLET_DEPTH,
+        [1.0, 1.04, 1.10], 0.45, 0.78
+      );
+      batches.foliage.addBox(0, TABLET_CENTER_Y + TABLET_HEIGHT * 0.5 + 0.08, TABLET_Z, 0.7, 0.14, 0.20, [0.95, 1.45, 0.95], 0.5, 0.9);
+
+      const sw = (TABLET_WIDTH - 0.40) * 0.5;
+      const sh = (TABLET_HEIGHT - 0.40) * 0.5;
+      const sz = TABLET_Z + TABLET_DEPTH * 0.5 + 0.025;
+      const sBright = [1.22, 1.22, 1.22];
+      batches.tabletScreen.addQuad(
+        [-sw, TABLET_CENTER_Y - sh, sz],
+        [ sw, TABLET_CENTER_Y - sh, sz],
+        [ sw, TABLET_CENTER_Y + sh, sz],
+        [-sw, TABLET_CENTER_Y + sh, sz],
+        [0, 1], [1, 1], [1, 0], [0, 0],
+        sBright, sBright, sBright, sBright
+      );
+
+      // Collider covering full tablet screen height
+      colliders.push({
+        minX: -TABLET_WIDTH * 0.5 - 0.1, maxX: TABLET_WIDTH * 0.5 + 0.1,
+        minY: 0, maxY: TABLET_CENTER_Y + TABLET_HEIGHT * 0.5 + 0.2,
+        minZ: TABLET_Z - 0.65, maxZ: TABLET_Z + 0.65,
+        material: 'wood'
+      });
+
+      const tablet = {
+        z: TABLET_Z,
+        interactBox: {
+          minX: -TABLET_WIDTH * 0.5 - 0.25, maxX: TABLET_WIDTH * 0.5 + 0.25,
+          minY: 0.7, maxY: TABLET_CENTER_Y + TABLET_HEIGHT * 0.5 + 0.25,
+          minZ: TABLET_Z - 0.45, maxZ: TABLET_Z + 0.45
+        },
+        focusCam: {
+          x: 0.0,
+          y: TABLET_CENTER_Y,
+          z: TABLET_Z + 3.05,
+          yaw: 0.0,
+          pitch: 0.0
+        }
+      };
+
+      // 6D. Minor Cozy Cabin Decorations
+      // Two bright windows on the left & right wooden walls looking out at sunny green hills
+      const winCol = [1.25, 1.25, 1.25];
+      // Left wall window (facing +X)
+      batches.window.addQuad(
+        [-HX + 0.06, 1.75, 2.2], [-HX + 0.06, 1.75, -0.4], [-HX + 0.06, 3.65, -0.4], [-HX + 0.06, 3.65, 2.2],
+        [0, 1], [1, 1], [1, 0], [0, 0], winCol, winCol, winCol, winCol
+      );
+      // Right wall window (facing -X)
+      batches.window.addQuad(
+        [HX - 0.06, 1.75, -0.4], [HX - 0.06, 1.75, 2.2], [HX - 0.06, 3.65, 2.2], [HX - 0.06, 3.65, -0.4],
+        [0, 1], [1, 1], [1, 0], [0, 0], winCol, winCol, winCol, winCol
+      );
+
+      // Framed Dino Field Guide poster on the right wall near the front
+      const pCol = [1.14, 1.12, 1.08];
+      batches.poster.addQuad(
+        [HX - 0.06, 1.85, -4.6], [HX - 0.06, 1.85, -2.5], [HX - 0.06, 3.75, -2.5], [HX - 0.06, 3.75, -4.6],
+        [0, 1], [1, 1], [1, 0], [0, 0], pCol, pCol, pCol, pCol
+      );
+
+      // Cozy stone fireplace on the left wall (toward the front-left)
+      addSolidBox(batches.stone, -HX + 0.65, 0, -3.5, 1.3, 2.4, 2.6, [1.0, 1.0, 1.02], 0.55, 'stone');
+      batches.stone.addBox(-HX + 0.55, 3.8, -3.5, 1.1, 2.8, 1.5, [0.96, 0.96, 0.98], 0.5, 0.85); // chimney
+      batches.wood.addBox(-HX + 0.72, 2.46, -3.5, 1.48, 0.22, 2.85, [0.92, 0.85, 0.78], 0.5, 0.82); // mantel shelf
+      // Glowing hearth opening facing +X
+      const fCol = [1.35, 1.25, 1.15];
+      batches.hearth.addQuad(
+        [-HX + 1.33, 0.22, -2.75], [-HX + 1.33, 0.22, -4.25], [-HX + 1.33, 1.45, -4.25], [-HX + 1.33, 1.45, -2.75],
+        [0, 1], [1, 1], [1, 0], [0, 0], fCol, fCol, fCol, fCol
+      );
+
+      // Wooden explorer table & bench on the right side
+      addSolidBox(batches.wood, 5.4, 0, 1.2, 2.2, 0.88, 1.3, [1.08, 0.98, 0.88], 0.6, 'wood');
+      addSolidBox(batches.wood, 5.4, 0, 2.75, 1.8, 0.52, 0.58, [0.98, 0.90, 0.82], 0.7, 'wood');
+      // Small wooden supply crates tucked in back-left corner
+      addSolidBox(batches.crate, -6.2, 0, 5.2, 1.25, 1.15, 1.25, [1.04, 1.0, 0.94], 0.72, 'wood');
+      addSolidBox(batches.crate, -4.85, 0, 5.4, 0.95, 0.85, 0.95, [1.06, 1.02, 0.96], 0.85, 'wood');
+      // Potted small pine sapling near front-right corner for lively green accent
+      addSolidBox(batches.stone, 6.2, 0, -5.5, 0.95, 0.68, 0.95, [0.95, 0.88, 0.80], 0.8, 'stone');
+      batches.foliage.addCone(6.2, 0.66, -5.5, 0.72, 1.35, 6, [0.80, 1.02, 0.76], [1.15, 1.25, 0.96]);
+
+      // Cabin exit door detail on the back wall (z = +HZ, decorative closed timber door)
+      batches.wood.addBox(0, 1.55, HZ - 0.08, 2.1, 3.1, 0.16, [0.86, 0.76, 0.66], 0.5, 0.8);
+
+      const batchList = Object.values(batches);
+      for (const b of batchList) b.upload();
+
+      return {
+        id: 'lobby',
+        hudName: 'CABIN LOBBY',
+        pauseSub: 'My Dino Collection &bull; Cabin Lobby<br />Mouse is free &mdash; camera is paused',
+        hasSky: false,
+        clearColor: [0.16, 0.11, 0.08, 1.0],
+        fogColor: new Float32Array([0.22, 0.16, 0.11]),
+        fogStart: 28.0,
+        fogRange: 65.0,
+        sunDir: new Float32Array([0.28, 0.92, 0.32]),
+        ambientLow: new Float32Array([0.58, 0.50, 0.42]),
+        ambientHigh: new Float32Array([0.84, 0.76, 0.66]),
+        bounds: { minX: -HX + 0.8, maxX: HX - 0.8, minZ: -HZ + 0.8, maxZ: HZ - 0.8 },
+        spawn: { x: 0.0, z: 3.6, yaw: 0.0, pitch: 0.0 },
+        groundHeight: () => 0.0,
+        defaultGroundMat: 'wood',
+        batches: batchList,
+        colliders,
+        tablet
+      };
+    }
+
+    // =========================================================================
+    // 7. SCENE BUILDER B: LEVEL 1 — FERN VALLEY (Small Sunlit Grass World)
+    // =========================================================================
+    function buildGrassWorldScene() {
+      const FIELD_HALF = 22.0;
+      const TERRAIN_HALF = 76.0;
+      const TERRAIN_STEP = 2.0;
+
+      function rawHeight(x, z) {
+        const distCenter = Math.hypot(x, z);
+        const centerFlat = Math.min(1.0, Math.max(0.0, (distCenter - 4.5) / 8.5));
+        let h = (
+          Math.sin(x * 0.16) * Math.cos(z * 0.14) * 0.38 +
+          Math.sin((x + z) * 0.11) * 0.22
+        ) * centerFlat;
+
+        const maxAxis = Math.max(Math.abs(x), Math.abs(z));
+        if (maxAxis > FIELD_HALF + 0.4) {
+          const outside = maxAxis - (FIELD_HALF + 0.4);
+          const ridgeWave = 0.70 + 0.30 * Math.sin(x * 0.095 + 0.7) * Math.cos(z * 0.09 - 0.4);
+          h += Math.min(20.0, Math.pow(outside * 0.25, 1.38) * 4.6 * ridgeWave);
+        }
+        return h;
+      }
+
+      function sampleGroundHeight(x, z) {
+        const gx = Math.floor((x + TERRAIN_HALF) / TERRAIN_STEP);
+        const gz = Math.floor((z + TERRAIN_HALF) / TERRAIN_STEP);
+        const x0 = -TERRAIN_HALF + gx * TERRAIN_STEP;
+        const z0 = -TERRAIN_HALF + gz * TERRAIN_STEP;
+        const x1 = x0 + TERRAIN_STEP;
+        const z1 = z0 + TERRAIN_STEP;
+
+        const fx = Math.max(0, Math.min(1, (x - x0) / TERRAIN_STEP));
+        const fz = Math.max(0, Math.min(1, (z - z0) / TERRAIN_STEP));
+
+        const h00 = rawHeight(x0, z0);
+        const h10 = rawHeight(x1, z0);
+        const h01 = rawHeight(x0, z1);
+        const h11 = rawHeight(x1, z1);
+
+        if (fx >= fz) {
+          return h00 + (h10 - h00) * fx + (h11 - h10) * fz;
+        } else {
+          return h00 + (h01 - h00) * fz + (h11 - h01) * fx;
+        }
+      }
+
+      const batches = {
+        grass: new MeshBatch(textures.grass),
+        stone: new MeshBatch(textures.stone),
+        wood: new MeshBatch(textures.wood),
+        crate: new MeshBatch(textures.crate),
+        foliage: new MeshBatch(textures.foliage),
+        bark: new MeshBatch(textures.bark)
+      };
+
+      const colliders = [];
+      const randWorld = mulberry32(6464);
+
+      // 7A. Low-Poly Grass Terrain Grid (pure grass field + green rolling hills)
       const count = Math.round((TERRAIN_HALF * 2) / TERRAIN_STEP);
       const uvPerQuad = 0.65;
       for (let gz = 0; gz < count; gz++) {
@@ -1630,72 +2103,10 @@
           batches.grass.addTri(p00, p01, p11, [u0, v0], [u0, v1], [u1, v1], c00, c01, c11);
         }
       }
-    }
 
-    // 7B. Big Interactive Level-Select Tablet on the front edge of the fence!
-    const TABLET_Z = -FIELD_HALF + 1.05;
-    const TABLET_GY = sampleGroundHeight(0, TABLET_Z);
-    const TABLET_CENTER_Y = TABLET_GY + 2.35;
-    const TABLET_WIDTH = 4.4;
-    const TABLET_HEIGHT = 2.75;
-    const TABLET_DEPTH = 0.34;
-
-    {
-      batches.stone.addBox(0, TABLET_GY + 0.18, TABLET_Z, 3.8, 0.44, 1.15, [1.0, 1.0, 1.02], 0.5, 0.74);
-      batches.tabletFrame.addBox(-1.45, TABLET_GY + 0.78, TABLET_Z, 0.42, 0.95, 0.42, [0.95, 0.98, 1.05], 0.8, 0.72);
-      batches.tabletFrame.addBox(1.45, TABLET_GY + 0.78, TABLET_Z, 0.42, 0.95, 0.42, [0.95, 0.98, 1.05], 0.8, 0.72);
-      batches.tabletFrame.addBox(
-        0, TABLET_CENTER_Y, TABLET_Z,
-        TABLET_WIDTH, TABLET_HEIGHT, TABLET_DEPTH,
-        [1.0, 1.04, 1.10], 0.45, 0.78
-      );
-      batches.foliage.addBox(0, TABLET_CENTER_Y + TABLET_HEIGHT * 0.5 + 0.08, TABLET_Z, 0.7, 0.16, 0.22, [0.95, 1.45, 0.95], 0.5, 0.9);
-
-      const sw = (TABLET_WIDTH - 0.42) * 0.5;
-      const sh = (TABLET_HEIGHT - 0.42) * 0.5;
-      const sz = TABLET_Z + TABLET_DEPTH * 0.5 + 0.025;
-      const screenBright = [1.22, 1.22, 1.22];
-      batches.tabletScreen.addQuad(
-        [-sw, TABLET_CENTER_Y - sh, sz],
-        [ sw, TABLET_CENTER_Y - sh, sz],
-        [ sw, TABLET_CENTER_Y + sh, sz],
-        [-sw, TABLET_CENTER_Y + sh, sz],
-        [0, 1], [1, 1], [1, 0], [0, 0],
-        screenBright, screenBright, screenBright, screenBright
-      );
-
-      colliders.push({
-        minX: -TABLET_WIDTH * 0.5 - 0.1,
-        maxX:  TABLET_WIDTH * 0.5 + 0.1,
-        minY: TABLET_GY - 0.2,
-        maxY: TABLET_CENTER_Y + TABLET_HEIGHT * 0.5 + 0.2,
-        minZ: TABLET_Z - 0.65,
-        maxZ: TABLET_Z + 0.65,
-        material: 'stone'
-      });
-    }
-
-    const TABLET_INTERACT_BOX = {
-      minX: -TABLET_WIDTH * 0.5 - 0.2,
-      maxX:  TABLET_WIDTH * 0.5 + 0.2,
-      minY: TABLET_GY + 0.5,
-      maxY: TABLET_CENTER_Y + TABLET_HEIGHT * 0.5 + 0.25,
-      minZ: TABLET_Z - 0.45,
-      maxZ: TABLET_Z + 0.45
-    };
-    const TABLET_FOCUS_CAM = {
-      x: 0.0,
-      y: TABLET_CENTER_Y,
-      z: TABLET_Z + 3.15,
-      yaw: 0.0,
-      pitch: 0.0
-    };
-
-    // 7C. Playable Perimeter: Low-poly Wooden Fence + Corner Stone Pillars
-    {
+      // 7B. Wooden Perimeter Fence + Stone Corner Pillars
       const postSpacing = 4.0;
       const fenceEdge = FIELD_HALF;
-
       function addFenceSide(isHorizontal, fixedCoord) {
         for (let t = -fenceEdge; t <= fenceEdge + 0.01; t += postSpacing) {
           const x = isHorizontal ? t : fixedCoord;
@@ -1725,167 +2136,147 @@
           }
         }
       }
-
       addFenceSide(true, -fenceEdge);
       addFenceSide(true, fenceEdge);
       addFenceSide(false, -fenceEdge);
       addFenceSide(false, fenceEdge);
-    }
 
-    // 7D. A few jumpable low-poly crates & stone blocks inside the lobby
-    function addSolidBox(batch, cx, z, sx, sy, sz, color, uvScale, mat) {
-      const gy = sampleGroundHeight(cx, z);
-      const minY = gy - 0.15;
-      const maxY = gy + sy;
-      batch.addBox(cx, (minY + maxY) * 0.5, z, sx, maxY - minY, sz, color, uvScale, 0.74);
-      colliders.push({
-        minX: cx - sx * 0.5,
-        maxX: cx + sx * 0.5,
-        minY: minY,
-        maxY: maxY,
-        minZ: z - sz * 0.5,
-        maxZ: z + sz * 0.5,
-        material: mat
-      });
-    }
-
-    addSolidBox(batches.crate, 8.0, -7.5, 1.8, 1.15, 1.8, [1.04, 1.0, 0.95], 0.55, 'wood');
-    addSolidBox(batches.crate, 10.1, -7.5, 1.8, 2.05, 1.8, [1.0, 0.96, 0.90], 0.52, 'wood');
-    addSolidBox(batches.crate, 8.4, -5.4, 1.35, 0.85, 1.35, [1.06, 1.02, 0.95], 0.72, 'wood');
-
-    addSolidBox(batches.stone, -9.5, -8.0, 3.6, 0.8, 3.6, [1.05, 1.05, 1.08], 0.4, 'stone');
-    addSolidBox(batches.stone, -10.4, -9.2, 2.2, 1.65, 2.2, [1.08, 1.08, 1.12], 0.45, 'stone');
-
-    addSolidBox(batches.crate, -2.5, 9.5, 1.6, 1.05, 1.6, [1.02, 0.98, 0.92], 0.62, 'wood');
-
-    // 7E. Low-Poly N64 Trees
-    function addLowPolyTree(x, z, scale) {
-      const gy = sampleGroundHeight(x, z) - 0.15;
-      const trunkH = 2.1 * scale;
-      batches.bark.addCylinder(x, gy, z, 0.42 * scale, 0.28 * scale, trunkH, 6, [0.82, 0.75, 0.70], [1.0, 0.95, 0.90]);
-      batches.foliage.addCone(x, gy + trunkH * 0.72, z, 2.05 * scale, 2.5 * scale, 7, [0.76, 0.94, 0.74], [1.05, 1.14, 0.92]);
-      batches.foliage.addCone(x, gy + trunkH * 1.45, z, 1.62 * scale, 2.3 * scale, 7, [0.82, 1.00, 0.78], [1.10, 1.18, 0.96]);
-      batches.foliage.addCone(x, gy + trunkH * 2.10, z, 1.12 * scale, 1.9 * scale, 6, [0.88, 1.06, 0.82], [1.18, 1.24, 1.00]);
-
-      if (Math.abs(x) < FIELD_HALF - 0.5 && Math.abs(z) < FIELD_HALF - 0.5) {
-        const r = 0.52 * scale;
+      // 7C. Jumpable crates & stone steps
+      function addSolidBox(batch, cx, z, sx, sy, sz, color, uvScale, mat) {
+        const gy = sampleGroundHeight(cx, z);
+        const minY = gy - 0.15;
+        const maxY = gy + sy;
+        batch.addBox(cx, (minY + maxY) * 0.5, z, sx, maxY - minY, sz, color, uvScale, 0.74);
         colliders.push({
-          minX: x - r, maxX: x + r,
-          minY: gy, maxY: gy + trunkH + 4 * scale,
-          minZ: z - r, maxZ: z + r,
-          material: 'wood'
+          minX: cx - sx * 0.5, maxX: cx + sx * 0.5,
+          minY: minY, maxY: maxY,
+          minZ: z - sz * 0.5, maxZ: z + sz * 0.5,
+          material: mat
         });
       }
-    }
 
-    addLowPolyTree(-17.5, -16.5, 1.12);
-    addLowPolyTree(17.8, -17.0, 1.05);
-    addLowPolyTree(16.8, 16.5, 1.18);
-    addLowPolyTree(-17.0, 17.2, 0.98);
+      addSolidBox(batches.crate, 8.0, -7.5, 1.8, 1.15, 1.8, [1.04, 1.0, 0.95], 0.55, 'wood');
+      addSolidBox(batches.crate, 10.1, -7.5, 1.8, 2.05, 1.8, [1.0, 0.96, 0.90], 0.52, 'wood');
+      addSolidBox(batches.crate, 8.4, -5.4, 1.35, 0.85, 1.35, [1.06, 1.02, 0.95], 0.72, 'wood');
 
-    for (let i = 0; i < 34; i++) {
-      const ang = (i / 34) * Math.PI * 2 + (randWorld() - 0.5) * 0.14;
-      const dist = FIELD_HALF + 6.5 + randWorld() * 20.0;
-      const tx = Math.cos(ang) * dist;
-      const tz = Math.sin(ang) * dist;
-      const sc = 0.95 + randWorld() * 0.75;
-      addLowPolyTree(tx, tz, sc);
-    }
+      addSolidBox(batches.stone, -9.5, -8.0, 3.6, 0.8, 3.6, [1.05, 1.05, 1.08], 0.4, 'stone');
+      addSolidBox(batches.stone, -10.4, -9.2, 2.2, 1.65, 2.2, [1.08, 1.08, 1.12], 0.45, 'stone');
 
-    // 7F. Low-poly mossy rocks & grass tufts around the lobby
-    const rockSpots = [
-      [-14.5, -13.0, 1.1, 0.75, 0.95],
-      [14.5, -14.2, 1.25, 0.85, 1.1],
-      [15.0, 11.5, 1.0, 0.7, 0.9],
-      [-14.0, 13.5, 1.3, 0.9, 1.1],
-      [7.2, -17.5, 1.15, 0.72, 1.0]
-    ];
-    for (const [rx, rz, sx, sy, sz] of rockSpots) {
-      const gy = sampleGroundHeight(rx, rz);
-      batches.stone.addRock(rx, gy + sy * 0.42, rz, sx, sy, sz, [0.95, 0.98, 1.02], randWorld);
-      colliders.push({
-        minX: rx - sx * 0.75, maxX: rx + sx * 0.75,
-        minY: gy - 0.2, maxY: gy + sy * 1.1,
-        minZ: rz - sz * 0.75, maxZ: rz + sz * 0.75,
-        material: 'stone'
-      });
-    }
+      addSolidBox(batches.crate, -2.5, 9.5, 1.6, 1.05, 1.6, [1.02, 0.98, 0.92], 0.62, 'wood');
 
-    // Little low-poly grass-blade / flower pyramids naturally across the whole grass field
-    for (let i = 0; i < 48; i++) {
-      const fx = (randWorld() * 2 - 1) * (FIELD_HALF - 2.5);
-      const fz = (randWorld() * 2 - 1) * (FIELD_HALF - 2.5);
-      if (Math.abs(fx) < 3.6 && fz < -17.5) continue; // keep area right in front of tablet tidy
-      const gy = sampleGroundHeight(fx, fz);
-      const h = 0.22 + randWorld() * 0.22;
-      const w = 0.16 + randWorld() * 0.12;
-      const isFlower = randWorld() > 0.7;
-      const topCol = isFlower
-        ? (randWorld() > 0.5 ? [1.35, 1.25, 0.45] : [1.35, 0.65, 0.65])
-        : [0.95, 1.22, 0.68];
-      batches.foliage.addCone(fx, gy - 0.03, fz, w, h, 4, [0.65, 0.92, 0.55], topCol);
-    }
+      // 7D. Low-Poly Pine Trees
+      function addLowPolyTree(x, z, scale) {
+        const gy = sampleGroundHeight(x, z) - 0.15;
+        const trunkH = 2.1 * scale;
+        batches.bark.addCylinder(x, gy, z, 0.42 * scale, 0.28 * scale, trunkH, 6, [0.82, 0.75, 0.70], [1.0, 0.95, 0.90]);
+        batches.foliage.addCone(x, gy + trunkH * 0.72, z, 2.05 * scale, 2.5 * scale, 7, [0.76, 0.94, 0.74], [1.05, 1.14, 0.92]);
+        batches.foliage.addCone(x, gy + trunkH * 1.45, z, 1.62 * scale, 2.3 * scale, 7, [0.82, 1.00, 0.78], [1.10, 1.18, 0.96]);
+        batches.foliage.addCone(x, gy + trunkH * 2.10, z, 1.12 * scale, 1.9 * scale, 6, [0.88, 1.06, 0.82], [1.18, 1.24, 1.00]);
 
-    const batchList = Object.values(batches);
-    for (const b of batchList) b.upload();
-
-    // 7G. Build Low-Poly Sky Dome (sphere surrounding camera)
-    const skyMesh = (() => {
-      const verts = [];
-      const rings = 12;
-      const segs = 20;
-      const rad = 110;
-      function pushV(r, s) {
-        const phi = (r / rings) * Math.PI * 0.62; // upper sky down past horizon
-        const theta = (s / segs) * Math.PI * 2;
-        const x = Math.sin(phi) * Math.cos(theta) * rad;
-        const y = Math.cos(phi) * rad;
-        const z = Math.sin(phi) * Math.sin(theta) * rad;
-        const u = (s / segs) * 2.0; // wrap cloud texture twice around 360 deg
-        const v = r / rings;
-        verts.push(x, y, z, u, v);
-      }
-      for (let r = 0; r < rings; r++) {
-        for (let s = 0; s < segs; s++) {
-          // Inside-facing triangles
-          pushV(r, s);
-          pushV(r + 1, s);
-          pushV(r + 1, s + 1);
-
-          pushV(r, s);
-          pushV(r + 1, s + 1);
-          pushV(r, s + 1);
+        if (Math.abs(x) < FIELD_HALF - 0.5 && Math.abs(z) < FIELD_HALF - 0.5) {
+          const r = 0.52 * scale;
+          colliders.push({
+            minX: x - r, maxX: x + r,
+            minY: gy, maxY: gy + trunkH + 4 * scale,
+            minZ: z - r, maxZ: z + r,
+            material: 'wood'
+          });
         }
       }
-      const arr = new Float32Array(verts);
-      const buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
-      return { buffer: buf, count: arr.length / 5 };
-    })();
+
+      addLowPolyTree(-17.5, -16.5, 1.12);
+      addLowPolyTree(17.8, -17.0, 1.05);
+      addLowPolyTree(16.8, 16.5, 1.18);
+      addLowPolyTree(-17.0, 17.2, 0.98);
+
+      for (let i = 0; i < 34; i++) {
+        const ang = (i / 34) * Math.PI * 2 + (randWorld() - 0.5) * 0.14;
+        const dist = FIELD_HALF + 6.5 + randWorld() * 20.0;
+        addLowPolyTree(Math.cos(ang) * dist, Math.sin(ang) * dist, 0.95 + randWorld() * 0.75);
+      }
+
+      // 7E. Mossy Rocks & Grass Tufts
+      const rockSpots = [
+        [-14.5, -13.0, 1.1, 0.75, 0.95],
+        [14.5, -14.2, 1.25, 0.85, 1.1],
+        [15.0, 11.5, 1.0, 0.7, 0.9],
+        [-14.0, 13.5, 1.3, 0.9, 1.1],
+        [4.5, -16.5, 1.15, 0.72, 1.0]
+      ];
+      for (const [rx, rz, sx, sy, sz] of rockSpots) {
+        const gy = sampleGroundHeight(rx, rz);
+        batches.stone.addRock(rx, gy + sy * 0.42, rz, sx, sy, sz, [0.95, 0.98, 1.02], randWorld);
+        colliders.push({
+          minX: rx - sx * 0.75, maxX: rx + sx * 0.75,
+          minY: gy - 0.2, maxY: gy + sy * 1.1,
+          minZ: rz - sz * 0.75, maxZ: rz + sz * 0.75,
+          material: 'stone'
+        });
+      }
+
+      for (let i = 0; i < 50; i++) {
+        const fx = (randWorld() * 2 - 1) * (FIELD_HALF - 2.5);
+        const fz = (randWorld() * 2 - 1) * (FIELD_HALF - 2.5);
+        const gy = sampleGroundHeight(fx, fz);
+        const h = 0.22 + randWorld() * 0.22;
+        const w = 0.16 + randWorld() * 0.12;
+        const isFlower = randWorld() > 0.7;
+        const topCol = isFlower
+          ? (randWorld() > 0.5 ? [1.35, 1.25, 0.45] : [1.35, 0.65, 0.65])
+          : [0.95, 1.22, 0.68];
+        batches.foliage.addCone(fx, gy - 0.03, fz, w, h, 4, [0.65, 0.92, 0.55], topCol);
+      }
+
+      const batchList = Object.values(batches);
+      for (const b of batchList) b.upload();
+
+      const maxPos = FIELD_HALF - 0.8;
+      return {
+        id: 'level1',
+        hudName: 'LEVEL 1: FERN VALLEY',
+        pauseSub: 'My Dino Collection &bull; Level 1: Fern Valley<br />Mouse is free &mdash; camera is paused',
+        hasSky: true,
+        clearColor: [0.45, 0.77, 0.98, 1.0],
+        fogColor: new Float32Array([0.58, 0.83, 0.99]),
+        fogStart: 42.0,
+        fogRange: 85.0,
+        sunDir: new Float32Array([0.48, 0.82, 0.34]),
+        ambientLow: new Float32Array([0.42, 0.50, 0.62]),
+        ambientHigh: new Float32Array([0.68, 0.78, 0.90]),
+        bounds: { minX: -maxPos, maxX: maxPos, minZ: -maxPos, maxZ: maxPos },
+        spawn: { x: 0.0, z: 5.5, yaw: 0.0, pitch: -0.04 },
+        groundHeight: sampleGroundHeight,
+        defaultGroundMat: 'grass',
+        batches: batchList,
+        colliders,
+        tablet: null
+      };
+    }
+
+    // Build both scenes up-front for instant seamless teleporting!
+    const scenes = {
+      lobby: buildCabinLobbyScene(),
+      level1: buildGrassWorldScene()
+    };
+    let currentScene = scenes.lobby;
 
     // =========================================================================
-    // 8. FIRST-PERSON PLAYER CONTROLLER (WASD + Mouse Look + Spacebar Jump)
+    // 8. FIRST-PERSON PLAYER CONTROLLER & SCENE TELEPORTATION
     // =========================================================================
     const PLAYER_EYE_HEIGHT = 1.72;
     const PLAYER_RADIUS = 0.45;
-    const MOVE_SPEED = 8.4;
+    const MOVE_SPEED = 8.2;
     const GROUND_ACCEL = 58.0;
     const AIR_ACCEL = 18.0;
     const GRAVITY = 24.5;
     const JUMP_SPEED = 9.4;
 
     const player = {
-      x: 0.0,
-      y: sampleGroundHeight(0, 0),
-      z: 5.5,
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      yaw: 0.0,     // Facing -Z (toward the crates, stone terrace & sun pad)
-      pitch: -0.04,
+      x: 0.0, y: 0.0, z: 3.6,
+      vx: 0, vy: 0, vz: 0,
+      yaw: 0.0, pitch: 0.0,
       onGround: true,
-      groundMat: 'grass',
+      groundMat: 'wood',
       coyoteTimer: 0,
       jumpBuffer: 0,
       bobPhase: 0,
@@ -1894,30 +2285,34 @@
       landDip: 0
     };
 
-    function resetPlayer() {
-      player.x = 0.0;
-      player.z = 5.5;
-      player.y = sampleGroundHeight(player.x, player.z);
-      player.vx = 0;
-      player.vy = 0;
-      player.vz = 0;
-      player.yaw = 0.0;
-      player.pitch = -0.04;
+    function spawnPlayerInScene(scene) {
+      player.x = scene.spawn.x;
+      player.z = scene.spawn.z;
+      player.y = scene.groundHeight(player.x, player.z);
+      player.vx = 0; player.vy = 0; player.vz = 0;
+      player.yaw = scene.spawn.yaw;
+      player.pitch = scene.spawn.pitch;
       player.onGround = true;
+      player.groundMat = scene.defaultGroundMat;
       player.coyoteTimer = 0;
       player.jumpBuffer = 0;
+      player.bobPhase = 0;
+      player.bobAmount = 0;
+      player.stepAccum = 0;
       player.landDip = 0;
     }
 
-    // Input & UI state — starts playing immediately with default mouse-following look
+    spawnPlayerInScene(currentScene);
+
+    // Input & UI state
     const keys = Object.create(null);
     let sensitivity = 1.0;
     let isPlaying = true;
     let tabletOpen = false;
-    let tabletBlend = 0.0; // 0 = first-person view, 1 = focused squarely on tablet
+    let tabletBlend = 0.0;
     let aimingAtTablet = false;
+    let transitioning = false;
     let pointerLocked = false;
-    let pointerLockFailed = false;
     let hasLastMouse = false;
     let lastMouseX = 0;
     let lastMouseY = 0;
@@ -1926,15 +2321,20 @@
     let retroRes = false;
 
     const overlay = document.getElementById('overlay');
+    const pauseSubtitle = document.getElementById('pause-subtitle');
     const tabletOverlay = document.getElementById('tablet-overlay');
     const tabletToast = document.getElementById('tablet-toast');
     const interactPrompt = document.getElementById('interact-prompt');
     const lockBanner = document.getElementById('lock-banner');
+    const teleportFade = document.getElementById('teleport-fade');
+    const teleportLabel = document.getElementById('teleport-label');
     const crosshair = document.getElementById('crosshair');
     const modeNote = document.getElementById('mode-note');
-    const fallbackBanner = document.getElementById('fallback-banner');
+    const sceneLabel = document.getElementById('scene-label');
+    const hintTablet = document.getElementById('hint-tablet');
     const coordsReadout = document.getElementById('coords-readout');
     const btnPlay = document.getElementById('btn-play');
+    const btnExitLobby = document.getElementById('btn-exit-lobby');
     const btnMenu = document.getElementById('btn-menu');
     const btnMute = document.getElementById('btn-mute');
     const btnRetro = document.getElementById('btn-retro');
@@ -1948,10 +2348,8 @@
       return a;
     }
 
-    // Ray-AABB intersection test for aiming at the Level-Select Tablet
     function rayHitsBox(ox, oy, oz, dx, dy, dz, box, maxDist) {
-      let tmin = 0.0;
-      let tmax = maxDist;
+      let tmin = 0.0, tmax = maxDist;
       const axes = [
         [ox, dx, box.minX, box.maxX],
         [oy, dy, box.minY, box.maxY],
@@ -1973,6 +2371,8 @@
     }
 
     function checkAimingAtTablet() {
+      const tab = currentScene.tablet;
+      if (!tab) return false;
       const camX = player.x;
       const camY = player.y + PLAYER_EYE_HEIGHT;
       const camZ = player.z;
@@ -1981,11 +2381,11 @@
       const fy = Math.sin(player.pitch);
       const fz = -Math.cos(player.yaw) * cp;
 
-      if (rayHitsBox(camX, camY, camZ, fx, fy, fz, TABLET_INTERACT_BOX, 12.0)) {
+      if (rayHitsBox(camX, camY, camZ, fx, fy, fz, tab.interactBox, 10.5)) {
         return true;
       }
-      const distFront = Math.hypot(player.x, player.z - (TABLET_Z + 1.2));
-      if (distFront < 3.6 && fz < -0.35) {
+      const distFront = Math.hypot(player.x, player.z - (tab.z + 1.2));
+      if (distFront < 3.4 && fz < -0.35) {
         return true;
       }
       return false;
@@ -2002,6 +2402,12 @@
     }
 
     function updateUIState() {
+      sceneLabel.textContent = currentScene.hudName;
+      pauseSubtitle.innerHTML = currentScene.pauseSub;
+      hintTablet.style.display = currentScene.tablet ? '' : 'none';
+      btnExitLobby.classList.toggle('hidden', currentScene.id === 'lobby');
+      document.title = `My Dino Collection — ${currentScene.id === 'lobby' ? 'Main Lobby' : 'Level 1: Fern Valley'}`;
+
       if (tabletOpen) {
         overlay.classList.add('hidden');
         tabletOverlay.classList.remove('hidden');
@@ -2036,31 +2442,59 @@
     }
 
     function requestLockSafe() {
-      if (!canvas.requestPointerLock) {
-        fallbackBanner.style.display = 'block';
-        return;
-      }
+      if (!canvas.requestPointerLock) return;
       try {
         const res = canvas.requestPointerLock();
         if (res && typeof res.catch === 'function') {
-          res.catch(() => {
-            // Do not permanently disable pointer lock (e.g., Chrome temporary post-Esc cooldown)
-            updateUIState();
-          });
+          res.catch(() => { updateUIState(); });
         }
       } catch (_) {
         updateUIState();
       }
     }
 
+    function teleportToScene(sceneId, labelText, tryLock = true) {
+      if (transitioning || !scenes[sceneId]) return;
+      transitioning = true;
+      SFX.unlock();
+      SFX.playWarp();
+      tabletOpen = false;
+      tabletBlend = 0.0;
+      aimingAtTablet = false;
+      hasLastMouse = false;
+      for (const k in keys) keys[k] = false;
+
+      teleportLabel.textContent = labelText;
+      teleportFade.classList.add('active');
+      overlay.classList.add('hidden');
+      tabletOverlay.classList.add('hidden');
+      interactPrompt.classList.remove('visible');
+      lockBanner.classList.remove('visible');
+
+      // Request pointer lock inside click gesture if desired
+      if (tryLock) {
+        requestLockSafe();
+      }
+
+      setTimeout(() => {
+        currentScene = scenes[sceneId];
+        spawnPlayerInScene(currentScene);
+        isPlaying = true;
+        updateUIState();
+        canvas.focus();
+        setTimeout(() => {
+          teleportFade.classList.remove('active');
+          transitioning = false;
+        }, 180);
+      }, 240);
+    }
+
     function openTablet() {
-      if (tabletOpen) return;
+      if (tabletOpen || transitioning || !currentScene.tablet) return;
       SFX.unlock();
       tabletOpen = true;
       hasLastMouse = false;
-      player.vx = 0;
-      player.vy = 0;
-      player.vz = 0;
+      player.vx = 0; player.vy = 0; player.vz = 0;
       for (const k in keys) keys[k] = false;
       if (document.pointerLockElement === canvas && document.exitPointerLock) {
         document.exitPointerLock();
@@ -2112,6 +2546,11 @@
       startPlaying(true);
     });
 
+    btnExitLobby.addEventListener('click', (e) => {
+      e.stopPropagation();
+      teleportToScene('lobby', 'RETURNING TO CABIN LOBBY...', true);
+    });
+
     btnMenu.addEventListener('click', (e) => {
       e.stopPropagation();
       if (tabletOpen) closeTablet(true);
@@ -2127,6 +2566,11 @@
     document.querySelectorAll('.level-card').forEach((card) => {
       card.addEventListener('click', (e) => {
         e.stopPropagation();
+        const target = card.getAttribute('data-target');
+        if (target && scenes[target]) {
+          teleportToScene(target, 'ENTERING LEVEL 1: FERN VALLEY...', true);
+          return;
+        }
         const lvlName = card.getAttribute('data-level') || 'This level';
         showTabletNotice(`${lvlName} is Coming Soon — check back in a future update!`);
       });
@@ -2159,14 +2603,12 @@
         pointerLocked = true;
         isPlaying = true;
         hasLastMouse = false;
-        fallbackBanner.style.display = 'none';
         updateUIState();
       } else {
         const wasLocked = pointerLocked;
         pointerLocked = false;
         hasLastMouse = false;
-        if (wasLocked && isPlaying && !tabletOpen) {
-          // Pressing Esc while pointer-locked exits lock -> pause game & free mouse
+        if (wasLocked && isPlaying && !tabletOpen && !transitioning) {
           pausePlaying();
         } else {
           updateUIState();
@@ -2178,9 +2620,8 @@
       updateUIState();
     });
 
-    // Clicking canvas interacts with tablet if aimed at it, else engages true 360° Pointer Lock
     function handleCanvasActivate(e) {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || transitioning) return;
       SFX.unlock();
       if (tabletOpen) return;
       canvas.focus();
@@ -2198,18 +2639,15 @@
     }
 
     canvas.addEventListener('mousedown', handleCanvasActivate);
-    canvas.addEventListener('click', (e) => {
-      if (tabletOpen || !isPlaying || pointerLocked) return;
+    canvas.addEventListener('click', () => {
+      if (tabletOpen || !isPlaying || pointerLocked || transitioning) return;
       if (!checkAimingAtTablet()) {
         requestLockSafe();
       }
     });
 
-    // Default mouse-look: camera follows mouse movement automatically while playing.
-    // When Pointer Lock is active (click once), e.movementX/Y gives infinite 360° turning.
-    // When unlocked, raw deltas track 1:1 and edge-turning keeps 360° rotation smooth.
     window.addEventListener('mousemove', (e) => {
-      if (!isPlaying || tabletOpen) return;
+      if (!isPlaying || tabletOpen || transitioning) return;
       let dx = 0, dy = 0;
       if (pointerLocked) {
         dx = e.movementX || 0;
@@ -2240,8 +2678,8 @@
       hasLastMouse = false;
     });
 
-    // Keyboard controls
     window.addEventListener('keydown', (e) => {
+      if (transitioning) return;
       if (e.code === 'Escape') {
         e.preventDefault();
         if (tabletOpen) {
@@ -2287,7 +2725,7 @@
         player.jumpBuffer = 0.12;
       }
       if (e.code === 'KeyR' && !keys[e.code]) {
-        resetPlayer();
+        spawnPlayerInScene(currentScene);
       }
       keys[e.code] = true;
     });
@@ -2361,7 +2799,7 @@
       player.z += player.vz * dt;
 
       const stepUpAllowance = 0.35;
-      for (const box of colliders) {
+      for (const box of currentScene.colliders) {
         if (player.y + PLAYER_EYE_HEIGHT > box.minY && player.y + stepUpAllowance < box.maxY) {
           const nearX = Math.max(box.minX, Math.min(player.x, box.maxX));
           const nearZ = Math.max(box.minZ, Math.min(player.z, box.maxZ));
@@ -2389,19 +2827,19 @@
         }
       }
 
-      // Hard lobby fence & mountain boundary — players cannot leave the Main Lobby
-      const maxPos = FIELD_HALF - PLAYER_RADIUS - 0.35;
-      if (player.x < -maxPos) { player.x = -maxPos; if (player.vx < 0) player.vx = 0; }
-      if (player.x >  maxPos) { player.x =  maxPos; if (player.vx > 0) player.vx = 0; }
-      if (player.z < -maxPos) { player.z = -maxPos; if (player.vz < 0) player.vz = 0; }
-      if (player.z >  maxPos) { player.z =  maxPos; if (player.vz > 0) player.vz = 0; }
+      // Clamp cleanly inside current scene walls / fence
+      const b = currentScene.bounds;
+      if (player.x < b.minX) { player.x = b.minX; if (player.vx < 0) player.vx = 0; }
+      if (player.x > b.maxX) { player.x = b.maxX; if (player.vx > 0) player.vx = 0; }
+      if (player.z < b.minZ) { player.z = b.minZ; if (player.vz < 0) player.vz = 0; }
+      if (player.z > b.maxZ) { player.z = b.maxZ; if (player.vz > 0) player.vz = 0; }
 
       player.y += player.vy * dt;
 
-      let supportY = sampleGroundHeight(player.x, player.z);
-      let supportMat = 'grass';
+      let supportY = currentScene.groundHeight(player.x, player.z);
+      let supportMat = currentScene.defaultGroundMat;
 
-      for (const box of colliders) {
+      for (const box of currentScene.colliders) {
         if (player.x + PLAYER_RADIUS * 0.85 > box.minX &&
             player.x - PLAYER_RADIUS * 0.85 < box.maxX &&
             player.z + PLAYER_RADIUS * 0.85 > box.minZ &&
@@ -2411,6 +2849,12 @@
             supportMat = box.material;
           }
         }
+      }
+
+      // Keep head below cabin ceiling when jumping indoors
+      if (!currentScene.hasSky && player.y + PLAYER_EYE_HEIGHT > 4.9) {
+        player.y = 4.9 - PLAYER_EYE_HEIGHT;
+        if (player.vy > 0) player.vy = 0;
       }
 
       const wasGrounded = player.onGround;
@@ -2437,7 +2881,7 @@
         player.stepAccum += horizSpeed * dt;
         if (player.stepAccum > 2.65) {
           player.stepAccum = 0;
-          SFX.playStep(player.groundMat !== 'grass');
+          SFX.playStep(player.groundMat);
         }
       } else {
         player.bobAmount += (0 - player.bobAmount) * Math.min(1, 10 * dt);
@@ -2448,8 +2892,6 @@
     // 10. RENDER LOOP
     // =========================================================================
     const identityMat = Mat4.translation(0, 0, 0);
-    const sunDir = new Float32Array([0.48, 0.82, 0.34]);
-    const fogColor = new Float32Array([0.58, 0.83, 0.99]);
 
     function resizeCanvas() {
       const rect = canvas.getBoundingClientRect();
@@ -2479,12 +2921,12 @@
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      if (isPlaying && !tabletOpen) {
+      if (isPlaying && !tabletOpen && !transitioning) {
         updatePlayer(dt);
       }
 
-      // Smoothly transition camera onto the Level-Select Tablet when open
-      const blendTarget = tabletOpen ? 1.0 : 0.0;
+      const tab = currentScene.tablet;
+      const blendTarget = (tabletOpen && tab) ? 1.0 : 0.0;
       const blendSpeed = tabletOpen ? 4.2 : 5.5;
       if (tabletBlend < blendTarget) {
         tabletBlend = Math.min(blendTarget, tabletBlend + dt * blendSpeed);
@@ -2493,8 +2935,7 @@
       }
       const ease = tabletBlend * tabletBlend * (3 - 2 * tabletBlend);
 
-      // Update tablet interaction prompt when walking around lobby
-      if (isPlaying && !tabletOpen) {
+      if (isPlaying && !tabletOpen && !transitioning && tab) {
         const targeting = checkAimingAtTablet();
         if (targeting !== aimingAtTablet) {
           aimingAtTablet = targeting;
@@ -2507,56 +2948,65 @@
         crosshair.classList.remove('targeting');
       }
 
-      // Compute first-person camera pose
       const bobY = Math.sin(player.bobPhase) * 0.055 * player.bobAmount * (1 - ease);
       const bobSide = Math.cos(player.bobPhase * 0.5) * 0.03 * player.bobAmount * (1 - ease);
       const fpX = player.x + Math.cos(player.yaw) * bobSide;
       const fpY = player.y + PLAYER_EYE_HEIGHT + bobY - player.landDip * (1 - ease);
       const fpZ = player.z - Math.sin(player.yaw) * bobSide;
 
-      // Blend seamlessly between first-person pose and focused tablet view
-      const camX = fpX + (TABLET_FOCUS_CAM.x - fpX) * ease;
-      const camY = fpY + (TABLET_FOCUS_CAM.y - fpY) * ease;
-      const camZ = fpZ + (TABLET_FOCUS_CAM.z - fpZ) * ease;
-      const camYaw = player.yaw + wrapAngleDelta(TABLET_FOCUS_CAM.yaw - player.yaw) * ease;
-      const camPitch = player.pitch + (TABLET_FOCUS_CAM.pitch - player.pitch) * ease;
+      let camX = fpX, camY = fpY, camZ = fpZ, camYaw = player.yaw, camPitch = player.pitch;
+      if (tab && ease > 0.0001) {
+        const fc = tab.focusCam;
+        camX = fpX + (fc.x - fpX) * ease;
+        camY = fpY + (fc.y - fpY) * ease;
+        camZ = fpZ + (fc.z - fpZ) * ease;
+        camYaw = player.yaw + wrapAngleDelta(fc.yaw - player.yaw) * ease;
+        camPitch = player.pitch + (fc.pitch - player.pitch) * ease;
+      }
 
       const aspect = canvas.width / Math.max(1, canvas.height);
       const proj = Mat4.perspective((70 * Math.PI) / 180, aspect, 0.12, 240.0);
       const view = Mat4.fpsView(camX, camY, camZ, camYaw, camPitch);
       const viewProj = Mat4.multiply(proj, view);
 
-      gl.clearColor(0.45, 0.77, 0.98, 1.0);
+      const cc = currentScene.clearColor;
+      gl.clearColor(cc[0], cc[1], cc[2], cc[3]);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-      // Pass 1: N64 Painted Cloud Sky Dome
-      gl.depthMask(false);
-      gl.disable(gl.CULL_FACE);
-      gl.useProgram(skyProg);
-      gl.uniformMatrix4fv(skyLoc.uViewProj, false, viewProj);
-      gl.uniform3f(skyLoc.uCameraPos, camX, camY, camZ);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, textures.sky);
-      gl.uniform1i(skyLoc.uTex, 0);
+      // Pass 1: Sky Dome (outdoor worlds only)
+      if (currentScene.hasSky) {
+        gl.depthMask(false);
+        gl.disable(gl.CULL_FACE);
+        gl.useProgram(skyProg);
+        gl.uniformMatrix4fv(skyLoc.uViewProj, false, viewProj);
+        gl.uniform3f(skyLoc.uCameraPos, camX, camY, camZ);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, textures.sky);
+        gl.uniform1i(skyLoc.uTex, 0);
 
-      gl.bindBuffer(gl.ARRAY_BUFFER, skyMesh.buffer);
-      gl.enableVertexAttribArray(skyLoc.aPos);
-      gl.vertexAttribPointer(skyLoc.aPos, 3, gl.FLOAT, false, 5 * 4, 0);
-      gl.enableVertexAttribArray(skyLoc.aUV);
-      gl.vertexAttribPointer(skyLoc.aUV, 2, gl.FLOAT, false, 5 * 4, 3 * 4);
-      gl.drawArrays(gl.TRIANGLES, 0, skyMesh.count);
-      gl.disableVertexAttribArray(skyLoc.aPos);
-      gl.disableVertexAttribArray(skyLoc.aUV);
+        gl.bindBuffer(gl.ARRAY_BUFFER, skyMesh.buffer);
+        gl.enableVertexAttribArray(skyLoc.aPos);
+        gl.vertexAttribPointer(skyLoc.aPos, 3, gl.FLOAT, false, 5 * 4, 0);
+        gl.enableVertexAttribArray(skyLoc.aUV);
+        gl.vertexAttribPointer(skyLoc.aUV, 2, gl.FLOAT, false, 5 * 4, 3 * 4);
+        gl.drawArrays(gl.TRIANGLES, 0, skyMesh.count);
+        gl.disableVertexAttribArray(skyLoc.aPos);
+        gl.disableVertexAttribArray(skyLoc.aUV);
+      }
 
-      // Pass 2: Low-Poly World Geometry
+      // Pass 2: Active Scene Geometry
       gl.depthMask(true);
       gl.enable(gl.CULL_FACE);
       gl.useProgram(worldProg);
       gl.uniformMatrix4fv(worldLoc.uViewProj, false, viewProj);
       gl.uniformMatrix4fv(worldLoc.uModel, false, identityMat);
-      gl.uniform3fv(worldLoc.uSunDir, sunDir);
+      gl.uniform3fv(worldLoc.uSunDir, currentScene.sunDir);
       gl.uniform3f(worldLoc.uCameraPos, camX, camY, camZ);
-      gl.uniform3fv(worldLoc.uFogColor, fogColor);
+      gl.uniform3fv(worldLoc.uAmbientLow, currentScene.ambientLow);
+      gl.uniform3fv(worldLoc.uAmbientHigh, currentScene.ambientHigh);
+      gl.uniform1f(worldLoc.uFogStart, currentScene.fogStart);
+      gl.uniform1f(worldLoc.uFogRange, currentScene.fogRange);
+      gl.uniform3fv(worldLoc.uFogColor, currentScene.fogColor);
       gl.uniform1i(worldLoc.uTex, 0);
 
       const stride = 11 * 4;
@@ -2565,7 +3015,7 @@
       gl.enableVertexAttribArray(worldLoc.aUV);
       gl.enableVertexAttribArray(worldLoc.aColor);
 
-      for (const batch of batchList) {
+      for (const batch of currentScene.batches) {
         if (batch.vertexCount === 0) continue;
         gl.bindTexture(gl.TEXTURE_2D, batch.texture);
         gl.bindBuffer(gl.ARRAY_BUFFER, batch.buffer);

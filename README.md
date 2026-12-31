@@ -4,13 +4,15 @@ A low-poly, N64-inspired 3D first-person dinosaur game playable directly in the 
 
 - **Play live:** https://daps1120.github.io/poly-field/
 
-## Main Lobby
-Explore the mountain-ringed grassy Main Lobby and walk up to the **Level Select Tablet** on the edge of the fence to preview the upcoming 5 levels (currently **Coming Soon**).
+## Worlds
+- **Main Lobby (Wooden Cabin):** A cozy indoor low-poly timber cabin with a stone fireplace, woven rug, windows, Dino Field Guide poster, and the **Level Select Tablet**.
+- **Level 1 — Fern Valley:** Select **Level 1** on the cabin tablet to teleport into the sunlit grass meadow with rolling hills, pine trees, rocks, and jumpable crates. Press **Esc** during a level to **Resume** or **Exit to Lobby**.
+- **Levels 2–5:** Coming Soon!
 
 ## Controls
 - **W / A / S / D** — Move forward, backward, and strafe
-- **Mouse** — Look around by default (click anywhere on the grass for locked 360° camera look)
+- **Mouse** — Look around (click once for full 360° pointer lock)
 - **Spacebar** — Jump
-- **Click / E (on Tablet)** — Focus on the Level Select Tablet (locks movement while viewing levels)
-- **Back / Esc** — Exit Tablet (or pause & free mouse cursor while in the lobby)
+- **Click / E (on Tablet)** — Open the Level Select Tablet in the Cabin Lobby
+- **Esc** — Exit Tablet, or open the Pause menu (**Resume** / **Exit to Lobby**)
 - **R** — Reset back to spawn
