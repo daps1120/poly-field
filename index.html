@@ -2313,19 +2313,6 @@
       if (keys.ArrowUp)    player.pitch = Math.min(Math.PI * 0.47, player.pitch + arrowLookSpeed * 0.75 * dt);
       if (keys.ArrowDown)  player.pitch = Math.max(-Math.PI * 0.47, player.pitch - arrowLookSpeed * 0.75 * dt);
 
-      // Continuous 360° edge-turning fallback if pointer is not locked yet (e.g. before first click or in sandboxed iframe)
-      if (!pointerLocked && hasLastMouse) {
-        const vw = Math.max(1, window.innerWidth);
-        const edgeZone = Math.max(36, vw * 0.10);
-        if (lastMouseX < edgeZone) {
-          const strength = 1.0 - Math.max(0, lastMouseX) / edgeZone;
-          player.yaw += (0.55 + strength * 2.45) * sensitivity * dt;
-        } else if (lastMouseX > vw - edgeZone) {
-          const strength = 1.0 - Math.max(0, vw - lastMouseX) / edgeZone;
-          player.yaw -= (0.55 + strength * 2.45) * sensitivity * dt;
-        }
-      }
-
       let moveForward = 0;
       let moveRight = 0;
       if (keys.KeyW) moveForward += 1;
