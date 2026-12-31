@@ -726,6 +726,69 @@
       }
     }
 
+    /* Basketball Throw Power Meter & Score Popup */
+    #throw-meter {
+      position: absolute;
+      top: calc(50% + 28px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 148px;
+      background: rgba(12, 22, 36, 0.82);
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      border-radius: 999px;
+      padding: 3px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.10s ease;
+      z-index: 9;
+    }
+
+    #throw-meter.visible {
+      opacity: 1;
+    }
+
+    #throw-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #throw-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #52e07a, #ffe047);
+      border-radius: 999px;
+    }
+
+    #score-popup {
+      position: absolute;
+      top: 24%;
+      left: 50%;
+      transform: translate(-50%, 10px) scale(0.92);
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #ffe45e;
+      text-shadow: 0 3px 0 #c7470a, 0 8px 20px rgba(0, 0, 0, 0.72);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.22s ease;
+      z-index: 12;
+      white-space: nowrap;
+    }
+
+    #score-popup.visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1.0);
+    }
+
+    #hoop-pill {
+      color: #ffcf70;
+      border-color: rgba(255, 165, 65, 0.6);
+    }
+
     @media (max-width: 600px) {
       .controls-bar {
         font-size: 11px;
@@ -757,6 +820,12 @@
       <span class="keycap">Click</span> or <span class="keycap">E</span> Use Level Select Tablet
     </div>
 
+    <div id="throw-meter" aria-hidden="true">
+      <div id="throw-track"><div id="throw-fill"></div></div>
+    </div>
+
+    <div id="score-popup" aria-live="polite">SWISH!</div>
+
     <div id="teleport-fade" aria-hidden="true">
       <div id="teleport-label">ENTERING LEVEL 1: FERN VALLEY...</div>
     </div>
@@ -766,6 +835,7 @@
         MY DINO COLLECTION &bull; <span id="scene-label">CABIN LOBBY</span> &bull; <span id="coords-readout">X 0.0  Y 0.0  Z 0.0</span>
       </div>
       <div class="hud-badge-row">
+        <div class="hud-pill" id="hoop-pill">Hoops: <span id="hoop-score">0</span></div>
         <button class="hud-btn" id="btn-retro" title="Toggle N64 low-res pixel mode">N64 Res: OFF</button>
         <button class="hud-btn" id="btn-mute" title="Toggle sound effects">SFX: ON</button>
         <button class="hud-btn" id="btn-menu" title="Pause game (Esc)">Pause (Esc)</button>
@@ -778,6 +848,7 @@
         <span><span class="keycap">Mouse</span>Look</span>
         <span><span class="keycap">Space</span>Jump</span>
         <span id="hint-tablet"><span class="keycap">Click / E</span>Tablet</span>
+        <span id="hint-ball"><span class="keycap">E</span>Ball &bull; <span class="keycap">Hold Click</span>Throw &bull; <span class="keycap">B</span>Reset Ball</span>
         <span><span class="keycap">Esc</span>Pause</span>
       </div>
       <div class="hud-pill" id="mode-note">Click anywhere for 360&deg; mouse lock &bull; Esc to pause</div>
@@ -962,6 +1033,27 @@
         out[0] = 1; out[5] = 1; out[10] = 1; out[15] = 1;
         out[12] = x; out[13] = y; out[14] = z;
         return out;
+      },
+      trs(tx, ty, tz, rx, ry, rz, s) {
+        const cx = Math.cos(rx), sx = Math.sin(rx);
+        const cy = Math.cos(ry), sy = Math.sin(ry);
+        const cz = Math.cos(rz), sz = Math.sin(rz);
+        // R = Ry * Rx * Rz * S
+        const m00 = (cy * cz + sy * sx * sz) * s;
+        const m01 = (cx * sz) * s;
+        const m02 = (-sy * cz + cy * sx * sz) * s;
+        const m10 = (-cy * sz + sy * sx * cz) * s;
+        const m11 = (cx * cz) * s;
+        const m12 = (sy * sz + cy * sx * cz) * s;
+        const m20 = (sy * cx) * s;
+        const m21 = (-sx) * s;
+        const m22 = (cy * cx) * s;
+        const out = new Float32Array(16);
+        out[0] = m00; out[4] = m10; out[8]  = m20; out[12] = tx;
+        out[1] = m01; out[5] = m11; out[9]  = m21; out[13] = ty;
+        out[2] = m02; out[6] = m12; out[10] = m22; out[14] = tz;
+        out[3] = 0;   out[7] = 0;   out[11] = 0;   out[15] = 1;
+        return out;
       }
     };
 
@@ -1078,12 +1170,95 @@
         });
       }
 
+      function playPickup() {
+        const ac = ensureCtx();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(480, now + 0.08);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.start(now); osc.stop(now + 0.095);
+      }
+
+      function playThrow(power) {
+        const ac = ensureCtx();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(220 + power * 180, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.11);
+        gain.gain.setValueAtTime(0.10 + power * 0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.start(now); osc.stop(now + 0.125);
+      }
+
+      function playBounce(strength = 0.6) {
+        const ac = ensureCtx();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(165 + strength * 75, now);
+        osc.frequency.exponentialRampToValueAtTime(68, now + 0.09);
+        gain.gain.setValueAtTime(Math.max(0.03, strength * 0.18), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.start(now); osc.stop(now + 0.105);
+      }
+
+      function playRim(strength = 0.6) {
+        const ac = ensureCtx();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(260, now + 0.07);
+        gain.gain.setValueAtTime(Math.max(0.03, strength * 0.09), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.start(now); osc.stop(now + 0.085);
+      }
+
+      function playSwish() {
+        const ac = ensureCtx();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const notes = [523, 659, 784, 1047];
+        notes.forEach((freq, i) => {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.055);
+          gain.gain.setValueAtTime(0.11, now + i * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.18);
+          osc.connect(gain); gain.connect(ac.destination);
+          osc.start(now + i * 0.055);
+          osc.stop(now + i * 0.055 + 0.19);
+        });
+      }
+
       return {
         unlock: ensureCtx,
         playStep,
         playJump,
         playLand,
         playWarp,
+        playPickup,
+        playThrow,
+        playBounce,
+        playRim,
+        playSwish,
         isMuted: () => muted,
         toggleMute() {
           muted = !muted;
@@ -1588,6 +1763,77 @@
         ctx.fillText('CLICK OR PRESS [E] TO OPEN', w / 2, h - 10);
       }, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE),
 
+      basketball: makeTexture(64, 64, (ctx, w, h) => {
+        ctx.fillStyle = '#e8661c';
+        ctx.fillRect(0, 0, w, h);
+        // Subtle pebbled leather texture
+        for (let i = 0; i < 140; i++) {
+          ctx.fillStyle = randTex() > 0.5 ? 'rgba(255,155,70,0.32)' : 'rgba(150,48,8,0.28)';
+          ctx.fillRect(Math.floor(randTex() * w), Math.floor(randTex() * h), 2, 2);
+        }
+        // Classic black basketball seam lines
+        ctx.fillStyle = '#1f1612';
+        ctx.fillRect(0, h / 2 - 2, w, 4); // equator
+        ctx.fillRect(w * 0.25 - 2, 0, 4, h); // meridian 1
+        ctx.fillRect(w * 0.75 - 2, 0, 4, h); // meridian 2
+        // Curved rib seams
+        ctx.strokeStyle = '#1f1612';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, h / 2, 20, -Math.PI * 0.42, Math.PI * 0.42);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(w, h / 2, 20, Math.PI * 0.58, Math.PI * 1.42);
+        ctx.stroke();
+      }),
+
+      backboard: makeTexture(128, 128, (ctx, w, h) => {
+        ctx.fillStyle = '#f2f5f8';
+        ctx.fillRect(0, 0, w, h);
+        // Outer red court border
+        ctx.strokeStyle = '#d93829';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(6, 6, w - 12, h - 12);
+        // Classic inner red shooter's square above the rim
+        ctx.strokeStyle = '#d93829';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(w * 0.31, h * 0.44, w * 0.38, h * 0.36);
+        // Subtle "DINO HOOPS" stamp at top
+        ctx.fillStyle = '#1e4d34';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('DINO HOOPS', w / 2, 32);
+      }, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE),
+
+      rimOrange: makeTexture(32, 32, (ctx, w, h) => {
+        ctx.fillStyle = '#f04b14';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#ff7238';
+        ctx.fillRect(0, 0, w, 10);
+      }),
+
+      hoopNet: makeTexture(64, 64, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 6;
+        for (let i = -w; i <= w * 2; i += 24) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + h, h); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(i + h, 0); ctx.lineTo(i, h); ctx.stroke();
+        }
+        // Top & bottom cord loops
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, 5);
+        ctx.fillRect(0, h - 5, w, 5);
+      }),
+
+      ballShadow: makeTexture(64, 64, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(20, 14, 8, 0.72)';
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, w * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+      }, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE),
+
       sky: makeTexture(256, 128, (ctx, w, h) => {
         const grad = ctx.createLinearGradient(0, 0, 0, h);
         grad.addColorStop(0.0, '#1e6fe0');
@@ -1790,12 +2036,12 @@
     })();
 
     // =========================================================================
-    // 6. SCENE BUILDER A: WOODEN CABIN MAIN LOBBY
+    // 6. SCENE BUILDER A: SPACIOUS WOODEN CABIN MAIN LOBBY + BASKETBALL HOOP
     // =========================================================================
     function buildCabinLobbyScene() {
-      const HX = 8.0;  // 16m wide wooden cabin
-      const HZ = 7.0;  // 14m deep wooden cabin
-      const H  = 5.2;  // Ceiling height
+      const HX = 14.0; // 28m wide wooden lodge (plenty of open space for future furniture!)
+      const HZ = 12.0; // 24m deep wooden lodge
+      const H  = 6.8;  // Tall timber-beamed ceiling (great for shooting hoops!)
 
       const batches = {
         floor: new MeshBatch(textures.cabinFloor),
@@ -1809,23 +2055,29 @@
         hearth: new MeshBatch(textures.hearthGlow),
         foliage: new MeshBatch(textures.foliage),
         tabletFrame: new MeshBatch(textures.tabletFrame),
-        tabletScreen: new MeshBatch(textures.tabletScreen)
+        tabletScreen: new MeshBatch(textures.tabletScreen),
+        backboard: new MeshBatch(textures.backboard),
+        rim: new MeshBatch(textures.rimOrange),
+        net: new MeshBatch(textures.hoopNet)
       };
+      batches.net.doubleSided = true;
 
       const colliders = [];
 
-      function addSolidBox(batch, cx, minY, cz, sx, sy, sz, color, uvScale, mat) {
+      function addSolidBox(batch, cx, minY, cz, sx, sy, sz, color, uvScale, mat, extra = null) {
         const maxY = minY + sy;
         batch.addBox(cx, minY + sy * 0.5, cz, sx, sy, sz, color, uvScale, 0.78);
-        colliders.push({
+        const col = {
           minX: cx - sx * 0.5, maxX: cx + sx * 0.5,
           minY: minY - 0.1, maxY: maxY,
           minZ: cz - sz * 0.5, maxZ: cz + sz * 0.5,
           material: mat
-        });
+        };
+        if (extra) Object.assign(col, extra);
+        colliders.push(col);
       }
 
-      // 6A. Cabin Wooden Floor, Log Walls, and Timber Ceiling (inward-facing CCW)
+      // 6A. Spacious Cabin Floor, Log Walls, and Tall Beamed Ceiling
       const cFloor = [1.05, 1.0, 0.94];
       const cWallTop = [1.05, 0.99, 0.92];
       const cWallBot = [0.84, 0.78, 0.72];
@@ -1834,77 +2086,76 @@
       // Floor (+Y)
       batches.floor.addQuad(
         [-HX, 0,  HZ], [ HX, 0,  HZ], [ HX, 0, -HZ], [-HX, 0, -HZ],
-        [0, 5], [6, 5], [6, 0], [0, 0], cFloor, cFloor, cFloor, cFloor
+        [0, 9], [10.5, 9], [10.5, 0], [0, 0], cFloor, cFloor, cFloor, cFloor
       );
       // Ceiling (-Y)
       batches.wood.addQuad(
         [-HX, H, -HZ], [ HX, H, -HZ], [ HX, H,  HZ], [-HX, H,  HZ],
-        [0, 4], [5, 4], [5, 0], [0, 0], cCeil, cCeil, cCeil, cCeil
+        [0, 7], [8, 7], [8, 0], [0, 0], cCeil, cCeil, cCeil, cCeil
       );
       // Front Wall (z = -HZ, facing +Z)
       batches.wall.addQuad(
         [-HX, 0, -HZ], [ HX, 0, -HZ], [ HX, H, -HZ], [-HX, H, -HZ],
-        [0, 2.2], [5.5, 2.2], [5.5, 0], [0, 0], cWallBot, cWallBot, cWallTop, cWallTop
+        [0, 2.8], [9.5, 2.8], [9.5, 0], [0, 0], cWallBot, cWallBot, cWallTop, cWallTop
       );
       // Back Wall (z = +HZ, facing -Z)
       batches.wall.addQuad(
         [ HX, 0,  HZ], [-HX, 0,  HZ], [-HX, H,  HZ], [ HX, H,  HZ],
-        [0, 2.2], [5.5, 2.2], [5.5, 0], [0, 0], cWallBot, cWallBot, cWallTop, cWallTop
+        [0, 2.8], [9.5, 2.8], [9.5, 0], [0, 0], cWallBot, cWallBot, cWallTop, cWallTop
       );
       // Left Wall (x = -HX, facing +X)
       batches.wall.addQuad(
         [-HX, 0,  HZ], [-HX, 0, -HZ], [-HX, H, -HZ], [-HX, H,  HZ],
-        [0, 2.2], [4.8, 2.2], [4.8, 0], [0, 0], cWallBot, cWallBot, cWallTop, cWallTop
+        [0, 2.8], [8.2, 2.8], [8.2, 0], [0, 0], cWallBot, cWallBot, cWallTop, cWallTop
       );
       // Right Wall (x = +HX, facing -X)
       batches.wall.addQuad(
         [ HX, 0, -HZ], [ HX, 0,  HZ], [ HX, H,  HZ], [ HX, H, -HZ],
-        [0, 2.2], [4.8, 2.2], [4.8, 0], [0, 0], cWallBot, cWallBot, cWallTop, cWallTop
+        [0, 2.8], [8.2, 2.8], [8.2, 0], [0, 0], cWallBot, cWallBot, cWallTop, cWallTop
       );
 
-      // Corner structural wooden pillars & overhead ceiling rafters
+      // Corner & mid-wall log pillars + tall overhead timber rafters
       const beamCol = [0.85, 0.78, 0.70];
-      for (const sx of [-HX + 0.28, HX - 0.28]) {
-        for (const sz of [-HZ + 0.28, HZ - 0.28]) {
-          batches.wood.addBox(sx, H * 0.5, sz, 0.58, H, 0.58, beamCol, 0.5, 0.8);
+      for (const sx of [-HX + 0.32, HX - 0.32]) {
+        for (const sz of [-HZ + 0.32, 0, HZ - 0.32]) {
+          batches.wood.addBox(sx, H * 0.5, sz, 0.64, H, 0.64, beamCol, 0.45, 0.8);
         }
       }
-      for (const bz of [-4.2, -1.4, 1.4, 4.2]) {
-        batches.wood.addBox(0, H - 0.22, bz, HX * 2 - 0.4, 0.42, 0.36, beamCol, 0.4, 0.85);
+      for (const bz of [-8.0, -4.0, 0.0, 4.0, 8.0]) {
+        batches.wood.addBox(0, H - 0.28, bz, HX * 2 - 0.4, 0.52, 0.42, beamCol, 0.35, 0.85);
       }
-      // Subtle wooden baseboard trim along walls
-      batches.wood.addBox(0, 0.14, -HZ + 0.08, HX * 2, 0.28, 0.16, [0.76, 0.68, 0.60], 0.5, 0.85);
-      batches.wood.addBox(0, 0.14,  HZ - 0.08, HX * 2, 0.28, 0.16, [0.76, 0.68, 0.60], 0.5, 0.85);
-      batches.wood.addBox(-HX + 0.08, 0.14, 0, 0.16, 0.28, HZ * 2, [0.76, 0.68, 0.60], 0.5, 0.85);
-      batches.wood.addBox( HX - 0.08, 0.14, 0, 0.16, 0.28, HZ * 2, [0.76, 0.68, 0.60], 0.5, 0.85);
+      // Baseboard trim
+      batches.wood.addBox(0, 0.16, -HZ + 0.09, HX * 2, 0.32, 0.18, [0.76, 0.68, 0.60], 0.5, 0.85);
+      batches.wood.addBox(0, 0.16,  HZ - 0.09, HX * 2, 0.32, 0.18, [0.76, 0.68, 0.60], 0.5, 0.85);
+      batches.wood.addBox(-HX + 0.09, 0.16, 0, 0.18, 0.32, HZ * 2, [0.76, 0.68, 0.60], 0.5, 0.85);
+      batches.wood.addBox( HX - 0.09, 0.16, 0, 0.18, 0.32, HZ * 2, [0.76, 0.68, 0.60], 0.5, 0.85);
 
-      // 6B. Cozy Woven Rug on the cabin floor
+      // 6B. Large Cozy Woven Rug in the open central hall
       const rCol = [1.06, 1.04, 1.0];
       batches.rug.addQuad(
-        [-3.2, 0.025, 3.0], [3.2, 0.025, 3.0], [3.2, 0.025, -2.0], [-3.2, 0.025, -2.0],
+        [-4.5, 0.024, 4.2], [4.5, 0.024, 4.2], [4.5, 0.024, -2.8], [-4.5, 0.024, -2.8],
         [0, 1], [1, 1], [1, 0], [0, 0], rCol, rCol, rCol, rCol
       );
 
-      // 6C. Big Interactive Level-Select Tablet mounted prominently at front of cabin!
-      const TABLET_Z = -HZ + 1.15;
-      const TABLET_CENTER_Y = 2.35;
-      const TABLET_WIDTH = 4.2;
-      const TABLET_HEIGHT = 2.65;
-      const TABLET_DEPTH = 0.34;
+      // 6C. Big Interactive Level-Select Tablet centered on the front wall
+      const TABLET_Z = -HZ + 1.25;
+      const TABLET_CENTER_Y = 2.4;
+      const TABLET_WIDTH = 4.5;
+      const TABLET_HEIGHT = 2.8;
+      const TABLET_DEPTH = 0.36;
 
-      // Wooden console desk/pedestal supporting the tablet
-      addSolidBox(batches.wood, 0, 0, TABLET_Z, 4.6, 0.88, 1.15, [1.0, 0.94, 0.86], 0.55, 'wood');
-      batches.tabletFrame.addBox(-1.35, 0.98, TABLET_Z, 0.38, 0.36, 0.38, [0.95, 0.98, 1.05], 0.8, 0.78);
-      batches.tabletFrame.addBox( 1.35, 0.98, TABLET_Z, 0.38, 0.36, 0.38, [0.95, 0.98, 1.05], 0.8, 0.78);
+      addSolidBox(batches.wood, 0, 0, TABLET_Z, 5.0, 0.90, 1.2, [1.0, 0.94, 0.86], 0.55, 'wood');
+      batches.tabletFrame.addBox(-1.45, 1.0, TABLET_Z, 0.40, 0.38, 0.40, [0.95, 0.98, 1.05], 0.8, 0.78);
+      batches.tabletFrame.addBox( 1.45, 1.0, TABLET_Z, 0.40, 0.38, 0.40, [0.95, 0.98, 1.05], 0.8, 0.78);
       batches.tabletFrame.addBox(
         0, TABLET_CENTER_Y, TABLET_Z,
         TABLET_WIDTH, TABLET_HEIGHT, TABLET_DEPTH,
         [1.0, 1.04, 1.10], 0.45, 0.78
       );
-      batches.foliage.addBox(0, TABLET_CENTER_Y + TABLET_HEIGHT * 0.5 + 0.08, TABLET_Z, 0.7, 0.14, 0.20, [0.95, 1.45, 0.95], 0.5, 0.9);
+      batches.foliage.addBox(0, TABLET_CENTER_Y + TABLET_HEIGHT * 0.5 + 0.08, TABLET_Z, 0.75, 0.14, 0.20, [0.95, 1.45, 0.95], 0.5, 0.9);
 
-      const sw = (TABLET_WIDTH - 0.40) * 0.5;
-      const sh = (TABLET_HEIGHT - 0.40) * 0.5;
+      const sw = (TABLET_WIDTH - 0.42) * 0.5;
+      const sh = (TABLET_HEIGHT - 0.42) * 0.5;
       const sz = TABLET_Z + TABLET_DEPTH * 0.5 + 0.025;
       const sBright = [1.22, 1.22, 1.22];
       batches.tabletScreen.addQuad(
@@ -1916,7 +2167,6 @@
         sBright, sBright, sBright, sBright
       );
 
-      // Collider covering full tablet screen height
       colliders.push({
         minX: -TABLET_WIDTH * 0.5 - 0.1, maxX: TABLET_WIDTH * 0.5 + 0.1,
         minY: 0, maxY: TABLET_CENTER_Y + TABLET_HEIGHT * 0.5 + 0.2,
@@ -1934,56 +2184,155 @@
         focusCam: {
           x: 0.0,
           y: TABLET_CENTER_Y,
-          z: TABLET_Z + 3.05,
+          z: TABLET_Z + 3.2,
           yaw: 0.0,
           pitch: 0.0
         }
       };
 
-      // 6D. Minor Cozy Cabin Decorations
-      // Two bright windows on the left & right wooden walls looking out at sunny green hills
-      const winCol = [1.25, 1.25, 1.25];
-      // Left wall window (facing +X)
-      batches.window.addQuad(
-        [-HX + 0.06, 1.75, 2.2], [-HX + 0.06, 1.75, -0.4], [-HX + 0.06, 3.65, -0.4], [-HX + 0.06, 3.65, 2.2],
-        [0, 1], [1, 1], [1, 0], [0, 0], winCol, winCol, winCol, winCol
-      );
-      // Right wall window (facing -X)
-      batches.window.addQuad(
-        [HX - 0.06, 1.75, -0.4], [HX - 0.06, 1.75, 2.2], [HX - 0.06, 3.65, 2.2], [HX - 0.06, 3.65, -0.4],
-        [0, 1], [1, 1], [1, 0], [0, 0], winCol, winCol, winCol, winCol
+      // 6D. Basketball Hoop & Net in the Front-Right Corner!
+      const hoopX = 9.2;
+      const hoopWallZ = -HZ + 0.65;
+      const boardZ = hoopWallZ + 0.58;
+      const boardCenterY = 3.68;
+      const boardW = 2.15;
+      const boardH = 1.40;
+      const rimX = hoopX;
+      const rimY = 3.25;
+      const rimZ = boardZ + 0.58;
+      const rimR = 0.44;
+
+      // Sturdy dark-slate floor-to-backboard support pole & base
+      addSolidBox(batches.tabletFrame, hoopX, 0, hoopWallZ, 0.72, 0.42, 0.72, [0.95, 0.98, 1.05], 0.8, 'stone');
+      addSolidBox(batches.tabletFrame, hoopX, 0.42, hoopWallZ, 0.26, 3.3, 0.26, [0.95, 0.98, 1.05], 0.8, 'stone');
+      batches.tabletFrame.addBox(hoopX, boardCenterY - 0.1, hoopWallZ + 0.28, 0.22, 0.22, 0.56, [0.95, 0.98, 1.05], 0.8, 0.8);
+
+      // Backboard frame + crisp white/red shooter's square face (solid collider for bank shots!)
+      addSolidBox(batches.tabletFrame, hoopX, boardCenterY - boardH * 0.5, boardZ - 0.07, boardW + 0.08, boardH + 0.08, 0.14, [1.0, 1.0, 1.05], 0.6, 'wood', { isBackboard: true });
+      const bCol = [1.22, 1.22, 1.22];
+      const bw2 = boardW * 0.5, bh2 = boardH * 0.5;
+      batches.backboard.addQuad(
+        [hoopX - bw2, boardCenterY - bh2, boardZ + 0.015],
+        [hoopX + bw2, boardCenterY - bh2, boardZ + 0.015],
+        [hoopX + bw2, boardCenterY + bh2, boardZ + 0.015],
+        [hoopX - bw2, boardCenterY + bh2, boardZ + 0.015],
+        [0, 1], [1, 1], [1, 0], [0, 0], bCol, bCol, bCol, bCol
       );
 
-      // Framed Dino Field Guide poster on the right wall near the front
+      // Rim mounting bracket
+      batches.rim.addBox(rimX, rimY, boardZ + 0.10, 0.22, 0.12, 0.20, [1.08, 1.0, 0.95], 1, 0.85);
+
+      // Bright orange low-poly octagonal rim ring
+      const rimSides = 10;
+      const rimCol = [1.18, 1.05, 0.98];
+      const rimTube = 0.042;
+      for (let i = 0; i < rimSides; i++) {
+        const a0 = (i / rimSides) * Math.PI * 2;
+        const a1 = ((i + 1) / rimSides) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const rIn = rimR - rimTube, rOut = rimR + rimTube;
+        const yBot = rimY - rimTube, yTop = rimY + rimTube;
+        // Outer wall
+        batches.rim.addQuad(
+          [rimX + c1 * rOut, yBot, rimZ + s1 * rOut],
+          [rimX + c0 * rOut, yBot, rimZ + s0 * rOut],
+          [rimX + c0 * rOut, yTop, rimZ + s0 * rOut],
+          [rimX + c1 * rOut, yTop, rimZ + s1 * rOut],
+          [0, 1], [1, 1], [1, 0], [0, 0], rimCol, rimCol, rimCol, rimCol
+        );
+        // Inner wall
+        batches.rim.addQuad(
+          [rimX + c0 * rIn, yBot, rimZ + s0 * rIn],
+          [rimX + c1 * rIn, yBot, rimZ + s1 * rIn],
+          [rimX + c1 * rIn, yTop, rimZ + s1 * rIn],
+          [rimX + c0 * rIn, yTop, rimZ + s0 * rIn],
+          [0, 1], [1, 1], [1, 0], [0, 0], rimCol, rimCol, rimCol, rimCol
+        );
+        // Top rim face
+        batches.rim.addQuad(
+          [rimX + c0 * rOut, yTop, rimZ + s0 * rOut],
+          [rimX + c0 * rIn,  yTop, rimZ + s0 * rIn],
+          [rimX + c1 * rIn,  yTop, rimZ + s1 * rIn],
+          [rimX + c1 * rOut, yTop, rimZ + s1 * rOut],
+          [0, 1], [1, 1], [1, 0], [0, 0], rimCol, rimCol, rimCol, rimCol
+        );
+      }
+
+      // Hanging white criss-cross basketball net (open tapered cylinder, double-sided alpha)
+      const netTopY = rimY - 0.03;
+      const netBotY = rimY - 0.66;
+      const netTopR = rimR - 0.02;
+      const netBotR = rimR * 0.64;
+      const netCol = [1.22, 1.22, 1.22];
+      for (let i = 0; i < rimSides; i++) {
+        const a0 = (i / rimSides) * Math.PI * 2;
+        const a1 = ((i + 1) / rimSides) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        batches.net.addQuad(
+          [rimX + c1 * netBotR, netBotY, rimZ + s1 * netBotR],
+          [rimX + c0 * netBotR, netBotY, rimZ + s0 * netBotR],
+          [rimX + c0 * netTopR, netTopY, rimZ + s0 * netTopR],
+          [rimX + c1 * netTopR, netTopY, rimZ + s1 * netTopR],
+          [0, 1], [1, 1], [1, 0], [0, 0], netCol, netCol, netCol, netCol
+        );
+      }
+
+      const hoop = {
+        rimX, rimY, rimZ, rimR,
+        ballStart: { x: hoopX - 0.8, z: -5.0 }
+      };
+
+      // 6E. Cozy Cabin Decorations (spaced cleanly along walls so huge center stays open for future furniture!)
+      const winCol = [1.25, 1.25, 1.25];
+      // Two sunny fake windows on the left wall (facing +X)
+      for (const wz of [-7.0, 5.2]) {
+        batches.window.addQuad(
+          [-HX + 0.06, 2.0, wz + 1.4], [-HX + 0.06, 2.0, wz - 1.4],
+          [-HX + 0.06, 4.1, wz - 1.4], [-HX + 0.06, 4.1, wz + 1.4],
+          [0, 1], [1, 1], [1, 0], [0, 0], winCol, winCol, winCol, winCol
+        );
+      }
+      // Two sunny fake windows on the right wall (facing -X)
+      for (const wz of [-4.5, 5.5]) {
+        batches.window.addQuad(
+          [HX - 0.06, 2.0, wz - 1.4], [HX - 0.06, 2.0, wz + 1.4],
+          [HX - 0.06, 4.1, wz + 1.4], [HX - 0.06, 4.1, wz - 1.4],
+          [0, 1], [1, 1], [1, 0], [0, 0], winCol, winCol, winCol, winCol
+        );
+      }
+
+      // Framed Dino Field Guide poster on the right wall
       const pCol = [1.14, 1.12, 1.08];
       batches.poster.addQuad(
-        [HX - 0.06, 1.85, -4.6], [HX - 0.06, 1.85, -2.5], [HX - 0.06, 3.75, -2.5], [HX - 0.06, 3.75, -4.6],
+        [HX - 0.06, 2.0, -0.9], [HX - 0.06, 2.0, 1.4],
+        [HX - 0.06, 4.1, 1.4], [HX - 0.06, 4.1, -0.9],
         [0, 1], [1, 1], [1, 0], [0, 0], pCol, pCol, pCol, pCol
       );
 
-      // Cozy stone fireplace on the left wall (toward the front-left)
-      addSolidBox(batches.stone, -HX + 0.65, 0, -3.5, 1.3, 2.4, 2.6, [1.0, 1.0, 1.02], 0.55, 'stone');
-      batches.stone.addBox(-HX + 0.55, 3.8, -3.5, 1.1, 2.8, 1.5, [0.96, 0.96, 0.98], 0.5, 0.85); // chimney
-      batches.wood.addBox(-HX + 0.72, 2.46, -3.5, 1.48, 0.22, 2.85, [0.92, 0.85, 0.78], 0.5, 0.82); // mantel shelf
-      // Glowing hearth opening facing +X
+      // Cozy stone fireplace on the left wall (centered between the two left windows!)
+      addSolidBox(batches.stone, -HX + 0.72, 0, -0.9, 1.45, 2.6, 3.0, [1.0, 1.0, 1.02], 0.52, 'stone');
+      batches.stone.addBox(-HX + 0.62, 4.7, -0.9, 1.2, 4.2, 1.7, [0.96, 0.96, 0.98], 0.45, 0.85);
+      batches.wood.addBox(-HX + 0.80, 2.68, -0.9, 1.62, 0.24, 3.25, [0.92, 0.85, 0.78], 0.5, 0.82);
       const fCol = [1.35, 1.25, 1.15];
       batches.hearth.addQuad(
-        [-HX + 1.33, 0.22, -2.75], [-HX + 1.33, 0.22, -4.25], [-HX + 1.33, 1.45, -4.25], [-HX + 1.33, 1.45, -2.75],
+        [-HX + 1.47, 0.22, -0.05], [-HX + 1.47, 0.22, -1.75],
+        [-HX + 1.47, 1.55, -1.75], [-HX + 1.47, 1.55, -0.05],
         [0, 1], [1, 1], [1, 0], [0, 0], fCol, fCol, fCol, fCol
       );
 
-      // Wooden explorer table & bench on the right side
-      addSolidBox(batches.wood, 5.4, 0, 1.2, 2.2, 0.88, 1.3, [1.08, 0.98, 0.88], 0.6, 'wood');
-      addSolidBox(batches.wood, 5.4, 0, 2.75, 1.8, 0.52, 0.58, [0.98, 0.90, 0.82], 0.7, 'wood');
-      // Small wooden supply crates tucked in back-left corner
-      addSolidBox(batches.crate, -6.2, 0, 5.2, 1.25, 1.15, 1.25, [1.04, 1.0, 0.94], 0.72, 'wood');
-      addSolidBox(batches.crate, -4.85, 0, 5.4, 0.95, 0.85, 0.95, [1.06, 1.02, 0.96], 0.85, 'wood');
-      // Potted small pine sapling near front-right corner for lively green accent
-      addSolidBox(batches.stone, 6.2, 0, -5.5, 0.95, 0.68, 0.95, [0.95, 0.88, 0.80], 0.8, 'stone');
-      batches.foliage.addCone(6.2, 0.66, -5.5, 0.72, 1.35, 6, [0.80, 1.02, 0.76], [1.15, 1.25, 0.96]);
+      // Minor furnishings tucked cleanly along the perimeter
+      addSolidBox(batches.wood, 11.4, 0, 5.2, 2.4, 0.90, 1.35, [1.08, 0.98, 0.88], 0.6, 'wood');
+      addSolidBox(batches.wood, 11.4, 0, 6.85, 1.9, 0.52, 0.60, [0.98, 0.90, 0.82], 0.7, 'wood');
+      addSolidBox(batches.crate, -12.0, 0, 9.8, 1.35, 1.2, 1.35, [1.04, 1.0, 0.94], 0.72, 'wood');
+      addSolidBox(batches.crate, -10.5, 0, 10.1, 1.0, 0.88, 1.0, [1.06, 1.02, 0.96], 0.85, 'wood');
+      // Potted pine sapling in front-left corner
+      addSolidBox(batches.stone, -11.8, 0, -10.0, 1.0, 0.72, 1.0, [0.95, 0.88, 0.80], 0.8, 'stone');
+      batches.foliage.addCone(-11.8, 0.70, -10.0, 0.82, 1.65, 6, [0.80, 1.02, 0.76], [1.15, 1.25, 0.96]);
 
-      // Cabin exit door detail on the back wall (z = +HZ, decorative closed timber door)
-      batches.wood.addBox(0, 1.55, HZ - 0.08, 2.1, 3.1, 0.16, [0.86, 0.76, 0.66], 0.5, 0.8);
+      // Decorative double cabin timber door on the back wall
+      batches.wood.addBox(0, 1.8, HZ - 0.09, 2.8, 3.6, 0.18, [0.86, 0.76, 0.66], 0.45, 0.8);
 
       const batchList = Object.values(batches);
       for (const b of batchList) b.upload();
@@ -1993,20 +2342,22 @@
         hudName: 'CABIN LOBBY',
         pauseSub: 'My Dino Collection &bull; Cabin Lobby<br />Mouse is free &mdash; camera is paused',
         hasSky: false,
+        ceiling: H,
         clearColor: [0.16, 0.11, 0.08, 1.0],
         fogColor: new Float32Array([0.22, 0.16, 0.11]),
-        fogStart: 28.0,
-        fogRange: 65.0,
+        fogStart: 38.0,
+        fogRange: 85.0,
         sunDir: new Float32Array([0.28, 0.92, 0.32]),
         ambientLow: new Float32Array([0.58, 0.50, 0.42]),
         ambientHigh: new Float32Array([0.84, 0.76, 0.66]),
-        bounds: { minX: -HX + 0.8, maxX: HX - 0.8, minZ: -HZ + 0.8, maxZ: HZ - 0.8 },
-        spawn: { x: 0.0, z: 3.6, yaw: 0.0, pitch: 0.0 },
+        bounds: { minX: -HX + 0.85, maxX: HX - 0.85, minZ: -HZ + 0.85, maxZ: HZ - 0.85 },
+        spawn: { x: 0.0, z: 5.5, yaw: 0.0, pitch: 0.0 },
         groundHeight: () => 0.0,
         defaultGroundMat: 'wood',
         batches: batchList,
         colliders,
-        tablet
+        tablet,
+        hoop
       };
     }
 
@@ -2341,6 +2692,98 @@
     const btnTabletBack = document.getElementById('btn-tablet-back');
     const sensSlider = document.getElementById('sens-slider');
     const sensValue = document.getElementById('sens-value');
+    const hoopPill = document.getElementById('hoop-pill');
+    const hoopScoreEl = document.getElementById('hoop-score');
+    const throwMeter = document.getElementById('throw-meter');
+    const throwFill = document.getElementById('throw-fill');
+    const scorePopup = document.getElementById('score-popup');
+    const hintBall = document.getElementById('hint-ball');
+
+    // =========================================================================
+    // 8B. DYNAMIC 3D BASKETBALL & SHADOW MESHES + MINI-GAME STATE
+    // =========================================================================
+    const BALL_RADIUS = 0.22;
+
+    const ballMesh = (() => {
+      const batch = new MeshBatch(textures.basketball);
+      const rings = 8, segs = 12;
+      const pts = [];
+      for (let r = 0; r <= rings; r++) {
+        const phi = (r / rings) * Math.PI;
+        const row = [];
+        for (let s = 0; s <= segs; s++) {
+          const theta = (s / segs) * Math.PI * 2;
+          const x = Math.sin(phi) * Math.cos(theta) * BALL_RADIUS;
+          const y = Math.cos(phi) * BALL_RADIUS;
+          const z = Math.sin(phi) * Math.sin(theta) * BALL_RADIUS;
+          row.push({ p: [x, y, z], uv: [s / segs, r / rings] });
+        }
+        pts.push(row);
+      }
+      const c = [1.08, 1.04, 1.0];
+      for (let r = 0; r < rings; r++) {
+        for (let s = 0; s < segs; s++) {
+          const a = pts[r][s], b = pts[r][s + 1];
+          const d = pts[r + 1][s], e = pts[r + 1][s + 1];
+          if (r > 0) batch.addTri(a.p, b.p, e.p, a.uv, b.uv, e.uv, c, c, c);
+          if (r < rings - 1) batch.addTri(a.p, e.p, d.p, a.uv, e.uv, d.uv, c, c, c);
+        }
+      }
+      batch.upload();
+      return batch;
+    })();
+
+    const shadowMesh = (() => {
+      const batch = new MeshBatch(textures.ballShadow);
+      const r = BALL_RADIUS * 1.25;
+      const c = [1.0, 1.0, 1.0];
+      batch.addQuad(
+        [-r, 0,  r], [ r, 0,  r], [ r, 0, -r], [-r, 0, -r],
+        [0, 1], [1, 1], [1, 0], [0, 0], c, c, c, c
+      );
+      batch.upload();
+      return batch;
+    })();
+
+    const bball = {
+      x: 9.2, y: BALL_RADIUS, z: -4.2,
+      vx: 0, vy: 0, vz: 0,
+      rotX: 0, rotY: 0, rotZ: 0,
+      vRotX: 0, vRotZ: 0,
+      held: false,
+      charging: false,
+      charge: 0,
+      touchedTarget: false,
+      scoreCooldown: 0,
+      hoopScore: 0
+    };
+
+    function resetBasketball() {
+      const hoop = scenes.lobby.hoop;
+      bball.x = hoop ? hoop.ballStart.x : 9.2;
+      bball.y = BALL_RADIUS;
+      bball.z = hoop ? hoop.ballStart.z : -4.2;
+      bball.vx = 0; bball.vy = 0; bball.vz = 0;
+      bball.vRotX = 0; bball.vRotZ = 0;
+      bball.held = false;
+      bball.charging = false;
+      bball.charge = 0;
+      bball.touchedTarget = false;
+      bball.scoreCooldown = 0;
+      throwMeter.classList.remove('visible');
+    }
+
+    resetBasketball();
+
+    let scorePopupTimer = null;
+    function showScorePopup(text) {
+      scorePopup.textContent = text;
+      scorePopup.classList.add('visible');
+      clearTimeout(scorePopupTimer);
+      scorePopupTimer = setTimeout(() => {
+        scorePopup.classList.remove('visible');
+      }, 1450);
+    }
 
     function wrapAngleDelta(a) {
       while (a > Math.PI) a -= Math.PI * 2;
@@ -2391,6 +2834,89 @@
       return false;
     }
 
+    function canPickupBasketball() {
+      if (!currentScene.hoop || bball.held) return false;
+      const camX = player.x;
+      const camY = player.y + PLAYER_EYE_HEIGHT;
+      const camZ = player.z;
+      const dx = bball.x - camX;
+      const dy = bball.y - camY;
+      const dz = bball.z - camZ;
+      const dist = Math.hypot(dx, dy, dz);
+      if (dist > 4.6) return false;
+      if (dist < 2.2) return true;
+      const cp = Math.cos(player.pitch);
+      const fx = -Math.sin(player.yaw) * cp;
+      const fy = Math.sin(player.pitch);
+      const fz = -Math.cos(player.yaw) * cp;
+      const dot = (dx * fx + dy * fy + dz * fz) / Math.max(0.001, dist);
+      return dot > 0.80;
+    }
+
+    function pickupBasketball() {
+      if (!currentScene.hoop || bball.held) return;
+      SFX.unlock();
+      bball.held = true;
+      bball.charging = false;
+      bball.charge = 0;
+      bball.vx = 0; bball.vy = 0; bball.vz = 0;
+      bball.vRotX = 0; bball.vRotZ = 0;
+      SFX.playPickup();
+      updateUIState();
+    }
+
+    function dropBasketball() {
+      if (!bball.held) return;
+      const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
+      bball.held = false;
+      bball.charging = false;
+      bball.charge = 0;
+      bball.x = player.x - sinY * 0.85;
+      bball.y = Math.max(BALL_RADIUS + 0.05, player.y + 1.05);
+      bball.z = player.z - cosY * 0.85;
+      bball.vx = -sinY * 1.4;
+      bball.vy = 0.2;
+      bball.vz = -cosY * 1.4;
+      bball.touchedTarget = false;
+      throwMeter.classList.remove('visible');
+      updateUIState();
+    }
+
+    function releaseBasketballThrow() {
+      if (!bball.held) return;
+      const p = Math.max(0, Math.min(1, bball.charge));
+      const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+      const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+      const fx = -sy * cp, fy = sp, fz = -cy * cp;
+      const rx = cy, rz = -sy;
+
+      const camX = player.x;
+      const camY = player.y + PLAYER_EYE_HEIGHT;
+      const camZ = player.z;
+
+      bball.held = false;
+      bball.charging = false;
+      bball.charge = 0;
+      bball.touchedTarget = false;
+
+      bball.x = camX + fx * 0.72 + rx * 0.16;
+      bball.y = camY + fy * 0.50 - 0.08;
+      bball.z = camZ + fz * 0.72 + rz * 0.16;
+
+      // Tap = soft toss; Hold = higher & further powerful shot!
+      const speed = 6.0 + p * 10.2;
+      const loft  = 2.1 + p * 3.4;
+      bball.vx = fx * speed + player.vx * 0.35;
+      bball.vy = fy * speed + loft + Math.max(0, player.vy) * 0.25;
+      bball.vz = fz * speed + player.vz * 0.35;
+      bball.vRotX = -(8.5 + p * 9.5);
+      bball.vRotZ = (Math.random() - 0.5) * 2.5;
+
+      throwMeter.classList.remove('visible');
+      SFX.playThrow(p);
+      updateUIState();
+    }
+
     let toastTimer = null;
     function showTabletNotice(msg) {
       tabletToast.textContent = msg;
@@ -2405,6 +2931,9 @@
       sceneLabel.textContent = currentScene.hudName;
       pauseSubtitle.innerHTML = currentScene.pauseSub;
       hintTablet.style.display = currentScene.tablet ? '' : 'none';
+      hintBall.style.display = currentScene.hoop ? '' : 'none';
+      hoopPill.style.display = currentScene.hoop ? '' : 'none';
+      hoopScoreEl.textContent = String(bball.hoopScore);
       btnExitLobby.classList.toggle('hidden', currentScene.id === 'lobby');
       document.title = `My Dino Collection — ${currentScene.id === 'lobby' ? 'Main Lobby' : 'Level 1: Fern Valley'}`;
 
@@ -2414,6 +2943,7 @@
         crosshair.classList.remove('visible');
         interactPrompt.classList.remove('visible');
         lockBanner.classList.remove('visible');
+        throwMeter.classList.remove('visible');
         canvas.classList.remove('playing');
         btnMenu.textContent = 'Back (Esc)';
         modeNote.textContent = 'Level Select Tablet • Press Back or Esc to exit';
@@ -2423,18 +2953,21 @@
         crosshair.classList.add('visible');
         canvas.classList.add('playing');
         btnMenu.textContent = 'Pause (Esc)';
-        if (pointerLocked) {
+        if (bball.held && currentScene.hoop) {
+          modeNote.textContent = 'Holding Basketball • Tap/Hold Left-Click to throw • E to drop';
+        } else if (pointerLocked) {
           modeNote.textContent = 'Mouse locked (360°) • Esc to pause';
         } else {
           modeNote.textContent = 'Click anywhere for 360° mouse lock • Esc to pause';
         }
-        lockBanner.classList.toggle('visible', !pointerLocked);
+        lockBanner.classList.toggle('visible', !pointerLocked && !bball.held);
       } else {
         overlay.classList.remove('hidden');
         tabletOverlay.classList.add('hidden');
         crosshair.classList.remove('visible');
         interactPrompt.classList.remove('visible');
         lockBanner.classList.remove('visible');
+        throwMeter.classList.remove('visible');
         canvas.classList.remove('playing');
         btnMenu.textContent = 'Resume';
         modeNote.textContent = 'Paused • Mouse free • Press Esc or Resume';
@@ -2458,6 +2991,9 @@
       transitioning = true;
       SFX.unlock();
       SFX.playWarp();
+      if (bball.held) dropBasketball();
+      bball.charging = false;
+      bball.charge = 0;
       tabletOpen = false;
       tabletBlend = 0.0;
       aimingAtTablet = false;
@@ -2470,8 +3006,8 @@
       tabletOverlay.classList.add('hidden');
       interactPrompt.classList.remove('visible');
       lockBanner.classList.remove('visible');
+      throwMeter.classList.remove('visible');
 
-      // Request pointer lock inside click gesture if desired
       if (tryLock) {
         requestLockSafe();
       }
@@ -2492,6 +3028,9 @@
     function openTablet() {
       if (tabletOpen || transitioning || !currentScene.tablet) return;
       SFX.unlock();
+      if (bball.held) dropBasketball();
+      bball.charging = false;
+      bball.charge = 0;
       tabletOpen = true;
       hasLastMouse = false;
       player.vx = 0; player.vy = 0; player.vz = 0;
@@ -2532,6 +3071,8 @@
     function pausePlaying() {
       tabletOpen = false;
       isPlaying = false;
+      bball.charging = false;
+      bball.charge = 0;
       hasLastMouse = false;
       lastPauseTime = performance.now();
       for (const k in keys) keys[k] = false;
@@ -2629,6 +3170,16 @@
         startPlaying(true);
         return;
       }
+      // If holding the basketball, left-click starts charging the throw!
+      if (bball.held && currentScene.hoop) {
+        if (!pointerLocked) {
+          requestLockSafe();
+        }
+        bball.charging = true;
+        bball.charge = 0;
+        throwMeter.classList.add('visible');
+        return;
+      }
       if (checkAimingAtTablet()) {
         openTablet();
         return;
@@ -2640,9 +3191,16 @@
 
     canvas.addEventListener('mousedown', handleCanvasActivate);
     canvas.addEventListener('click', () => {
-      if (tabletOpen || !isPlaying || pointerLocked || transitioning) return;
+      if (tabletOpen || !isPlaying || pointerLocked || transitioning || bball.held) return;
       if (!checkAimingAtTablet()) {
         requestLockSafe();
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (e.button !== 0) return;
+      if (bball.held && bball.charging && isPlaying && !tabletOpen && !transitioning) {
+        releaseBasketballThrow();
       }
     });
 
@@ -2720,6 +3278,19 @@
           openTablet();
           return;
         }
+        if (currentScene.hoop) {
+          if (!bball.held && canPickupBasketball()) {
+            pickupBasketball();
+            return;
+          } else if (bball.held) {
+            dropBasketball();
+            return;
+          }
+        }
+      }
+      if (e.code === 'KeyB' && !keys[e.code] && currentScene.hoop) {
+        resetBasketball();
+        updateUIState();
       }
       if (e.code === 'Space' && !keys[e.code]) {
         player.jumpBuffer = 0.12;
@@ -2736,13 +3307,16 @@
 
     window.addEventListener('blur', () => {
       for (const k in keys) keys[k] = false;
+      bball.charging = false;
+      bball.charge = 0;
+      throwMeter.classList.remove('visible');
       hasLastMouse = false;
     });
 
     canvas.focus();
 
     // =========================================================================
-    // 9. PHYSICS & COLLISION STEP
+    // 9. PHYSICS & COLLISION STEP (PLAYER + BASKETBALL)
     // =========================================================================
     function updatePlayer(dt) {
       const arrowLookSpeed = 2.1 * sensitivity;
@@ -2827,7 +3401,6 @@
         }
       }
 
-      // Clamp cleanly inside current scene walls / fence
       const b = currentScene.bounds;
       if (player.x < b.minX) { player.x = b.minX; if (player.vx < 0) player.vx = 0; }
       if (player.x > b.maxX) { player.x = b.maxX; if (player.vx > 0) player.vx = 0; }
@@ -2851,10 +3424,12 @@
         }
       }
 
-      // Keep head below cabin ceiling when jumping indoors
-      if (!currentScene.hasSky && player.y + PLAYER_EYE_HEIGHT > 4.9) {
-        player.y = 4.9 - PLAYER_EYE_HEIGHT;
-        if (player.vy > 0) player.vy = 0;
+      if (!currentScene.hasSky) {
+        const ceilLimit = (currentScene.ceiling || 6.5) - 0.35;
+        if (player.y + PLAYER_EYE_HEIGHT > ceilLimit) {
+          player.y = ceilLimit - PLAYER_EYE_HEIGHT;
+          if (player.vy > 0) player.vy = 0;
+        }
       }
 
       const wasGrounded = player.onGround;
@@ -2888,6 +3463,161 @@
       }
     }
 
+    function updateBasketball(dt) {
+      const hoop = currentScene.hoop;
+      if (!hoop) return;
+
+      if (bball.scoreCooldown > 0) {
+        bball.scoreCooldown = Math.max(0, bball.scoreCooldown - dt);
+      }
+
+      if (bball.held) {
+        if (bball.charging) {
+          bball.charge = Math.min(1.0, bball.charge + dt * 0.95);
+          const pct = Math.round(bball.charge * 100);
+          throwFill.style.width = pct + '%';
+          if (bball.charge < 0.45) {
+            throwFill.style.background = 'linear-gradient(90deg, #52e07a, #ffe047)';
+          } else if (bball.charge < 0.8) {
+            throwFill.style.background = 'linear-gradient(90deg, #ffe047, #ff8c2e)';
+          } else {
+            throwFill.style.background = 'linear-gradient(90deg, #ff8c2e, #ff3b30)';
+          }
+        }
+        return;
+      }
+
+      // 2 sub-steps per frame for crisp backboard & rim collision accuracy
+      const steps = 2;
+      const sdt = dt / steps;
+      const bGrav = 19.0;
+      const bnd = currentScene.bounds;
+      const wallMinX = bnd.minX - 0.35 + BALL_RADIUS;
+      const wallMaxX = bnd.maxX + 0.35 - BALL_RADIUS;
+      const wallMinZ = bnd.minZ - 0.35 + BALL_RADIUS;
+      const wallMaxZ = bnd.maxZ + 0.35 - BALL_RADIUS;
+      const ceilY = (currentScene.ceiling || 6.8) - BALL_RADIUS;
+
+      for (let step = 0; step < steps; step++) {
+        const prevY = bball.y;
+        bball.vy -= bGrav * sdt;
+        bball.x += bball.vx * sdt;
+        bball.y += bball.vy * sdt;
+        bball.z += bball.vz * sdt;
+
+        // Air drag
+        const drag = Math.pow(0.992, sdt * 60);
+        bball.vx *= drag;
+        bball.vz *= drag;
+
+        // Floor bounce & rolling
+        if (bball.y < BALL_RADIUS) {
+          bball.y = BALL_RADIUS;
+          if (bball.vy < -1.1) {
+            SFX.playBounce(Math.min(1, -bball.vy / 11));
+            bball.vy = -bball.vy * 0.68;
+          } else {
+            bball.vy = 0;
+          }
+          const rollFric = Math.pow(0.955, sdt * 60);
+          bball.vx *= rollFric;
+          bball.vz *= rollFric;
+          if (Math.hypot(bball.vx, bball.vz) < 0.08) {
+            bball.vx = 0; bball.vz = 0;
+          }
+          bball.vRotX = bball.vz / BALL_RADIUS;
+          bball.vRotZ = -bball.vx / BALL_RADIUS;
+        }
+
+        // Ceiling bounce
+        if (bball.y > ceilY) {
+          bball.y = ceilY;
+          if (bball.vy > 0) {
+            bball.vy = -bball.vy * 0.65;
+            SFX.playBounce(0.45);
+          }
+        }
+
+        // Cabin walls bounce
+        if (bball.x < wallMinX) { bball.x = wallMinX; bball.vx = Math.abs(bball.vx) * 0.68; SFX.playBounce(0.35); }
+        if (bball.x > wallMaxX) { bball.x = wallMaxX; bball.vx = -Math.abs(bball.vx) * 0.68; SFX.playBounce(0.35); }
+        if (bball.z < wallMinZ) { bball.z = wallMinZ; bball.vz = Math.abs(bball.vz) * 0.68; SFX.playBounce(0.35); }
+        if (bball.z > wallMaxZ) { bball.z = wallMaxZ; bball.vz = -Math.abs(bball.vz) * 0.68; SFX.playBounce(0.35); }
+
+        // Solid cabin props & backboard sphere-AABB collisions
+        const allBoxes = currentScene.colliders;
+        for (const box of allBoxes) {
+          const cx = Math.max(box.minX, Math.min(bball.x, box.maxX));
+          const cy = Math.max(box.minY, Math.min(bball.y, box.maxY));
+          const cz = Math.max(box.minZ, Math.min(bball.z, box.maxZ));
+          const dx = bball.x - cx, dy = bball.y - cy, dz = bball.z - cz;
+          const dSq = dx * dx + dy * dy + dz * dz;
+          if (dSq < BALL_RADIUS * BALL_RADIUS) {
+            const d = Math.sqrt(dSq) || 0.0001;
+            const nx = dx / d, ny = dy / d, nz = dz / d;
+            bball.x += nx * (BALL_RADIUS - d);
+            bball.y += ny * (BALL_RADIUS - d);
+            bball.z += nz * (BALL_RADIUS - d);
+            const vn = bball.vx * nx + bball.vy * ny + bball.vz * nz;
+            if (vn < 0) {
+              const rest = box.isBackboard ? 0.72 : 0.62;
+              bball.vx -= (1 + rest) * vn * nx;
+              bball.vy -= (1 + rest) * vn * ny;
+              bball.vz -= (1 + rest) * vn * nz;
+              if (box.isBackboard) bball.touchedTarget = true;
+              if (-vn > 1.2) SFX.playBounce(Math.min(0.85, -vn / 12));
+            }
+          }
+        }
+
+        // Torus rim collision
+        const rdx = bball.x - hoop.rimX;
+        const rdz = bball.z - hoop.rimZ;
+        const rHoriz = Math.hypot(rdx, rdz);
+        if (rHoriz > 0.0001) {
+          const nearX = hoop.rimX + (rdx / rHoriz) * hoop.rimR;
+          const nearY = hoop.rimY;
+          const nearZ = hoop.rimZ + (rdz / rHoriz) * hoop.rimR;
+          const tx = bball.x - nearX, ty = bball.y - nearY, tz = bball.z - nearZ;
+          const tDist = Math.hypot(tx, ty, tz);
+          const minSep = BALL_RADIUS + 0.042;
+          if (tDist < minSep && tDist > 0.0001) {
+            const nx = tx / tDist, ny = ty / tDist, nz = tz / tDist;
+            bball.x += nx * (minSep - tDist);
+            bball.y += ny * (minSep - tDist);
+            bball.z += nz * (minSep - tDist);
+            const vn = bball.vx * nx + bball.vy * ny + bball.vz * nz;
+            if (vn < 0) {
+              bball.vx -= 1.56 * vn * nx;
+              bball.vy -= 1.56 * vn * ny;
+              bball.vz -= 1.56 * vn * nz;
+              bball.touchedTarget = true;
+              if (-vn > 0.8) SFX.playRim(Math.min(1, -vn / 10));
+            }
+          }
+        }
+
+        // Basket / Swish scoring detection (ball passing downward through rim ring)
+        if (prevY >= hoop.rimY && bball.y < hoop.rimY && bball.vy < 0 && bball.scoreCooldown <= 0) {
+          const distCenter = Math.hypot(bball.x - hoop.rimX, bball.z - hoop.rimZ);
+          if (distCenter < hoop.rimR - 0.02) {
+            bball.hoopScore += 1;
+            bball.scoreCooldown = 0.9;
+            // Realistic net catch slowdown
+            bball.vx *= 0.35;
+            bball.vz *= 0.35;
+            bball.vy *= 0.72;
+            hoopScoreEl.textContent = String(bball.hoopScore);
+            SFX.playSwish();
+            showScorePopup(bball.touchedTarget ? `BUCKET! (${bball.hoopScore})` : `SWISH! (${bball.hoopScore})`);
+          }
+        }
+
+        bball.rotX += bball.vRotX * sdt;
+        bball.rotZ += bball.vRotZ * sdt;
+      }
+    }
+
     // =========================================================================
     // 10. RENDER LOOP
     // =========================================================================
@@ -2916,6 +3646,20 @@
 
     let lastTime = performance.now();
     let hudTimer = 0;
+    let promptMode = 'none';
+
+    function drawBatch(batch, modelMat) {
+      if (batch.vertexCount === 0) return;
+      const stride = 11 * 4;
+      gl.uniformMatrix4fv(worldLoc.uModel, false, modelMat);
+      gl.bindTexture(gl.TEXTURE_2D, batch.texture);
+      gl.bindBuffer(gl.ARRAY_BUFFER, batch.buffer);
+      gl.vertexAttribPointer(worldLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+      gl.vertexAttribPointer(worldLoc.aNormal, 3, gl.FLOAT, false, stride, 3 * 4);
+      gl.vertexAttribPointer(worldLoc.aUV, 2, gl.FLOAT, false, stride, 6 * 4);
+      gl.vertexAttribPointer(worldLoc.aColor, 3, gl.FLOAT, false, stride, 8 * 4);
+      gl.drawArrays(gl.TRIANGLES, 0, batch.vertexCount);
+    }
 
     function frame(now) {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
@@ -2923,6 +3667,7 @@
 
       if (isPlaying && !tabletOpen && !transitioning) {
         updatePlayer(dt);
+        updateBasketball(dt);
       }
 
       const tab = currentScene.tablet;
@@ -2935,17 +3680,30 @@
       }
       const ease = tabletBlend * tabletBlend * (3 - 2 * tabletBlend);
 
-      if (isPlaying && !tabletOpen && !transitioning && tab) {
-        const targeting = checkAimingAtTablet();
-        if (targeting !== aimingAtTablet) {
-          aimingAtTablet = targeting;
-          interactPrompt.classList.toggle('visible', targeting);
-          crosshair.classList.toggle('targeting', targeting);
+      // Update context-sensitive interaction prompt (Tablet vs Basketball)
+      let nextPrompt = 'none';
+      if (isPlaying && !tabletOpen && !transitioning) {
+        if (tab && checkAimingAtTablet()) {
+          nextPrompt = 'tablet';
+        } else if (currentScene.hoop && !bball.held && canPickupBasketball()) {
+          nextPrompt = 'ball';
         }
-      } else if (aimingAtTablet) {
-        aimingAtTablet = false;
-        interactPrompt.classList.remove('visible');
-        crosshair.classList.remove('targeting');
+      }
+      if (nextPrompt !== promptMode) {
+        promptMode = nextPrompt;
+        aimingAtTablet = (nextPrompt === 'tablet');
+        if (nextPrompt === 'tablet') {
+          interactPrompt.innerHTML = '<span class="keycap">Click</span> or <span class="keycap">E</span> Use Level Select Tablet';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'ball') {
+          interactPrompt.innerHTML = '<span class="keycap">E</span> Pick up Basketball';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else {
+          interactPrompt.classList.remove('visible');
+          crosshair.classList.remove('targeting');
+        }
       }
 
       const bobY = Math.sin(player.bobPhase) * 0.055 * player.bobAmount * (1 - ease);
@@ -2999,7 +3757,6 @@
       gl.enable(gl.CULL_FACE);
       gl.useProgram(worldProg);
       gl.uniformMatrix4fv(worldLoc.uViewProj, false, viewProj);
-      gl.uniformMatrix4fv(worldLoc.uModel, false, identityMat);
       gl.uniform3fv(worldLoc.uSunDir, currentScene.sunDir);
       gl.uniform3f(worldLoc.uCameraPos, camX, camY, camZ);
       gl.uniform3fv(worldLoc.uAmbientLow, currentScene.ambientLow);
@@ -3009,21 +3766,48 @@
       gl.uniform3fv(worldLoc.uFogColor, currentScene.fogColor);
       gl.uniform1i(worldLoc.uTex, 0);
 
-      const stride = 11 * 4;
       gl.enableVertexAttribArray(worldLoc.aPos);
       gl.enableVertexAttribArray(worldLoc.aNormal);
       gl.enableVertexAttribArray(worldLoc.aUV);
       gl.enableVertexAttribArray(worldLoc.aColor);
 
       for (const batch of currentScene.batches) {
-        if (batch.vertexCount === 0) continue;
-        gl.bindTexture(gl.TEXTURE_2D, batch.texture);
-        gl.bindBuffer(gl.ARRAY_BUFFER, batch.buffer);
-        gl.vertexAttribPointer(worldLoc.aPos, 3, gl.FLOAT, false, stride, 0);
-        gl.vertexAttribPointer(worldLoc.aNormal, 3, gl.FLOAT, false, stride, 3 * 4);
-        gl.vertexAttribPointer(worldLoc.aUV, 2, gl.FLOAT, false, stride, 6 * 4);
-        gl.vertexAttribPointer(worldLoc.aColor, 3, gl.FLOAT, false, stride, 8 * 4);
-        gl.drawArrays(gl.TRIANGLES, 0, batch.vertexCount);
+        if (batch.doubleSided) gl.disable(gl.CULL_FACE);
+        else gl.enable(gl.CULL_FACE);
+        drawBatch(batch, identityMat);
+      }
+      gl.enable(gl.CULL_FACE);
+
+      // Pass 3: Dynamic 3D Basketball & Ground Shadow (Cabin Lobby)
+      if (currentScene.hoop) {
+        if (bball.held && !tabletOpen) {
+          // Hold basketball smoothly in first-person right hand with charge wind-up
+          const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+          const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+          const fx = -sy * cp, fy = sp, fz = -cy * cp;
+          const rx = cy, ry = 0, rz = -sy;
+          const ux = sy * sp, uy = cp, uz = cy * sp;
+
+          const fwdDist = 0.78 - bball.charge * 0.16;
+          const rightOff = 0.34;
+          const downOff = 0.28 + bball.charge * 0.11 - Math.abs(Math.sin(player.bobPhase * 0.5)) * 0.02 * player.bobAmount;
+
+          const hx = camX + fx * fwdDist + rx * rightOff - ux * downOff;
+          const hy = camY + fy * fwdDist + ry * rightOff - uy * downOff;
+          const hz = camZ + fz * fwdDist + rz * rightOff - uz * downOff;
+
+          const heldMat = Mat4.trs(hx, hy, hz, -bball.charge * 0.7, camYaw, 0, 0.88);
+          drawBatch(ballMesh, heldMat);
+        } else if (!bball.held) {
+          // Soft blob shadow directly beneath basketball on floor
+          const shScale = Math.max(0.35, 1.0 - (bball.y - BALL_RADIUS) * 0.13);
+          const shMat = Mat4.trs(bball.x, 0.032, bball.z, 0, 0, 0, shScale);
+          drawBatch(shadowMesh, shMat);
+
+          // Spinning 3D basketball
+          const ballMat = Mat4.trs(bball.x, bball.y, bball.z, bball.rotX, bball.rotY, bball.rotZ, 1.0);
+          drawBatch(ballMesh, ballMat);
+        }
       }
 
       gl.disableVertexAttribArray(worldLoc.aPos);
