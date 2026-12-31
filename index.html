@@ -611,6 +611,31 @@
       }
     }
 
+    #lock-banner {
+      position: absolute;
+      top: 58px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      background: rgba(14, 30, 50, 0.86);
+      border: 2px solid #ffe047;
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff3b0;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      white-space: nowrap;
+      z-index: 9;
+    }
+
+    #lock-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
     @media (max-width: 600px) {
       .controls-bar {
         font-size: 11px;
@@ -618,6 +643,10 @@
       }
       .menu-title {
         font-size: 23px;
+      }
+      #lock-banner {
+        font-size: 11px;
+        padding: 6px 12px;
       }
     }
   </style>
@@ -628,6 +657,10 @@
 
     <div id="crosshair" aria-hidden="true">
       <div id="crosshair-dot"></div>
+    </div>
+
+    <div id="lock-banner" aria-live="polite">
+      Click anywhere on screen to lock mouse for 360&deg; look &bull; Esc to pause
     </div>
 
     <div id="interact-prompt" aria-live="polite">
@@ -1581,18 +1614,12 @@
 
           function grassCol(p) {
             const inside = Math.abs(p[0]) <= FIELD_HALF && Math.abs(p[2]) <= FIELD_HALF;
-            const hTint = Math.max(-0.08, Math.min(0.18, p[1] * 0.018));
+            const hTint = Math.max(-0.08, Math.min(0.14, p[1] * 0.02));
             const patch = (Math.sin(p[0] * 0.25) * Math.cos(p[2] * 0.25)) * 0.045;
             if (inside) {
               return [0.96 + patch + hTint, 1.04 + patch + hTint, 0.90 + patch];
             }
-            // Mountain slopes transition to slightly deeper earthy-green rockier hue higher up
-            const rockMix = Math.min(1.0, Math.max(0.0, (p[1] - 7.0) / 14.0));
-            return [
-              0.82 * (1 - rockMix) + 0.68 * rockMix + hTint * 0.4,
-              0.94 * (1 - rockMix) + 0.76 * rockMix + hTint * 0.3,
-              0.78 * (1 - rockMix) + 0.74 * rockMix
-            ];
+            return [0.84 + hTint, 0.96 + hTint, 0.80];
           }
 
           const c00 = grassCol(p00), c10 = grassCol(p10), c01 = grassCol(p01), c11 = grassCol(p11);
@@ -1614,21 +1641,16 @@
     const TABLET_DEPTH = 0.34;
 
     {
-      // Sturdy stone base plinth
       batches.stone.addBox(0, TABLET_GY + 0.18, TABLET_Z, 3.8, 0.44, 1.15, [1.0, 1.0, 1.02], 0.5, 0.74);
-      // Two chunky support legs holding up the big tablet
       batches.tabletFrame.addBox(-1.45, TABLET_GY + 0.78, TABLET_Z, 0.42, 0.95, 0.42, [0.95, 0.98, 1.05], 0.8, 0.72);
       batches.tabletFrame.addBox(1.45, TABLET_GY + 0.78, TABLET_Z, 0.42, 0.95, 0.42, [0.95, 0.98, 1.05], 0.8, 0.72);
-      // Main tablet outer casing
       batches.tabletFrame.addBox(
         0, TABLET_CENTER_Y, TABLET_Z,
         TABLET_WIDTH, TABLET_HEIGHT, TABLET_DEPTH,
         [1.0, 1.04, 1.10], 0.45, 0.78
       );
-      // Small glowing emerald status indicator on top bezel
       batches.foliage.addBox(0, TABLET_CENTER_Y + TABLET_HEIGHT * 0.5 + 0.08, TABLET_Z, 0.7, 0.16, 0.22, [0.95, 1.45, 0.95], 0.5, 0.9);
 
-      // Glowing 3D front screen face (+Z facing the player in the lobby)
       const sw = (TABLET_WIDTH - 0.42) * 0.5;
       const sh = (TABLET_HEIGHT - 0.42) * 0.5;
       const sz = TABLET_Z + TABLET_DEPTH * 0.5 + 0.025;
@@ -1642,7 +1664,6 @@
         screenBright, screenBright, screenBright, screenBright
       );
 
-      // Solid collider around tablet stand so player cannot walk through it
       colliders.push({
         minX: -TABLET_WIDTH * 0.5 - 0.1,
         maxX:  TABLET_WIDTH * 0.5 + 0.1,
@@ -1654,7 +1675,6 @@
       });
     }
 
-    // Raycast target box & focused camera pose for the Level-Select Tablet
     const TABLET_INTERACT_BOX = {
       minX: -TABLET_WIDTH * 0.5 - 0.2,
       maxX:  TABLET_WIDTH * 0.5 + 0.2,
@@ -1710,22 +1730,6 @@
       addFenceSide(true, fenceEdge);
       addFenceSide(false, -fenceEdge);
       addFenceSide(false, fenceEdge);
-    }
-
-    // 7C-2. Tall Encircling Low-Poly Mountain Peaks outside the Lobby Valley
-    {
-      const peakCount = 24;
-      for (let i = 0; i < peakCount; i++) {
-        const ang = (i / peakCount) * Math.PI * 2 + (randWorld() - 0.5) * 0.12;
-        const dist = FIELD_HALF + 28.0 + randWorld() * 14.0;
-        const mx = Math.cos(ang) * dist;
-        const mz = Math.sin(ang) * dist;
-        const baseY = Math.max(2.0, sampleGroundHeight(mx, mz) - 4.0);
-        const radius = 12.0 + randWorld() * 8.0;
-        const height = 18.0 + randWorld() * 14.0;
-        const sides = 6 + Math.floor(randWorld() * 2);
-        batches.stone.addCone(mx, baseY, mz, radius, height, sides, [0.76, 0.86, 0.74], [1.14, 1.16, 1.22]);
-      }
     }
 
     // 7D. A few jumpable low-poly crates & stone blocks inside the lobby
@@ -1925,6 +1929,7 @@
     const tabletOverlay = document.getElementById('tablet-overlay');
     const tabletToast = document.getElementById('tablet-toast');
     const interactPrompt = document.getElementById('interact-prompt');
+    const lockBanner = document.getElementById('lock-banner');
     const crosshair = document.getElementById('crosshair');
     const modeNote = document.getElementById('mode-note');
     const fallbackBanner = document.getElementById('fallback-banner');
@@ -1976,11 +1981,9 @@
       const fy = Math.sin(player.pitch);
       const fz = -Math.cos(player.yaw) * cp;
 
-      // Direct crosshair raycast up to 12m
       if (rayHitsBox(camX, camY, camZ, fx, fy, fz, TABLET_INTERACT_BOX, 12.0)) {
         return true;
       }
-      // Also allow close-up interaction when standing right in front of the tablet facing it
       const distFront = Math.hypot(player.x, player.z - (TABLET_Z + 1.2));
       if (distFront < 3.6 && fz < -0.35) {
         return true;
@@ -2004,6 +2007,7 @@
         tabletOverlay.classList.remove('hidden');
         crosshair.classList.remove('visible');
         interactPrompt.classList.remove('visible');
+        lockBanner.classList.remove('visible');
         canvas.classList.remove('playing');
         btnMenu.textContent = 'Back (Esc)';
         modeNote.textContent = 'Level Select Tablet • Press Back or Esc to exit';
@@ -2016,13 +2020,15 @@
         if (pointerLocked) {
           modeNote.textContent = 'Mouse locked (360°) • Esc to pause';
         } else {
-          modeNote.textContent = 'Mouse look active • Click for 360° lock • Esc to pause';
+          modeNote.textContent = 'Click anywhere for 360° mouse lock • Esc to pause';
         }
+        lockBanner.classList.toggle('visible', !pointerLocked);
       } else {
         overlay.classList.remove('hidden');
         tabletOverlay.classList.add('hidden');
         crosshair.classList.remove('visible');
         interactPrompt.classList.remove('visible');
+        lockBanner.classList.remove('visible');
         canvas.classList.remove('playing');
         btnMenu.textContent = 'Resume';
         modeNote.textContent = 'Paused • Mouse free • Press Esc or Resume';
@@ -2031,7 +2037,6 @@
 
     function requestLockSafe() {
       if (!canvas.requestPointerLock) {
-        pointerLockFailed = true;
         fallbackBanner.style.display = 'block';
         return;
       }
@@ -2039,14 +2044,12 @@
         const res = canvas.requestPointerLock();
         if (res && typeof res.catch === 'function') {
           res.catch(() => {
-            pointerLockFailed = true;
-            fallbackBanner.style.display = 'block';
+            // Do not permanently disable pointer lock (e.g., Chrome temporary post-Esc cooldown)
             updateUIState();
           });
         }
       } catch (_) {
-        pointerLockFailed = true;
-        fallbackBanner.style.display = 'block';
+        updateUIState();
       }
     }
 
@@ -2055,7 +2058,6 @@
       SFX.unlock();
       tabletOpen = true;
       hasLastMouse = false;
-      // Freeze player completely while on the tablet
       player.vx = 0;
       player.vy = 0;
       player.vz = 0;
@@ -2075,7 +2077,7 @@
       lastTabletCloseTime = performance.now();
       for (const k in keys) keys[k] = false;
       canvas.focus();
-      if (tryPointerLock && !pointerLockFailed) {
+      if (tryPointerLock) {
         requestLockSafe();
       }
       updateUIState();
@@ -2087,7 +2089,7 @@
       isPlaying = true;
       hasLastMouse = false;
       canvas.focus();
-      if (tryPointerLock && !pointerLockFailed) {
+      if (tryPointerLock) {
         requestLockSafe();
       }
       updateUIState();
@@ -2112,14 +2114,14 @@
 
     btnMenu.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (tabletOpen) closeTablet(false);
+      if (tabletOpen) closeTablet(true);
       else if (isPlaying) pausePlaying();
       else startPlaying(true);
     });
 
     btnTabletBack.addEventListener('click', (e) => {
       e.stopPropagation();
-      closeTablet(false);
+      closeTablet(true);
     });
 
     document.querySelectorAll('.level-card').forEach((card) => {
@@ -2156,7 +2158,6 @@
       if (nowLocked) {
         pointerLocked = true;
         isPlaying = true;
-        pointerLockFailed = false;
         hasLastMouse = false;
         fallbackBanner.style.display = 'none';
         updateUIState();
@@ -2174,13 +2175,11 @@
     });
 
     document.addEventListener('pointerlockerror', () => {
-      pointerLockFailed = true;
-      fallbackBanner.style.display = 'block';
       updateUIState();
     });
 
-    // Clicking canvas interacts with tablet if aimed at it, else upgrades to 360° Pointer Lock
-    canvas.addEventListener('mousedown', (e) => {
+    // Clicking canvas interacts with tablet if aimed at it, else engages true 360° Pointer Lock
+    function handleCanvasActivate(e) {
       if (e.button !== 0) return;
       SFX.unlock();
       if (tabletOpen) return;
@@ -2193,13 +2192,22 @@
         openTablet();
         return;
       }
-      if (!pointerLocked && !pointerLockFailed) {
+      if (!pointerLocked) {
+        requestLockSafe();
+      }
+    }
+
+    canvas.addEventListener('mousedown', handleCanvasActivate);
+    canvas.addEventListener('click', (e) => {
+      if (tabletOpen || !isPlaying || pointerLocked) return;
+      if (!checkAimingAtTablet()) {
         requestLockSafe();
       }
     });
 
-    // Default mouse-look: camera follows mouse movement automatically while playing
-    // (disabled while paused OR while viewing the Level-Select Tablet)
+    // Default mouse-look: camera follows mouse movement automatically while playing.
+    // When Pointer Lock is active (click once), e.movementX/Y gives infinite 360° turning.
+    // When unlocked, raw deltas track 1:1 and edge-turning keeps 360° rotation smooth.
     window.addEventListener('mousemove', (e) => {
       if (!isPlaying || tabletOpen) return;
       let dx = 0, dy = 0;
@@ -2251,7 +2259,6 @@
         return;
       }
 
-      // While on the tablet, block walking, jumping, and all lobby movement keys
       if (tabletOpen) {
         if (['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
           e.preventDefault();
@@ -2305,6 +2312,19 @@
       if (keys.ArrowRight) player.yaw -= arrowLookSpeed * dt;
       if (keys.ArrowUp)    player.pitch = Math.min(Math.PI * 0.47, player.pitch + arrowLookSpeed * 0.75 * dt);
       if (keys.ArrowDown)  player.pitch = Math.max(-Math.PI * 0.47, player.pitch - arrowLookSpeed * 0.75 * dt);
+
+      // Continuous 360° edge-turning fallback if pointer is not locked yet (e.g. before first click or in sandboxed iframe)
+      if (!pointerLocked && hasLastMouse) {
+        const vw = Math.max(1, window.innerWidth);
+        const edgeZone = Math.max(36, vw * 0.10);
+        if (lastMouseX < edgeZone) {
+          const strength = 1.0 - Math.max(0, lastMouseX) / edgeZone;
+          player.yaw += (0.55 + strength * 2.45) * sensitivity * dt;
+        } else if (lastMouseX > vw - edgeZone) {
+          const strength = 1.0 - Math.max(0, vw - lastMouseX) / edgeZone;
+          player.yaw -= (0.55 + strength * 2.45) * sensitivity * dt;
+        }
+      }
 
       let moveForward = 0;
       let moveRight = 0;
