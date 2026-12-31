@@ -1235,6 +1235,21 @@
         });
       }
 
+      function playButton() {
+        const ac = ensureCtx();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.setValueAtTime(520, now + 0.045);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.start(now); osc.stop(now + 0.13);
+      }
+
       return {
         unlock: ensureCtx,
         playStep,
@@ -1246,6 +1261,7 @@
         playBounce,
         playRim,
         playSwish,
+        playButton,
         isMuted: () => muted,
         toggleMute() {
           muted = !muted;
@@ -1821,6 +1837,44 @@
         ctx.fill();
       }, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE),
 
+      flatWhite: makeTexture(32, 32, (ctx, w, h) => {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+      }),
+
+      resetPlate: makeTexture(128, 128, (ctx, w, h) => {
+        ctx.fillStyle = '#2b3442';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#607086';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(5, 5, w - 10, h - 10);
+        // Corner rivets
+        ctx.fillStyle = '#8fa0b5';
+        for (const [rx, ry] of [[15, 15], [w - 15, 15], [15, h - 15], [w - 15, h - 15]]) {
+          ctx.beginPath(); ctx.arc(rx, ry, 4, 0, Math.PI * 2); ctx.fill();
+        }
+        // Clean "RESET" header label
+        ctx.fillStyle = '#ffd859';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('RESET', w / 2, 36);
+        // Dark socket ring behind the red button
+        ctx.fillStyle = '#141922';
+        ctx.beginPath(); ctx.arc(w / 2, 82, 28, 0, Math.PI * 2); ctx.fill();
+      }, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE),
+
+      pondWater: makeTexture(64, 64, (ctx, w, h) => {
+        ctx.fillStyle = '#2998cf';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(130, 224, 255, 0.35)';
+        ctx.fillRect(4, 10, 24, 4);
+        ctx.fillRect(34, 28, 22, 4);
+        ctx.fillRect(12, 48, 28, 4);
+        ctx.fillStyle = 'rgba(20, 100, 155, 0.25)';
+        ctx.fillRect(22, 18, 26, 5);
+        ctx.fillRect(6, 38, 20, 5);
+      }),
+
       sky: makeTexture(256, 128, (ctx, w, h) => {
         const grad = ctx.createLinearGradient(0, 0, 0, h);
         grad.addColorStop(0.0, '#1e6fe0');
@@ -2045,7 +2099,8 @@
         tabletScreen: new MeshBatch(textures.tabletScreen),
         backboard: new MeshBatch(textures.backboard),
         rim: new MeshBatch(textures.rimOrange),
-        net: new MeshBatch(textures.hoopNet)
+        net: new MeshBatch(textures.hoopNet),
+        resetPlate: new MeshBatch(textures.resetPlate)
       };
       batches.net.doubleSided = true;
 
@@ -2266,9 +2321,34 @@
         );
       }
 
+      // Wall-mounted Basketball Reset Button right next to the hoop
+      const btnX = hoopX + 2.05;
+      const btnY = 1.45;
+      const btnWallZ = -HZ + 0.08;
+      const btnW = 0.56, btnH = 0.64, btnD = 0.14;
+      batches.tabletFrame.addBox(btnX, btnY, btnWallZ, btnW, btnH, btnD, [0.95, 0.98, 1.05], 0.8, 0.8);
+      const rpCol = [1.18, 1.18, 1.18];
+      batches.resetPlate.addQuad(
+        [btnX - btnW * 0.46, btnY - btnH * 0.46, btnWallZ + btnD * 0.5 + 0.008],
+        [btnX + btnW * 0.46, btnY - btnH * 0.46, btnWallZ + btnD * 0.5 + 0.008],
+        [btnX + btnW * 0.46, btnY + btnH * 0.46, btnWallZ + btnD * 0.5 + 0.008],
+        [btnX - btnW * 0.46, btnY + btnH * 0.46, btnWallZ + btnD * 0.5 + 0.008],
+        [0, 1], [1, 1], [1, 0], [0, 0], rpCol, rpCol, rpCol, rpCol
+      );
+
       const hoop = {
         rimX, rimY, rimZ, rimR,
-        ballStart: { x: hoopX - 0.8, z: -5.0 }
+        ballStart: { x: hoopX - 0.8, z: -5.0 },
+        resetButton: {
+          x: btnX,
+          y: btnY - 0.08,
+          z: btnWallZ + btnD * 0.5 + 0.01,
+          interactBox: {
+            minX: btnX - 0.48, maxX: btnX + 0.48,
+            minY: btnY - 0.52, maxY: btnY + 0.52,
+            minZ: -HZ - 0.10,  maxZ: btnWallZ + 0.42
+          }
+        }
       };
 
       // 6E. Cozy Cabin Decorations (spaced cleanly along walls so huge center stays open for future furniture!)
@@ -2349,12 +2429,902 @@
     }
 
     // =========================================================================
+    // 6B. LOW-POLY DINOSAUR SCULPTOR (All 12 Species from Reference Style)
+    // =========================================================================
+    const DinoBuilder = (() => {
+      function vSub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+      function vAdd(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+      function vScale(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+      function vDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+      function vCross(a, b) {
+        return [
+          a[1] * b[2] - a[2] * b[1],
+          a[2] * b[0] - a[0] * b[2],
+          a[0] * b[1] - a[1] * b[0]
+        ];
+      }
+      function vNorm(a) {
+        const l = Math.hypot(a[0], a[1], a[2]) || 1;
+        return [a[0] / l, a[1] / l, a[2] / l];
+      }
+      function shadeCol(c, f) { return [c[0] * f, c[1] * f, c[2] * f]; }
+
+      function addOTri(batch, p0, p1, p2, outDir, c0, c1, c2) {
+        const n = vCross(vSub(p1, p0), vSub(p2, p0));
+        if (vDot(n, outDir) < 0) {
+          batch.addTri(p0, p2, p1, [0, 0], [1, 1], [1, 0], c0, c2, c1);
+        } else {
+          batch.addTri(p0, p1, p2, [0, 0], [1, 0], [1, 1], c0, c1, c2);
+        }
+      }
+
+      function addOQuad(batch, p0, p1, p2, p3, outDir, c0, c1, c2, c3) {
+        addOTri(batch, p0, p1, p2, outDir, c0, c1, c2);
+        addOTri(batch, p0, p2, p3, outDir, c0, c2, c3);
+      }
+
+      // Loft a faceted polygonal tube along a 3D spine with optional top/belly two-tone shading
+      // ring: [x, y, z, rx, ry, colTop, colBot]
+      function addLoft(batch, rings, sides = 6, capStart = true, capEnd = true, bellyBias = 0.0) {
+        const nRings = rings.length;
+        if (nRings < 2) return;
+        const ringPts = [];
+        const ringCols = [];
+        const ringTangents = [];
+
+        for (let i = 0; i < nRings; i++) {
+          const cur = rings[i];
+          const prev = rings[Math.max(0, i - 1)];
+          const next = rings[Math.min(nRings - 1, i + 1)];
+          const T = vNorm([next[0] - prev[0], next[1] - prev[1], next[2] - prev[2]]);
+          ringTangents.push(T);
+
+          // Keep R aligned to +X for symmetrical Y-Z spines, or clean orthogonal frame for limbs
+          let R, U;
+          if (Math.abs(T[0]) < 0.88) {
+            U = vNorm(vCross(T, [1, 0, 0]));
+            R = vNorm(vCross(U, T));
+          } else {
+            U = vNorm(vCross(T, [0, 0, -1]));
+            R = vNorm(vCross(U, T));
+          }
+
+          const rx = cur[3], ry = cur[4];
+          const colTop = cur[5];
+          const colBot = cur[6] || shadeCol(colTop, 0.88);
+          const pts = [];
+          const cols = [];
+          for (let s = 0; s < sides; s++) {
+            const ang = (s / sides) * Math.PI * 2 + Math.PI / sides;
+            const ca = Math.cos(ang), sa = Math.sin(ang);
+            const pt = [
+              cur[0] + R[0] * ca * rx + U[0] * sa * ry,
+              cur[1] + R[1] * ca * rx + U[1] * sa * ry,
+              cur[2] + R[2] * ca * rx + U[2] * sa * ry
+            ];
+            pts.push(pt);
+            // Distinct crisp two-tone belly/throat split on lower half of ring
+            cols.push(sa < bellyBias ? colBot : colTop);
+          }
+          ringPts.push(pts);
+          ringCols.push(cols);
+        }
+
+        for (let i = 0; i < nRings - 1; i++) {
+          const cMid = [
+            (rings[i][0] + rings[i + 1][0]) * 0.5,
+            (rings[i][1] + rings[i + 1][1]) * 0.5,
+            (rings[i][2] + rings[i + 1][2]) * 0.5
+          ];
+          for (let s = 0; s < sides; s++) {
+            const sn = (s + 1) % sides;
+            const p00 = ringPts[i][s], p01 = ringPts[i][sn];
+            const p10 = ringPts[i + 1][s], p11 = ringPts[i + 1][sn];
+            const qMid = [
+              (p00[0] + p01[0] + p10[0] + p11[0]) * 0.25,
+              (p00[1] + p01[1] + p10[1] + p11[1]) * 0.25,
+              (p00[2] + p01[2] + p10[2] + p11[2]) * 0.25
+            ];
+            const out = vSub(qMid, cMid);
+            // Use flat face color from ring i/i+1 midpoint for crisp low-poly facets
+            const cA = ringCols[i][s], cB = ringCols[i][sn];
+            const cC = ringCols[i + 1][sn], cD = ringCols[i + 1][s];
+            addOQuad(batch, p00, p01, p11, p10, out, cA, cB, cC, cD);
+          }
+        }
+
+        if (capStart) {
+          const c0 = [rings[0][0], rings[0][1], rings[0][2]];
+          const outStart = vScale(ringTangents[0], -1);
+          for (let s = 0; s < sides; s++) {
+            const sn = (s + 1) % sides;
+            addOTri(batch, c0, ringPts[0][sn], ringPts[0][s], outStart, ringCols[0][s], ringCols[0][sn], ringCols[0][s]);
+          }
+        }
+        if (capEnd) {
+          const last = nRings - 1;
+          const cN = [rings[last][0], rings[last][1], rings[last][2]];
+          const outEnd = ringTangents[last];
+          for (let s = 0; s < sides; s++) {
+            const sn = (s + 1) % sides;
+            addOTri(batch, cN, ringPts[last][s], ringPts[last][sn], outEnd, ringCols[last][s], ringCols[last][s], ringCols[last][sn]);
+          }
+        }
+      }
+
+      // Sharp low-poly spike / horn / tooth / claw from base center to tip
+      function addSpike(batch, base, tip, r, sides, colBase, colTip) {
+        const T = vNorm(vSub(tip, base));
+        const ref = Math.abs(T[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+        const R = vNorm(vCross(T, ref));
+        const U = vNorm(vCross(R, T));
+        const ring = [];
+        for (let s = 0; s < sides; s++) {
+          const a = (s / sides) * Math.PI * 2;
+          const ca = Math.cos(a), sa = Math.sin(a);
+          ring.push([
+            base[0] + (R[0] * ca + U[0] * sa) * r,
+            base[1] + (R[1] * ca + U[1] * sa) * r,
+            base[2] + (R[2] * ca + U[2] * sa) * r
+          ]);
+        }
+        const cT = colTip || colBase;
+        for (let s = 0; s < sides; s++) {
+          const sn = (s + 1) % sides;
+          const mid = [
+            (ring[s][0] + ring[sn][0] + tip[0]) / 3,
+            (ring[s][1] + ring[sn][1] + tip[1]) / 3,
+            (ring[s][2] + ring[sn][2] + tip[2]) / 3
+          ];
+          addOTri(batch, ring[s], ring[sn], tip, vSub(mid, base), colBase, colBase, cT);
+          addOTri(batch, base, ring[sn], ring[s], vScale(T, -1), colBase, colBase, colBase);
+        }
+      }
+
+      // Extruded faceted 3D plate / fin / sail / frill from a convex 3D polygon and normal offset
+      function addPlate(batch, poly, normalDir, halfThick, colFace, colEdge) {
+        const n = vNorm(normalDir);
+        const fPts = poly.map(p => vAdd(p, vScale(n, halfThick)));
+        const bPts = poly.map(p => vAdd(p, vScale(n, -halfThick)));
+        const cE = colEdge || shadeCol(colFace, 0.85);
+        // Center of polygon for fan & edge outward hints
+        let cx = 0, cy = 0, cz = 0;
+        for (const p of poly) { cx += p[0]; cy += p[1]; cz += p[2]; }
+        const center = [cx / poly.length, cy / poly.length, cz / poly.length];
+
+        for (let i = 1; i < poly.length - 1; i++) {
+          addOTri(batch, fPts[0], fPts[i], fPts[i + 1], n, colFace, colFace, colFace);
+          addOTri(batch, bPts[0], bPts[i + 1], bPts[i], vScale(n, -1), colFace, colFace, colFace);
+        }
+        for (let i = 0; i < poly.length; i++) {
+          const ni = (i + 1) % poly.length;
+          const mid = vScale(vAdd(poly[i], poly[ni]), 0.5);
+          addOQuad(batch, fPts[i], fPts[ni], bPts[ni], bPts[i], vSub(mid, center), cE, cE, cE, cE);
+        }
+      }
+
+      // Symmetrical pair of faceted limbs (left +X and right -X) with optional white toes
+      function addLegPair(batch, jointsRight, sides, colTop, colBot, toeCol = null) {
+        for (const sign of [-1, 1]) {
+          const rings = jointsRight.map(j => [sign * j[0], j[1], j[2], j[3], j[4], colTop, colBot || colTop]);
+          addLoft(batch, rings, sides, true, true, -0.2);
+          if (toeCol) {
+            const foot = jointsRight[jointsRight.length - 1];
+            const fx = sign * foot[0], fy = Math.max(0.05, foot[1] + 0.04), fz = foot[2];
+            const tipY = Math.max(0.02, foot[1] - 0.06);
+            const tr = foot[3] * 0.34;
+            for (const tx of [-foot[3] * 0.55, 0, foot[3] * 0.55]) {
+              addSpike(batch, [fx + tx, fy, fz + foot[4] * 0.55], [fx + tx * 1.15, tipY, fz + foot[4] * 1.28], tr, 4, toeCol, toeCol);
+            }
+          }
+        }
+      }
+
+      function addEyes(batch, xOff, y, z, r = 0.055) {
+        const dark = [0.09, 0.10, 0.12];
+        for (const s of [-1, 1]) {
+          batch.addBox(s * xOff, y, z, r, r, r, dark, 1, 0.9);
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 1. BRACHIOSAURUS (Deep Teal + Crisp Ice-White Belly & Throat + Pink Mouth)
+      // -----------------------------------------------------------------------
+      function buildBrachiosaurus() {
+        const b = new MeshBatch(textures.flatWhite);
+        const teal = [0.05, 0.40, 0.46];
+        const white = [0.92, 0.96, 0.98];
+        const pink = [0.88, 0.34, 0.42];
+        const toe = [0.86, 0.90, 0.92];
+
+        // Tail -> Back -> High Shoulders -> Long Curved Neck -> Head
+        addLoft(b, [
+          [0, 2.20, -4.40, 0.06, 0.06, teal, teal],
+          [0, 2.15, -3.45, 0.18, 0.18, teal, teal],
+          [0, 2.20, -2.50, 0.38, 0.38, teal, white],
+          [0, 2.38, -1.55, 0.68, 0.72, teal, white],
+          [0, 2.75, -0.40, 0.92, 1.02, teal, white],
+          [0, 3.20,  0.85, 0.96, 1.15, teal, white],
+          [0, 3.65,  1.65, 0.74, 0.88, teal, white],
+          [0, 4.45,  2.15, 0.50, 0.56, teal, white],
+          [0, 5.55,  2.65, 0.38, 0.42, teal, white],
+          [0, 6.75,  3.15, 0.31, 0.34, teal, white],
+          [0, 7.80,  3.68, 0.27, 0.29, teal, white],
+          [0, 8.22,  4.25, 0.28, 0.30, teal, teal],
+          [0, 8.15,  4.82, 0.24, 0.26, teal, teal],
+          [0, 7.98,  5.18, 0.14, 0.15, teal, teal]
+        ], 6, true, true, -0.10);
+
+        // Distinctive Brachiosaurus nasal dome crest
+        addSpike(b, [0, 8.32, 4.55], [0, 8.62, 4.72], 0.19, 5, teal, shadeCol(teal, 1.12));
+
+        // Open lower jaw with pink mouth interior
+        addLoft(b, [
+          [0, 7.98, 4.45, 0.19, 0.10, pink, teal],
+          [0, 7.66, 4.92, 0.14, 0.08, pink, teal],
+          [0, 7.48, 5.15, 0.08, 0.05, pink, teal]
+        ], 5, true, true, -0.1);
+        addEyes(b, 0.25, 8.22, 4.60, 0.08);
+
+        // Front pillar legs (taller!) & sturdy hind legs
+        addLegPair(b, [
+          [0.64, 2.95, 1.05, 0.40, 0.44],
+          [0.66, 1.60, 1.10, 0.32, 0.34],
+          [0.66, 0.35, 1.14, 0.28, 0.30],
+          [0.66, 0.00, 1.18, 0.32, 0.34]
+        ], 6, teal, shadeCol(teal, 0.85), toe);
+        addLegPair(b, [
+          [0.62, 2.35, -1.25, 0.42, 0.46],
+          [0.64, 1.25, -1.35, 0.32, 0.34],
+          [0.64, 0.30, -1.25, 0.27, 0.29],
+          [0.64, 0.00, -1.22, 0.30, 0.32]
+        ], 6, teal, shadeCol(teal, 0.85), toe);
+
+        b.upload();
+        return { parts: [{ batch: b }] };
+      }
+
+      // -----------------------------------------------------------------------
+      // 2. T-REX (Burnt Orange + Bright Golden Legs + Cream Belly + Open Red Jaw & Teeth)
+      // -----------------------------------------------------------------------
+      function buildTRex() {
+        const b = new MeshBatch(textures.flatWhite);
+        const bodyCol = [0.76, 0.37, 0.07];
+        const legCol  = [0.96, 0.57, 0.10];
+        const belly   = [0.96, 0.92, 0.84];
+        const mouth   = [0.92, 0.22, 0.26];
+        const white   = [0.98, 0.98, 0.96];
+
+        // Upward-swept muscular tail -> torso -> thick neck -> boxy skull
+        addLoft(b, [
+          [0, 3.05, -3.55, 0.07, 0.08, bodyCol, bodyCol],
+          [0, 2.52, -2.75, 0.18, 0.22, bodyCol, legCol],
+          [0, 2.15, -1.90, 0.34, 0.40, bodyCol, legCol],
+          [0, 2.02, -0.95, 0.58, 0.68, bodyCol, belly],
+          [0, 2.12,  0.00, 0.72, 0.82, bodyCol, belly],
+          [0, 2.32,  0.95, 0.66, 0.74, bodyCol, belly],
+          [0, 2.65,  1.65, 0.48, 0.52, bodyCol, legCol],
+          [0, 3.02,  2.18, 0.44, 0.46, bodyCol, bodyCol],
+          [0, 3.22,  2.72, 0.46, 0.42, bodyCol, bodyCol],
+          [0, 3.28,  3.30, 0.36, 0.34, legCol, bodyCol],
+          [0, 3.16,  3.75, 0.26, 0.24, legCol, bodyCol]
+        ], 6, true, true, -0.18);
+
+        // Wide-open lower jaw + vivid red mouth lining
+        addLoft(b, [
+          [0, 2.86, 2.48, 0.34, 0.16, mouth, bodyCol],
+          [0, 2.55, 3.05, 0.28, 0.13, mouth, bodyCol],
+          [0, 2.32, 3.56, 0.20, 0.10, mouth, legCol]
+        ], 6, true, true, -0.05);
+        // Red tongue / palate fill inside open mouth
+        addPlate(b, [
+          [0, 2.94, 2.65], [0, 3.02, 3.45], [0, 2.52, 3.42], [0, 2.75, 2.60]
+        ], [1, 0, 0], 0.21, mouth, shadeCol(mouth, 0.82));
+
+        // Crisp white teeth along upper & lower jaw edges
+        for (const s of [-1, 1]) {
+          for (let t = 0; t < 5; t++) {
+            const tz = 2.82 + t * 0.19;
+            addSpike(b, [s * (0.29 - t * 0.025), 3.00 - t * 0.02, tz], [s * (0.28 - t * 0.025), 2.83 - t * 0.02, tz + 0.02], 0.045, 4, white, white);
+            addSpike(b, [s * (0.24 - t * 0.022), 2.62 - t * 0.06, tz - 0.04], [s * (0.23 - t * 0.022), 2.78 - t * 0.05, tz - 0.02], 0.04, 4, white, white);
+          }
+        }
+        addEyes(b, 0.42, 3.36, 2.80, 0.09);
+
+        // Powerful golden-orange bent hind legs with white claws
+        addLegPair(b, [
+          [0.58, 2.02, -0.15, 0.40, 0.52],
+          [0.64, 1.28,  0.22, 0.28, 0.34],
+          [0.62, 0.72, -0.18, 0.21, 0.24],
+          [0.62, 0.16,  0.10, 0.22, 0.26],
+          [0.62, 0.00,  0.22, 0.28, 0.34]
+        ], 6, legCol, bodyCol, white);
+
+        // Classic tiny T-Rex arms
+        addLegPair(b, [
+          [0.54, 2.15, 1.28, 0.13, 0.14],
+          [0.58, 1.72, 1.48, 0.10, 0.10],
+          [0.54, 1.56, 1.72, 0.07, 0.08]
+        ], 5, legCol, bodyCol, white);
+
+        b.upload();
+        return { parts: [{ batch: b }] };
+      }
+
+      // -----------------------------------------------------------------------
+      // 3. STEGOSAURUS (Emerald Green + Big Orange Plates + 4 White Tail Spikes)
+      // -----------------------------------------------------------------------
+      function buildStegosaurus() {
+        const b = new MeshBatch(textures.flatWhite);
+        const green = [0.06, 0.56, 0.29];
+        const belly = [0.82, 0.94, 0.86];
+        const plate = [1.00, 0.68, 0.10];
+        const plateEdge = [0.88, 0.52, 0.05];
+        const white = [0.96, 0.96, 0.96];
+
+        // Tail -> Strongly Arched Back -> Narrow Low Head
+        addLoft(b, [
+          [0, 1.52, -3.25, 0.08, 0.08, green, green],
+          [0, 1.54, -2.40, 0.20, 0.22, green, belly],
+          [0, 1.68, -1.50, 0.42, 0.48, green, belly],
+          [0, 1.88, -0.55, 0.66, 0.82, green, belly],
+          [0, 1.74,  0.40, 0.62, 0.74, green, belly],
+          [0, 1.38,  1.25, 0.46, 0.50, green, belly],
+          [0, 1.06,  1.95, 0.26, 0.28, green, green],
+          [0, 0.92,  2.55, 0.19, 0.20, green, green],
+          [0, 0.86,  2.95, 0.11, 0.12, green, green]
+        ], 6, true, true, -0.22);
+        addEyes(b, 0.18, 0.98, 2.52, 0.055);
+
+        // Two staggered rows of big golden-orange faceted dorsal plates!
+        const plateSpecs = [
+          // [z, baseY, h, len, xOff]
+          [ 1.65, 1.24, 0.30, 0.28,  0.10],
+          [ 1.15, 1.64, 0.54, 0.44, -0.14],
+          [ 0.55, 2.02, 0.82, 0.62,  0.17],
+          [-0.12, 2.28, 1.08, 0.76, -0.18],
+          [-0.82, 2.22, 0.95, 0.68,  0.17],
+          [-1.50, 1.94, 0.62, 0.48, -0.14],
+          [-2.08, 1.72, 0.36, 0.32,  0.09]
+        ];
+        for (const [pz, by, ph, pl, xo] of plateSpecs) {
+          const poly = [
+            [xo, by - 0.10, pz - pl * 0.42],
+            [xo, by - 0.10, pz + pl * 0.42],
+            [xo, by + ph * 0.55, pz + pl * 0.56],
+            [xo, by + ph, pz + pl * 0.04],
+            [xo, by + ph * 0.58, pz - pl * 0.54]
+          ];
+          addPlate(b, poly, [1, 0, 0], 0.065, plate, plateEdge);
+        }
+
+        // 4 crisp white tail spikes (thagomizer!)
+        for (const s of [-1, 1]) {
+          addSpike(b, [s * 0.10, 1.56, -2.55], [s * 0.48, 2.02, -2.72], 0.075, 4, white, white);
+          addSpike(b, [s * 0.08, 1.54, -2.98], [s * 0.40, 1.92, -3.28], 0.065, 4, white, white);
+        }
+
+        // Tall hind legs, shorter front legs
+        addLegPair(b, [
+          [0.54, 1.65, -0.70, 0.32, 0.36],
+          [0.56, 0.85, -0.78, 0.24, 0.26],
+          [0.56, 0.00, -0.72, 0.24, 0.26]
+        ], 6, green, shadeCol(green, 0.82), white);
+        addLegPair(b, [
+          [0.48, 1.18, 0.92, 0.26, 0.28],
+          [0.50, 0.58, 0.96, 0.20, 0.22],
+          [0.50, 0.00, 1.00, 0.22, 0.24]
+        ], 6, green, shadeCol(green, 0.82), white);
+
+        b.upload();
+        return { parts: [{ batch: b }] };
+      }
+
+      // -----------------------------------------------------------------------
+      // 4. TRICERATOPS (Leafy Green + Big Triangular Frill + 3 White Horns)
+      // -----------------------------------------------------------------------
+      function buildTriceratops() {
+        const b = new MeshBatch(textures.flatWhite);
+        const green = [0.24, 0.50, 0.12];
+        const frill = [0.30, 0.58, 0.15];
+        const belly = [0.46, 0.62, 0.32];
+        const horn  = [0.93, 0.93, 0.90];
+
+        // Tail -> Stocky Barrel Body -> Thick Head & Beak
+        addLoft(b, [
+          [0, 1.02, -3.10, 0.07, 0.07, green, green],
+          [0, 1.12, -2.20, 0.22, 0.24, green, belly],
+          [0, 1.38, -1.20, 0.55, 0.62, green, belly],
+          [0, 1.50, -0.10, 0.72, 0.78, green, belly],
+          [0, 1.44,  0.88, 0.64, 0.68, green, belly],
+          [0, 1.32,  1.52, 0.46, 0.48, green, green],
+          [0, 1.26,  2.15, 0.42, 0.42, green, green],
+          [0, 1.08,  2.78, 0.26, 0.28, green, green],
+          [0, 0.92,  3.12, 0.15, 0.18, green, green]
+        ], 6, true, true, -0.25);
+
+        // Big dramatic flared triangular/shield frill behind head!
+        addPlate(b, [
+          [-0.50, 1.08, 1.66],
+          [ 0.50, 1.08, 1.66],
+          [ 0.92, 1.98, 1.36],
+          [ 0.44, 2.52, 1.24],
+          [-0.44, 2.52, 1.24],
+          [-0.92, 1.98, 1.36]
+        ], [0, 0.35, 0.94], 0.11, frill, shadeCol(green, 0.82));
+
+        // 3 Iconic White Horns: 2 long forward brow horns + 1 nose horn!
+        for (const s of [-1, 1]) {
+          addSpike(b, [s * 0.34, 1.56, 2.02], [s * 0.48, 1.88, 3.22], 0.115, 5, horn, horn);
+        }
+        addSpike(b, [0, 1.26, 2.74], [0, 1.68, 3.06], 0.09, 5, horn, horn);
+        addEyes(b, 0.42, 1.36, 2.15, 0.065);
+
+        // Sturdy quadrupedal legs with white toes
+        addLegPair(b, [
+          [0.58, 1.22, -0.90, 0.32, 0.36],
+          [0.60, 0.60, -0.98, 0.25, 0.27],
+          [0.60, 0.00, -0.92, 0.26, 0.28]
+        ], 6, green, shadeCol(green, 0.80), horn);
+        addLegPair(b, [
+          [0.58, 1.18, 0.78, 0.30, 0.32],
+          [0.60, 0.56, 0.84, 0.24, 0.26],
+          [0.60, 0.00, 0.88, 0.25, 0.27]
+        ], 6, green, shadeCol(green, 0.80), horn);
+
+        b.upload();
+        return { parts: [{ batch: b }] };
+      }
+
+      // -----------------------------------------------------------------------
+      // 5. ANKYLOSAURUS (Golden Orange + Cream Armored Shell Plates + Club Tail)
+      // -----------------------------------------------------------------------
+      function buildAnkylosaurus() {
+        const b = new MeshBatch(textures.flatWhite);
+        const orange = [0.96, 0.62, 0.10];
+        const brown  = [0.64, 0.34, 0.08];
+        const cream  = [0.96, 0.90, 0.68];
+
+        // Tail Club -> Stiff Tail -> Wide Domed Armored Body -> Armored Head
+        addLoft(b, [
+          [0, 0.78, -2.65, 0.24, 0.20, cream, brown],
+          [0, 0.78, -2.35, 0.30, 0.24, brown, orange],
+          [0, 0.76, -2.05, 0.14, 0.13, orange, orange],
+          [0, 0.78, -1.25, 0.22, 0.20, orange, orange],
+          [0, 0.94, -0.55, 0.68, 0.48, orange, orange],
+          [0, 1.02,  0.15, 0.84, 0.56, orange, orange],
+          [0, 0.96,  0.88, 0.68, 0.48, orange, orange],
+          [0, 0.82,  1.40, 0.40, 0.32, brown, orange],
+          [0, 0.74,  1.92, 0.36, 0.28, brown, brown],
+          [0, 0.66,  2.26, 0.20, 0.18, brown, brown]
+        ], 6, true, true, -0.35);
+
+        // Cream/tan osteoderm armor plates & side spikes over the domed shell!
+        const rowsZ = [-0.62, -0.22, 0.18, 0.58, 0.94];
+        for (let r = 0; r < rowsZ.length; r++) {
+          const rz = rowsZ[r];
+          const w = r === 2 ? 0.76 : (r === 1 || r === 3 ? 0.68 : 0.48);
+          const topY = r === 2 ? 1.54 : (r === 1 || r === 3 ? 1.48 : 1.34);
+          // Center ridge scutes + side rows
+          addSpike(b, [0, topY - 0.04, rz], [0, topY + 0.16, rz - 0.04], 0.13, 4, cream, cream);
+          for (const s of [-1, 1]) {
+            addSpike(b, [s * w * 0.52, topY - 0.14, rz], [s * w * 0.68, topY + 0.06, rz], 0.12, 4, cream, cream);
+            addSpike(b, [s * w * 0.95, 0.96, rz], [s * (w * 1.25), 0.98, rz - 0.08], 0.09, 4, cream, brown);
+          }
+        }
+        // Cheek horns on head
+        for (const s of [-1, 1]) {
+          addSpike(b, [s * 0.30, 0.80, 1.72], [s * 0.52, 0.92, 1.52], 0.08, 4, brown, cream);
+        }
+        addEyes(b, 0.34, 0.78, 1.98, 0.055);
+
+        // Short sturdy legs
+        addLegPair(b, [
+          [0.58, 0.72, -0.45, 0.24, 0.26],
+          [0.62, 0.34, -0.48, 0.18, 0.20],
+          [0.62, 0.00, -0.44, 0.20, 0.22]
+        ], 5, orange, brown, cream);
+        addLegPair(b, [
+          [0.56, 0.70, 0.72, 0.22, 0.24],
+          [0.60, 0.32, 0.76, 0.18, 0.19],
+          [0.60, 0.00, 0.78, 0.20, 0.22]
+        ], 5, orange, brown, cream);
+
+        b.upload();
+        return { parts: [{ batch: b }] };
+      }
+
+      // -----------------------------------------------------------------------
+      // 6. SPINOSAURUS (Dark Forest Green + Huge Curved Sail with Maroon Ridge)
+      // -----------------------------------------------------------------------
+      function buildSpinosaurus() {
+        const b = new MeshBatch(textures.flatWhite);
+        const darkG  = [0.06, 0.36, 0.18];
+        const midG   = [0.16, 0.54, 0.28];
+        const maroon = [0.48, 0.08, 0.22];
+        const cream  = [0.92, 0.94, 0.90];
+
+        // Long tail -> Torso -> Long Neck -> Elongated Crocodile Snout
+        addLoft(b, [
+          [0, 1.60, -4.40, 0.08, 0.10, darkG, midG],
+          [0, 1.68, -3.20, 0.22, 0.30, darkG, midG],
+          [0, 1.82, -1.90, 0.42, 0.54, darkG, midG],
+          [0, 2.02, -0.60, 0.66, 0.78, darkG, midG],
+          [0, 2.15,  0.60, 0.70, 0.80, darkG, midG],
+          [0, 2.18,  1.65, 0.50, 0.54, darkG, midG],
+          [0, 2.38,  2.55, 0.34, 0.36, darkG, midG],
+          [0, 2.52,  3.25, 0.30, 0.32, darkG, midG],
+          [0, 2.46,  4.05, 0.22, 0.22, darkG, midG],
+          [0, 2.38,  4.65, 0.15, 0.15, darkG, midG]
+        ], 6, true, true, -0.20);
+        addEyes(b, 0.29, 2.66, 3.30, 0.075);
+
+        // Huge dramatic curved Dorsal Sail (dark green base + rich maroon top trim!)
+        addPlate(b, [
+          [0, 2.50, -1.55],
+          [0, 2.65,  1.30],
+          [0, 3.72,  1.12],
+          [0, 4.18,  0.10],
+          [0, 3.92, -1.10]
+        ], [1, 0, 0], 0.11, darkG, shadeCol(darkG, 0.82));
+        // Bold maroon upper sail crest band
+        addPlate(b, [
+          [0, 3.62, -1.18],
+          [0, 3.55,  1.14],
+          [0, 4.02,  1.02],
+          [0, 4.65,  0.08],
+          [0, 4.32, -1.16]
+        ], [1, 0, 0], 0.095, maroon, shadeCol(maroon, 0.85));
+        // Maroon tail crest stripe
+        addPlate(b, [
+          [0, 1.98, -3.55],
+          [0, 2.28, -1.65],
+          [0, 2.62, -1.75],
+          [0, 2.15, -3.50]
+        ], [1, 0, 0], 0.06, maroon, maroon);
+
+        // Muscular hind legs + medium clawed front arms
+        addLegPair(b, [
+          [0.58, 1.85, -0.45, 0.36, 0.44],
+          [0.62, 1.10, -0.15, 0.26, 0.30],
+          [0.60, 0.55, -0.48, 0.20, 0.22],
+          [0.60, 0.00, -0.20, 0.24, 0.30]
+        ], 6, darkG, midG, cream);
+        addLegPair(b, [
+          [0.56, 1.82, 1.30, 0.22, 0.24],
+          [0.60, 1.15, 1.62, 0.16, 0.18],
+          [0.58, 0.72, 1.92, 0.13, 0.14]
+        ], 5, midG, darkG, cream);
+
+        b.upload();
+        return { parts: [{ batch: b }] };
+      }
+
+      // -----------------------------------------------------------------------
+      // 7. IGUANODON / HADROSAUR (Olive Green + Pale Yellow-Green Belly)
+      // -----------------------------------------------------------------------
+      function buildIguanodon() {
+        const b = new MeshBatch(textures.flatWhite);
+        const olive = [0.34, 0.52, 0.12];
+        const belly = [0.68, 0.80, 0.44];
+        const dark  = [0.24, 0.26, 0.22];
+
+        addLoft(b, [
+          [0, 1.62, -2.95, 0.07, 0.08, olive, olive],
+          [0, 1.66, -2.10, 0.20, 0.24, olive, belly],
+          [0, 1.78, -1.15, 0.44, 0.52, olive, belly],
+          [0, 1.88, -0.15, 0.60, 0.68, olive, belly],
+          [0, 1.76,  0.80, 0.52, 0.58, olive, belly],
+          [0, 1.70,  1.50, 0.32, 0.36, olive, belly],
+          [0, 1.74,  2.05, 0.26, 0.28, olive, olive],
+          [0, 1.56,  2.55, 0.18, 0.18, dark, dark]
+        ], 6, true, true, -0.20);
+        addEyes(b, 0.25, 1.82, 2.08, 0.06);
+
+        // Sturdy hind legs + slimmer front legs (semi-quadrupedal pose)
+        addLegPair(b, [
+          [0.48, 1.62, -0.42, 0.32, 0.38],
+          [0.52, 0.92, -0.16, 0.23, 0.26],
+          [0.50, 0.45, -0.46, 0.17, 0.19],
+          [0.50, 0.00, -0.28, 0.20, 0.24]
+        ], 6, olive, shadeCol(olive, 0.82), dark);
+        addLegPair(b, [
+          [0.44, 1.48, 0.92, 0.20, 0.22],
+          [0.46, 0.78, 1.05, 0.15, 0.16],
+          [0.46, 0.00, 1.12, 0.15, 0.16]
+        ], 5, olive, belly, dark);
+
+        b.upload();
+        return { parts: [{ batch: b }] };
+      }
+
+      // -----------------------------------------------------------------------
+      // 8. PACHYCEPHALOSAURUS (Warm Caramel-Orange Bipedal + Pale Domed Skull)
+      // -----------------------------------------------------------------------
+      function buildPachycephalosaurus() {
+        const b = new MeshBatch(textures.flatWhite);
+        const orange = [0.82, 0.48, 0.16];
+        const belly  = [0.92, 0.78, 0.56];
+        const dome   = [0.95, 0.89, 0.74];
+
+        addLoft(b, [
+          [0, 1.15, -2.05, 0.04, 0.05, orange, orange],
+          [0, 1.10, -1.25, 0.12, 0.14, orange, belly],
+          [0, 1.08, -0.45, 0.28, 0.32, orange, belly],
+          [0, 1.16,  0.22, 0.34, 0.36, orange, belly],
+          [0, 1.24,  0.72, 0.22, 0.24, orange, belly],
+          [0, 1.30,  1.10, 0.20, 0.22, orange, orange],
+          [0, 1.18,  1.42, 0.13, 0.14, orange, orange]
+        ], 6, true, true, -0.20);
+
+        // Signature thick pale ivory bone dome on top of head!
+        addLoft(b, [
+          [0, 1.38, 0.94, 0.16, 0.10, dome, dome],
+          [0, 1.50, 1.12, 0.21, 0.15, dome, dome],
+          [0, 1.44, 1.30, 0.13, 0.10, dome, dome]
+        ], 6, true, true, 0);
+        addEyes(b, 0.19, 1.30, 1.16, 0.045);
+
+        // Nimble bipedal legs + tiny arms
+        addLegPair(b, [
+          [0.28, 1.04, -0.10, 0.18, 0.22],
+          [0.30, 0.58,  0.08, 0.12, 0.14],
+          [0.28, 0.28, -0.12, 0.09, 0.10],
+          [0.28, 0.00,  0.02, 0.12, 0.15]
+        ], 5, orange, shadeCol(orange, 0.84), dome);
+        addLegPair(b, [
+          [0.26, 1.08, 0.48, 0.07, 0.08],
+          [0.28, 0.84, 0.64, 0.05, 0.06]
+        ], 4, orange, belly);
+
+        b.upload();
+        return { parts: [{ batch: b }] };
+      }
+
+      // -----------------------------------------------------------------------
+      // 9. VELOCIRAPTOR / COMPSOGNATHUS (Bright Lime-Yellow Agile Small Runner)
+      // -----------------------------------------------------------------------
+      function buildVelociraptor() {
+        const b = new MeshBatch(textures.flatWhite);
+        const lime  = [0.82, 0.92, 0.14];
+        const lemon = [0.95, 0.97, 0.55];
+        const claw  = [0.96, 0.96, 0.90];
+
+        addLoft(b, [
+          [0, 0.90, -1.65, 0.03, 0.03, lime, lime],
+          [0, 0.88, -0.95, 0.08, 0.09, lime, lemon],
+          [0, 0.86, -0.25, 0.18, 0.20, lime, lemon],
+          [0, 0.90,  0.30, 0.21, 0.22, lime, lemon],
+          [0, 1.04,  0.66, 0.12, 0.13, lime, lemon],
+          [0, 1.18,  0.90, 0.13, 0.13, lime, lime],
+          [0, 1.14,  1.24, 0.08, 0.09, lime, lime]
+        ], 6, true, true, -0.20);
+        addEyes(b, 0.12, 1.21, 0.98, 0.038);
+
+        // Agile running hind legs + tucked clawed arms
+        addLegPair(b, [
+          [0.18, 0.84, -0.04, 0.12, 0.15],
+          [0.20, 0.48,  0.10, 0.08, 0.09],
+          [0.19, 0.24, -0.08, 0.06, 0.07],
+          [0.19, 0.00,  0.04, 0.08, 0.11]
+        ], 5, lime, shadeCol(lime, 0.85), claw);
+        addLegPair(b, [
+          [0.18, 0.86, 0.42, 0.05, 0.06],
+          [0.20, 0.66, 0.56, 0.04, 0.04],
+          [0.18, 0.62, 0.72, 0.03, 0.04]
+        ], 4, lime, lemon);
+
+        b.upload();
+        return { parts: [{ batch: b }] };
+      }
+
+      // -----------------------------------------------------------------------
+      // 10. PLESIOSAURUS (Ocean Teal-Blue + Aqua Belly + Long Neck + 4 Flippers)
+      // -----------------------------------------------------------------------
+      function buildPlesiosaurus() {
+        const b = new MeshBatch(textures.flatWhite);
+        const teal = [0.05, 0.45, 0.54];
+        const aqua = [0.30, 0.72, 0.80];
+        const pink = [0.90, 0.36, 0.44];
+
+        // Tail -> Teardrop Body -> Long Outstretched Serpentine Neck -> Head
+        addLoft(b, [
+          [0, 0.36, -2.55, 0.06, 0.06, teal, aqua],
+          [0, 0.38, -1.75, 0.22, 0.20, teal, aqua],
+          [0, 0.44, -0.85, 0.56, 0.42, teal, aqua],
+          [0, 0.48,  0.05, 0.74, 0.48, teal, aqua],
+          [0, 0.46,  0.90, 0.54, 0.38, teal, aqua],
+          [0, 0.48,  1.65, 0.24, 0.22, teal, aqua],
+          [0, 0.58,  2.55, 0.17, 0.16, teal, aqua],
+          [0, 0.70,  3.45, 0.15, 0.14, teal, aqua],
+          [0, 0.76,  4.20, 0.18, 0.16, teal, teal],
+          [0, 0.74,  4.68, 0.12, 0.11, teal, teal]
+        ], 6, true, true, -0.10);
+
+        // Open pink lower jaw
+        addLoft(b, [
+          [0, 0.64, 4.22, 0.13, 0.06, pink, teal],
+          [0, 0.52, 4.62, 0.09, 0.05, pink, teal]
+        ], 5, true, true, -0.1);
+        addEyes(b, 0.16, 0.82, 4.30, 0.048);
+
+        // 4 Sweeping Diamond Paddle Flippers!
+        for (const s of [-1, 1]) {
+          // Front paddles (larger)
+          addPlate(b, [
+            [s * 0.55, 0.34,  0.80],
+            [s * 0.55, 0.34,  0.12],
+            [s * 1.45, 0.18, -0.15],
+            [s * 2.15, 0.12, -0.55],
+            [s * 1.38, 0.24,  0.55]
+          ], [0, 1, 0], 0.065, teal, aqua);
+          // Rear paddles
+          addPlate(b, [
+            [s * 0.46, 0.34, -0.68],
+            [s * 0.46, 0.34, -1.25],
+            [s * 1.25, 0.18, -1.55],
+            [s * 1.80, 0.12, -1.88],
+            [s * 1.15, 0.24, -0.92]
+          ], [0, 1, 0], 0.055, teal, aqua);
+        }
+
+        b.upload();
+        return { parts: [{ batch: b }] };
+      }
+
+      // -----------------------------------------------------------------------
+      // 11. MOSASAURUS (Deep Midnight Navy + White Belly + Forked Tail + Pink Jaw)
+      // -----------------------------------------------------------------------
+      function buildMosasaurus() {
+        const b = new MeshBatch(textures.flatWhite);
+        const navy  = [0.05, 0.22, 0.44];
+        const white = [0.90, 0.95, 0.98];
+        const pink  = [0.90, 0.28, 0.36];
+
+        // Sleek Marine Predator Torpedo Body -> Long Snout
+        addLoft(b, [
+          [0, 0.42, -3.55, 0.09, 0.14, navy, white],
+          [0, 0.44, -2.55, 0.22, 0.28, navy, white],
+          [0, 0.48, -1.40, 0.44, 0.48, navy, white],
+          [0, 0.54, -0.20, 0.64, 0.62, navy, white],
+          [0, 0.54,  0.95, 0.62, 0.58, navy, white],
+          [0, 0.52,  1.90, 0.44, 0.44, navy, white],
+          [0, 0.54,  2.65, 0.32, 0.28, navy, navy],
+          [0, 0.54,  3.45, 0.20, 0.16, navy, navy],
+          [0, 0.50,  3.95, 0.10, 0.09, navy, navy]
+        ], 6, true, true, -0.15);
+
+        // Wide-open lower jaw with vivid pink mouth + white teeth
+        addLoft(b, [
+          [0, 0.36, 2.70, 0.25, 0.10, pink, white],
+          [0, 0.22, 3.35, 0.16, 0.08, pink, white],
+          [0, 0.14, 3.82, 0.09, 0.06, pink, white]
+        ], 5, true, true, -0.1);
+        for (const s of [-1, 1]) {
+          for (let t = 0; t < 4; t++) {
+            const tz = 2.95 + t * 0.22;
+            addSpike(b, [s * (0.20 - t * 0.03), 0.44, tz], [s * (0.19 - t * 0.03), 0.34, tz], 0.03, 4, white, white);
+          }
+        }
+        addEyes(b, 0.31, 0.62, 2.78, 0.055);
+
+        // Tall Forked Crescent Tail Fin!
+        addPlate(b, [
+          [0, 0.52, -3.35],
+          [0, 0.30, -3.35],
+          [0, 0.12, -4.45],
+          [0, 0.48, -3.95],
+          [0, 1.32, -4.55],
+          [0, 0.92, -3.72]
+        ], [1, 0, 0], 0.065, navy, shadeCol(navy, 0.85));
+
+        // 4 Sleek Flippers (navy top, white trim)
+        for (const s of [-1, 1]) {
+          addPlate(b, [
+            [s * 0.52, 0.32,  1.22],
+            [s * 0.52, 0.32,  0.58],
+            [s * 1.42, 0.10,  0.10],
+            [s * 1.75, 0.05, -0.18],
+            [s * 1.24, 0.20,  0.76]
+          ], [0, 1, 0], 0.055, navy, white);
+          addPlate(b, [
+            [s * 0.36, 0.32, -0.82],
+            [s * 0.36, 0.32, -1.34],
+            [s * 1.05, 0.12, -1.68],
+            [s * 1.32, 0.08, -1.92],
+            [s * 0.92, 0.22, -1.10]
+          ], [0, 1, 0], 0.048, navy, white);
+        }
+
+        b.upload();
+        return { parts: [{ batch: b }] };
+      }
+
+      // -----------------------------------------------------------------------
+      // 12. PTERANODON (Cool Stone-Gray + Dark Crest + Bright Yellow Beak + Flapping Wings)
+      // -----------------------------------------------------------------------
+      function buildPteranodon() {
+        const gray   = [0.58, 0.58, 0.60];
+        const dark   = [0.24, 0.26, 0.28];
+        const wingDk = [0.46, 0.48, 0.52];
+        const yellow = [0.96, 0.86, 0.16];
+
+        // Body + Crest + Yellow Beak
+        const body = new MeshBatch(textures.flatWhite);
+        addLoft(body, [
+          [0, 0.00, -0.95, 0.07, 0.06, gray, dark],
+          [0, 0.04, -0.35, 0.22, 0.18, gray, dark],
+          [0, 0.08,  0.30, 0.24, 0.20, gray, yellow],
+          [0, 0.12,  0.75, 0.14, 0.13, dark, yellow],
+          [0, 0.16,  1.05, 0.14, 0.14, dark, yellow]
+        ], 6, true, true, -0.20);
+        // Sharp bright yellow beak pointing forward + dark charcoal backward head crest!
+        addSpike(body, [0, 0.14, 1.04], [0, 0.08, 1.92], 0.11, 4, yellow, yellow);
+        addSpike(body, [0, 0.20, 0.98], [0, 0.48, 0.12], 0.11, 4, dark, dark);
+        addEyes(body, 0.12, 0.20, 1.05, 0.04);
+        body.upload();
+
+        // Separate Left & Right Articulated Gull-Bent Wings (for smooth sky flapping!)
+        function buildWing(sign) {
+          const w = new MeshBatch(textures.flatWhite);
+          // Inner wing arm
+          addPlate(w, [
+            [0, 0.08,  0.32],
+            [0, 0.05, -0.32],
+            [sign * 1.45, 0.24, -0.22],
+            [sign * 1.50, 0.26,  0.36]
+          ], [0, 1, 0], 0.04, gray, wingDk);
+          // Outer swept pointed wingtip
+          addPlate(w, [
+            [sign * 1.45, 0.26,  0.36],
+            [sign * 1.42, 0.24, -0.22],
+            [sign * 3.45, 0.06, -0.42],
+            [sign * 2.55, 0.18,  0.14]
+          ], [0, 1, 0], 0.032, gray, wingDk);
+          w.upload();
+          return w;
+        }
+
+        return {
+          parts: [{ batch: body }],
+          leftWing: buildWing(1),
+          rightWing: buildWing(-1)
+        };
+      }
+
+      return {
+        buildAll() {
+          return {
+            brachiosaurus: buildBrachiosaurus(),
+            trex: buildTRex(),
+            stegosaurus: buildStegosaurus(),
+            triceratops: buildTriceratops(),
+            ankylosaurus: buildAnkylosaurus(),
+            spinosaurus: buildSpinosaurus(),
+            iguanodon: buildIguanodon(),
+            pachycephalosaurus: buildPachycephalosaurus(),
+            velociraptor: buildVelociraptor(),
+            plesiosaurus: buildPlesiosaurus(),
+            mosasaurus: buildMosasaurus(),
+            pteranodon: buildPteranodon()
+          };
+        }
+      };
+    })();
+
+    // =========================================================================
     // 7. SCENE BUILDER B: LEVEL 1 — FERN VALLEY (Small Sunlit Grass World)
     // =========================================================================
     function buildGrassWorldScene() {
       const FIELD_HALF = 22.0;
       const TERRAIN_HALF = 76.0;
       const TERRAIN_STEP = 2.0;
+
+      const POND_X = 11.5;
+      const POND_Z = 5.5;
+      const POND_RX = 6.2;
+      const POND_RZ = 5.2;
+      const POND_WATER_Y = -0.18;
 
       function rawHeight(x, z) {
         const distCenter = Math.hypot(x, z);
@@ -2363,6 +3333,14 @@
           Math.sin(x * 0.16) * Math.cos(z * 0.14) * 0.38 +
           Math.sin((x + z) * 0.11) * 0.22
         ) * centerFlat;
+
+        // Smooth shallow pond basin for Plesiosaurus & Mosasaurus
+        const pd = Math.hypot((x - POND_X) / POND_RX, (z - POND_Z) / POND_RZ);
+        if (pd < 1.35) {
+          const t = Math.max(0, 1.0 - pd / 1.35);
+          const smooth = t * t * (3 - 2 * t);
+          h = h * (1 - smooth) - 0.72 * smooth;
+        }
 
         const maxAxis = Math.max(Math.abs(x), Math.abs(z));
         if (maxAxis > FIELD_HALF + 0.4) {
@@ -2402,7 +3380,8 @@
         wood: new MeshBatch(textures.wood),
         crate: new MeshBatch(textures.crate),
         foliage: new MeshBatch(textures.foliage),
-        bark: new MeshBatch(textures.bark)
+        bark: new MeshBatch(textures.bark),
+        water: new MeshBatch(textures.pondWater)
       };
 
       const colliders = [];
@@ -2552,9 +3531,26 @@
         });
       }
 
+      // 7E-2. Shallow Low-Poly Pond Surface (home for Plesiosaurus & Mosasaurus)
+      const pondSegs = 16;
+      const waterColC = [1.08, 1.15, 1.22];
+      const waterColE = [0.92, 1.08, 1.18];
+      for (let i = 0; i < pondSegs; i++) {
+        const a0 = (i / pondSegs) * Math.PI * 2;
+        const a1 = ((i + 1) / pondSegs) * Math.PI * 2;
+        const p0 = [POND_X + Math.cos(a0) * (POND_RX + 0.5), POND_WATER_Y, POND_Z + Math.sin(a0) * (POND_RZ + 0.5)];
+        const p1 = [POND_X + Math.cos(a1) * (POND_RX + 0.5), POND_WATER_Y, POND_Z + Math.sin(a1) * (POND_RZ + 0.5)];
+        batches.water.addTri(
+          [POND_X, POND_WATER_Y, POND_Z], p1, p0,
+          [0.5, 0.5], [0.5 + Math.cos(a1) * 1.5, 0.5 + Math.sin(a1) * 1.5], [0.5 + Math.cos(a0) * 1.5, 0.5 + Math.sin(a0) * 1.5],
+          waterColC, waterColE, waterColE
+        );
+      }
+
       for (let i = 0; i < 50; i++) {
         const fx = (randWorld() * 2 - 1) * (FIELD_HALF - 2.5);
         const fz = (randWorld() * 2 - 1) * (FIELD_HALF - 2.5);
+        if (Math.hypot((fx - POND_X) / (POND_RX + 0.6), (fz - POND_Z) / (POND_RZ + 0.6)) < 1.05) continue;
         const gy = sampleGroundHeight(fx, fz);
         const h = 0.22 + randWorld() * 0.22;
         const w = 0.16 + randWorld() * 0.12;
@@ -2564,6 +3560,63 @@
           : [0.95, 1.22, 0.68];
         batches.foliage.addCone(fx, gy - 0.03, fz, w, h, 4, [0.65, 0.92, 0.55], topCol);
       }
+
+      // 7F. Spawn All 12 Low-Poly Dinosaurs Across Fern Valley!
+      const dinoMeshes = DinoBuilder.buildAll();
+      const dinos = [];
+      function spawnLandDino(name, type, x, z, yaw, scale, colR, colH, shadowScale, phase) {
+        const gy = sampleGroundHeight(x, z);
+        dinos.push({
+          name, type, kind: 'land',
+          mesh: dinoMeshes[type],
+          x, y: gy, z, yaw, scale, shadowScale, phase
+        });
+        colliders.push({
+          minX: x - colR, maxX: x + colR,
+          minY: gy - 0.2, maxY: gy + colH,
+          minZ: z - colR, maxZ: z + colR,
+          material: 'stone'
+        });
+      }
+
+      // 9 Grounded Land Dinosaurs (curated scenic layout across the 44m × 44m meadow)
+      spawnLandDino('Brachiosaurus',      'brachiosaurus',      -11.5,  -2.0,  1.20, 1.05, 1.35, 4.2, 4.6, 0.2);
+      spawnLandDino('T-Rex',              'trex',                 2.2, -12.0, -0.15, 1.05, 1.25, 3.6, 3.8, 1.1);
+      spawnLandDino('Stegosaurus',        'stegosaurus',         -7.2,  -2.2,  1.35, 0.95, 1.15, 2.5, 3.4, 2.0);
+      spawnLandDino('Triceratops',        'triceratops',         -2.2,  -4.2,  0.42, 0.98, 1.20, 2.2, 3.5, 2.8);
+      spawnLandDino('Ankylosaurus',       'ankylosaurus',         4.5,  -1.8, -1.10, 0.95, 1.10, 1.5, 3.0, 3.6);
+      spawnLandDino('Spinosaurus',        'spinosaurus',        -11.8, -14.8,  1.06, 1.02, 1.30, 4.4, 4.0, 4.4);
+      spawnLandDino('Iguanodon',          'iguanodon',           13.5,  -4.2, -1.35, 0.95, 1.05, 2.4, 3.0, 5.1);
+      spawnLandDino('Pachycephalosaurus', 'pachycephalosaurus',  -4.6, -12.8,  0.90, 1.00, 0.72, 1.5, 1.9, 5.9);
+      spawnLandDino('Velociraptor',       'velociraptor',         2.4,  -0.5, -0.90, 1.05, 0.55, 1.2, 1.4, 0.7);
+
+      // 2 Marine Dinosaurs gently gliding in the Level 1 pond!
+      dinos.push({
+        name: 'Plesiosaurus', type: 'plesiosaurus', kind: 'swim',
+        mesh: dinoMeshes.plesiosaurus,
+        cx: POND_X - 1.2, cz: POND_Z - 0.8,
+        orbitRx: 1.9, orbitRz: 1.4,
+        speed: 0.34, waterY: POND_WATER_Y - 0.14,
+        scale: 0.72, phase: 0.4
+      });
+      dinos.push({
+        name: 'Mosasaurus', type: 'mosasaurus', kind: 'swim',
+        mesh: dinoMeshes.mosasaurus,
+        cx: POND_X + 1.0, cz: POND_Z + 0.9,
+        orbitRx: 2.1, orbitRz: 1.5,
+        speed: -0.28, waterY: POND_WATER_Y - 0.16,
+        scale: 0.70, phase: 2.6
+      });
+
+      // 1 Flying Pteranodon soaring & flapping overhead across Fern Valley!
+      dinos.push({
+        name: 'Pteranodon', type: 'pteranodon', kind: 'fly',
+        mesh: dinoMeshes.pteranodon,
+        cx: 0.0, cz: -3.5,
+        orbitRx: 13.5, orbitRz: 10.5,
+        speed: 0.36, baseY: 9.2,
+        scale: 1.08, phase: 0.9
+      });
 
       const batchList = Object.values(batches);
       for (const b of batchList) b.upload();
@@ -2587,6 +3640,7 @@
         defaultGroundMat: 'grass',
         batches: batchList,
         colliders,
+        dinos,
         tablet: null
       };
     }
@@ -2728,6 +3782,30 @@
       return batch;
     })();
 
+    // Pressable 3D red push-button cap for the wall Basketball Reset panel
+    const resetBtnMesh = (() => {
+      const batch = new MeshBatch(textures.flatWhite);
+      // 8-sided low-poly red push button extending along +Z
+      const sides = 8;
+      const rBack = 0.115, rFront = 0.095, depth = 0.095;
+      const cSide = [0.82, 0.13, 0.12];
+      const cFace = [1.05, 0.22, 0.18];
+      for (let i = 0; i < sides; i++) {
+        const a0 = (i / sides) * Math.PI * 2;
+        const a1 = ((i + 1) / sides) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const b0 = [c0 * rBack, s0 * rBack, 0];
+        const b1 = [c1 * rBack, s1 * rBack, 0];
+        const f0 = [c0 * rFront, s0 * rFront, depth];
+        const f1 = [c1 * rFront, s1 * rFront, depth];
+        batch.addQuad(b0, b1, f1, f0, [0, 0], [1, 0], [1, 1], [0, 1], cSide, cSide, cFace, cFace);
+        batch.addTri([0, 0, depth], f0, f1, [0.5, 0.5], [0, 0], [1, 0], cFace, cFace, cFace);
+      }
+      batch.upload();
+      return batch;
+    })();
+
     const bball = {
       x: 9.2, y: BALL_RADIUS, z: -4.2,
       vx: 0, vy: 0, vz: 0,
@@ -2738,7 +3816,8 @@
       charge: 0,
       touchedTarget: false,
       scoreCooldown: 0,
-      hoopScore: 0
+      hoopScore: 0,
+      resetBtnPress: 0
     };
 
     function resetBasketball() {
@@ -2815,6 +3894,37 @@
         return true;
       }
       return false;
+    }
+
+    function canPressResetButton() {
+      const btn = currentScene.hoop && currentScene.hoop.resetButton;
+      if (!btn) return false;
+      const camX = player.x;
+      const camY = player.y + PLAYER_EYE_HEIGHT;
+      const camZ = player.z;
+      const dx = btn.x - camX;
+      const dy = btn.y - camY;
+      const dz = btn.z - camZ;
+      const dist = Math.hypot(dx, dy, dz);
+      if (dist > 3.6) return false;
+      const cp = Math.cos(player.pitch);
+      const fx = -Math.sin(player.yaw) * cp;
+      const fy = Math.sin(player.pitch);
+      const fz = -Math.cos(player.yaw) * cp;
+      if (rayHitsBox(camX, camY, camZ, fx, fy, fz, btn.interactBox, 3.8)) {
+        return true;
+      }
+      const dist2D = Math.hypot(player.x - btn.x, player.z - (btn.z + 0.55));
+      return dist2D < 2.2 && fz < -0.25;
+    }
+
+    function pressResetButton() {
+      if (!currentScene.hoop || !currentScene.hoop.resetButton) return;
+      SFX.unlock();
+      SFX.playButton();
+      bball.resetBtnPress = 1.0;
+      resetBasketball();
+      updateUIState();
     }
 
     function canPickupBasketball() {
@@ -3241,6 +4351,10 @@
           return;
         }
         if (currentScene.hoop) {
+          if (canPressResetButton()) {
+            pressResetButton();
+            return;
+          }
           if (!bball.held && canPickupBasketball()) {
             pickupBasketball();
             return;
@@ -3249,10 +4363,6 @@
             return;
           }
         }
-      }
-      if (e.code === 'KeyB' && !keys[e.code] && currentScene.hoop) {
-        resetBasketball();
-        updateUIState();
       }
       if (e.code === 'Space' && !keys[e.code]) {
         player.jumpBuffer = 0.12;
@@ -3428,6 +4538,9 @@
     function updateBasketball(dt) {
       const hoop = currentScene.hoop;
       if (!hoop) return;
+      if (bball.resetBtnPress > 0) {
+        bball.resetBtnPress = Math.max(0, bball.resetBtnPress - dt * 4.5);
+      }
 
       if (bball.scoreCooldown > 0) {
         bball.scoreCooldown = Math.max(0, bball.scoreCooldown - dt);
@@ -3607,6 +4720,7 @@
     gl.cullFace(gl.BACK);
 
     let lastTime = performance.now();
+    let worldTime = 0;
     let hudTimer = 0;
     let promptMode = 'none';
 
@@ -3628,6 +4742,7 @@
       lastTime = now;
 
       if (isPlaying && !tabletOpen && !transitioning) {
+        worldTime += dt;
         updatePlayer(dt);
         updateBasketball(dt);
       }
@@ -3642,11 +4757,13 @@
       }
       const ease = tabletBlend * tabletBlend * (3 - 2 * tabletBlend);
 
-      // Update context-sensitive interaction prompt (Tablet vs Basketball)
+      // Update context-sensitive interaction prompt (Tablet vs Reset Button vs Basketball)
       let nextPrompt = 'none';
       if (isPlaying && !tabletOpen && !transitioning) {
         if (tab && checkAimingAtTablet()) {
           nextPrompt = 'tablet';
+        } else if (currentScene.hoop && canPressResetButton()) {
+          nextPrompt = 'resetBtn';
         } else if (currentScene.hoop && !bball.held && canPickupBasketball()) {
           nextPrompt = 'ball';
         }
@@ -3656,6 +4773,10 @@
         aimingAtTablet = (nextPrompt === 'tablet');
         if (nextPrompt === 'tablet') {
           interactPrompt.innerHTML = '<span class="keycap">Click</span> or <span class="keycap">E</span> Use Level Select Tablet';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'resetBtn') {
+          interactPrompt.innerHTML = '<span class="keycap">E</span> Reset';
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
         } else if (nextPrompt === 'ball') {
@@ -3740,8 +4861,14 @@
       }
       gl.enable(gl.CULL_FACE);
 
-      // Pass 3: Dynamic 3D Basketball & Ground Shadow (Cabin Lobby)
+      // Pass 3: Dynamic 3D Wall Reset Button, Basketball & Ground Shadow (Cabin Lobby)
       if (currentScene.hoop) {
+        if (currentScene.hoop.resetButton) {
+          const rb = currentScene.hoop.resetButton;
+          const pressDepth = bball.resetBtnPress * 0.055;
+          const btnMat = Mat4.trs(rb.x, rb.y, rb.z - pressDepth, 0, 0, 0, 1.0);
+          drawBatch(resetBtnMesh, btnMat);
+        }
         if (bball.held && !tabletOpen) {
           // Hold basketball smoothly in first-person right hand with charge wind-up
           const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
@@ -3769,6 +4896,59 @@
           // Spinning 3D basketball
           const ballMat = Mat4.trs(bball.x, bball.y, bball.z, bball.rotX, bball.rotY, bball.rotZ, 1.0);
           drawBatch(ballMesh, ballMat);
+        }
+      }
+
+      // Pass 4: Animated Low-Poly Dinosaurs (Level 1: Fern Valley)
+      if (currentScene.dinos && currentScene.dinos.length > 0) {
+        for (const d of currentScene.dinos) {
+          if (d.kind === 'land') {
+            const bob = Math.sin(worldTime * 2.1 + d.phase) * 0.025;
+            const swayYaw = d.yaw + Math.sin(worldTime * 0.68 + d.phase) * 0.075;
+            const pitch = Math.sin(worldTime * 1.35 + d.phase) * 0.022;
+            const roll = Math.cos(worldTime * 1.05 + d.phase) * 0.015;
+
+            // Grounded soft contact shadow
+            const shMat = Mat4.trs(d.x, d.y + 0.04, d.z, 0, 0, 0, d.shadowScale);
+            drawBatch(shadowMesh, shMat);
+
+            const mat = Mat4.trs(d.x, d.y + bob, d.z, pitch, swayYaw, roll, d.scale);
+            for (const p of d.mesh.parts) drawBatch(p.batch, mat);
+          } else if (d.kind === 'swim') {
+            const ang = worldTime * d.speed + d.phase;
+            const x = d.cx + Math.cos(ang) * d.orbitRx;
+            const z = d.cz + Math.sin(ang) * d.orbitRz;
+            const vx = -Math.sin(ang) * d.orbitRx * d.speed;
+            const vz =  Math.cos(ang) * d.orbitRz * d.speed;
+            const yaw = Math.atan2(vx, vz);
+            const bob = Math.sin(worldTime * 2.6 + d.phase) * 0.05;
+            const pitch = Math.cos(worldTime * 2.6 + d.phase) * 0.04;
+            const roll = Math.sin(worldTime * 1.9 + d.phase) * 0.06;
+
+            const mat = Mat4.trs(x, d.waterY + bob, z, pitch, yaw, roll, d.scale);
+            for (const p of d.mesh.parts) drawBatch(p.batch, mat);
+          } else if (d.kind === 'fly') {
+            const ang = worldTime * d.speed + d.phase;
+            const x = d.cx + Math.cos(ang) * d.orbitRx;
+            const z = d.cz + Math.sin(ang) * d.orbitRz;
+            const y = d.baseY + Math.sin(worldTime * 1.4 + d.phase) * 0.65;
+            const vx = -Math.sin(ang) * d.orbitRx * d.speed;
+            const vz =  Math.cos(ang) * d.orbitRz * d.speed;
+            const yaw = Math.atan2(vx, vz);
+            const bank = -0.22;
+            const pitch = Math.cos(worldTime * 1.4 + d.phase) * 0.06;
+
+            const bodyMat = Mat4.trs(x, y, z, pitch, yaw, bank, d.scale);
+            for (const p of d.mesh.parts) drawBatch(p.batch, bodyMat);
+
+            const flap = Math.sin(worldTime * 4.6 + d.phase) * 0.42;
+            if (d.mesh.leftWing) {
+              drawBatch(d.mesh.leftWing, Mat4.multiply(bodyMat, Mat4.trs(0, 0, 0, 0, 0, flap, 1)));
+            }
+            if (d.mesh.rightWing) {
+              drawBatch(d.mesh.rightWing, Mat4.multiply(bodyMat, Mat4.trs(0, 0, 0, 0, 0, -flap, 1)));
+            }
+          }
         }
       }
 
