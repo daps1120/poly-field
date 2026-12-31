@@ -134,14 +134,14 @@
 
     #interact-prompt {
       position: absolute;
-      top: calc(50% + 26px);
+      bottom: 58px;
       left: 50%;
-      transform: translateX(-50%) translateY(4px);
+      transform: translateX(-50%) translateY(6px);
       background: rgba(12, 26, 40, 0.88);
       border: 2px solid #52ff7a;
       border-radius: 10px;
-      padding: 7px 14px;
-      font-size: 13px;
+      padding: 8px 16px;
+      font-size: 14px;
       font-weight: 800;
       color: #e9ffef;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
@@ -838,20 +838,7 @@
         <div class="hud-pill" id="hoop-pill">Hoops: <span id="hoop-score">0</span></div>
         <button class="hud-btn" id="btn-retro" title="Toggle N64 low-res pixel mode">N64 Res: OFF</button>
         <button class="hud-btn" id="btn-mute" title="Toggle sound effects">SFX: ON</button>
-        <button class="hud-btn" id="btn-menu" title="Pause game (Esc)">Pause (Esc)</button>
       </div>
-    </div>
-
-    <div id="hud-bottom">
-      <div class="controls-bar">
-        <span><span class="keycap">W A S D</span>Move</span>
-        <span><span class="keycap">Mouse</span>Look</span>
-        <span><span class="keycap">Space</span>Jump</span>
-        <span id="hint-tablet"><span class="keycap">Click / E</span>Tablet</span>
-        <span id="hint-ball"><span class="keycap">E</span>Ball &bull; <span class="keycap">Hold Click</span>Throw &bull; <span class="keycap">B</span>Reset Ball</span>
-        <span><span class="keycap">Esc</span>Pause</span>
-      </div>
-      <div class="hud-pill" id="mode-note">Click anywhere for 360&deg; mouse lock &bull; Esc to pause</div>
     </div>
 
     <!-- Level-Select Tablet Overlay (Cabin Lobby) -->
@@ -2680,13 +2667,10 @@
     const teleportFade = document.getElementById('teleport-fade');
     const teleportLabel = document.getElementById('teleport-label');
     const crosshair = document.getElementById('crosshair');
-    const modeNote = document.getElementById('mode-note');
     const sceneLabel = document.getElementById('scene-label');
-    const hintTablet = document.getElementById('hint-tablet');
     const coordsReadout = document.getElementById('coords-readout');
     const btnPlay = document.getElementById('btn-play');
     const btnExitLobby = document.getElementById('btn-exit-lobby');
-    const btnMenu = document.getElementById('btn-menu');
     const btnMute = document.getElementById('btn-mute');
     const btnRetro = document.getElementById('btn-retro');
     const btnTabletBack = document.getElementById('btn-tablet-back');
@@ -2697,7 +2681,6 @@
     const throwMeter = document.getElementById('throw-meter');
     const throwFill = document.getElementById('throw-fill');
     const scorePopup = document.getElementById('score-popup');
-    const hintBall = document.getElementById('hint-ball');
 
     // =========================================================================
     // 8B. DYNAMIC 3D BASKETBALL & SHADOW MESHES + MINI-GAME STATE
@@ -2930,8 +2913,6 @@
     function updateUIState() {
       sceneLabel.textContent = currentScene.hudName;
       pauseSubtitle.innerHTML = currentScene.pauseSub;
-      hintTablet.style.display = currentScene.tablet ? '' : 'none';
-      hintBall.style.display = currentScene.hoop ? '' : 'none';
       hoopPill.style.display = currentScene.hoop ? '' : 'none';
       hoopScoreEl.textContent = String(bball.hoopScore);
       btnExitLobby.classList.toggle('hidden', currentScene.id === 'lobby');
@@ -2945,21 +2926,11 @@
         lockBanner.classList.remove('visible');
         throwMeter.classList.remove('visible');
         canvas.classList.remove('playing');
-        btnMenu.textContent = 'Back (Esc)';
-        modeNote.textContent = 'Level Select Tablet • Press Back or Esc to exit';
       } else if (isPlaying) {
         overlay.classList.add('hidden');
         tabletOverlay.classList.add('hidden');
         crosshair.classList.add('visible');
         canvas.classList.add('playing');
-        btnMenu.textContent = 'Pause (Esc)';
-        if (bball.held && currentScene.hoop) {
-          modeNote.textContent = 'Holding Basketball • Tap/Hold Left-Click to throw • E to drop';
-        } else if (pointerLocked) {
-          modeNote.textContent = 'Mouse locked (360°) • Esc to pause';
-        } else {
-          modeNote.textContent = 'Click anywhere for 360° mouse lock • Esc to pause';
-        }
         lockBanner.classList.toggle('visible', !pointerLocked && !bball.held);
       } else {
         overlay.classList.remove('hidden');
@@ -2969,8 +2940,6 @@
         lockBanner.classList.remove('visible');
         throwMeter.classList.remove('visible');
         canvas.classList.remove('playing');
-        btnMenu.textContent = 'Resume';
-        modeNote.textContent = 'Paused • Mouse free • Press Esc or Resume';
       }
     }
 
@@ -3090,13 +3059,6 @@
     btnExitLobby.addEventListener('click', (e) => {
       e.stopPropagation();
       teleportToScene('lobby', 'RETURNING TO CABIN LOBBY...', true);
-    });
-
-    btnMenu.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (tabletOpen) closeTablet(true);
-      else if (isPlaying) pausePlaying();
-      else startPlaying(true);
     });
 
     btnTabletBack.addEventListener('click', (e) => {
@@ -3697,7 +3659,7 @@
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
         } else if (nextPrompt === 'ball') {
-          interactPrompt.innerHTML = '<span class="keycap">E</span> Pick up Basketball';
+          interactPrompt.innerHTML = '<span class="keycap">E</span> Pick up';
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
         } else {
