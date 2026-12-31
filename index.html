@@ -789,6 +789,99 @@
       border-color: rgba(255, 165, 65, 0.6);
     }
 
+    /* Floating 3D-projected Dinosaur Info Cards */
+    #dino-labels-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 4;
+    }
+
+    .dino-tag {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 5px 9px 6px;
+      border-radius: 9px;
+      background: rgba(12, 22, 34, 0.86);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      color: #f4f8ff;
+      white-space: nowrap;
+      transform-origin: center bottom;
+      will-change: transform, opacity;
+    }
+
+    .dino-tag-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.1;
+    }
+
+    .dino-num {
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffe26a;
+      background: rgba(255, 226, 106, 0.16);
+      border: 1px solid rgba(255, 226, 106, 0.42);
+      border-radius: 5px;
+      padding: 1px 5px;
+      letter-spacing: 0.03em;
+    }
+
+    .dino-name {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    }
+
+    .dino-tag-meta {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .dino-size {
+      color: #cfe6ff;
+      background: rgba(255, 255, 255, 0.10);
+      border-radius: 5px;
+      padding: 2px 6px;
+    }
+
+    .dino-diet {
+      border-radius: 5px;
+      padding: 2px 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .dino-diet.herbivore {
+      background: rgba(48, 179, 88, 0.28);
+      border: 1px solid rgba(90, 232, 130, 0.65);
+      color: #8fffab;
+    }
+
+    .dino-diet.carnivore {
+      background: rgba(224, 68, 52, 0.30);
+      border: 1px solid rgba(255, 118, 102, 0.70);
+      color: #ffaaa0;
+    }
+
+    .dino-diet.omnivore {
+      background: rgba(235, 165, 38, 0.30);
+      border: 1px solid rgba(255, 206, 92, 0.72);
+      color: #ffe28f;
+    }
+
     @media (max-width: 600px) {
       .controls-bar {
         font-size: 11px;
@@ -807,6 +900,7 @@
 <body>
   <div id="game-wrap">
     <canvas id="glcanvas" tabindex="0"></canvas>
+    <div id="dino-labels-layer" aria-hidden="true"></div>
 
     <div id="crosshair" aria-hidden="true">
       <div id="crosshair-dot"></div>
@@ -934,8 +1028,8 @@
 
         <div class="controls-grid">
           <div class="control-item">
-            <strong>W / A / S / D</strong>
-            Move forward, back &amp; strafe
+            <strong>W A S D + Shift</strong>
+            Move &amp; hold Shift to sprint
           </div>
           <div class="control-item">
             <strong>Mouse</strong>
@@ -3564,12 +3658,13 @@
       // 7F. Spawn All 12 Low-Poly Dinosaurs Across Fern Valley!
       const dinoMeshes = DinoBuilder.buildAll();
       const dinos = [];
-      function spawnLandDino(name, type, x, z, yaw, scale, colR, colH, shadowScale, phase) {
+      function spawnLandDino(num, name, size, diet, type, x, z, yaw, scale, colR, colH, shadowScale, labelY, phase) {
         const gy = sampleGroundHeight(x, z);
         dinos.push({
-          name, type, kind: 'land',
+          num, name, size, diet, type, kind: 'land',
           mesh: dinoMeshes[type],
-          x, y: gy, z, yaw, scale, shadowScale, phase
+          x, y: gy, z, curX: x, curY: gy, curZ: z,
+          yaw, scale, shadowScale, labelY, phase
         });
         colliders.push({
           minX: x - colR, maxX: x + colR,
@@ -3580,42 +3675,48 @@
       }
 
       // 9 Grounded Land Dinosaurs (curated scenic layout across the 44m × 44m meadow)
-      spawnLandDino('Brachiosaurus',      'brachiosaurus',      -11.5,  -2.0,  1.20, 1.05, 1.35, 4.2, 4.6, 0.2);
-      spawnLandDino('T-Rex',              'trex',                 2.2, -12.0, -0.15, 1.05, 1.25, 3.6, 3.8, 1.1);
-      spawnLandDino('Stegosaurus',        'stegosaurus',         -7.2,  -2.2,  1.35, 0.95, 1.15, 2.5, 3.4, 2.0);
-      spawnLandDino('Triceratops',        'triceratops',         -2.2,  -4.2,  0.42, 0.98, 1.20, 2.2, 3.5, 2.8);
-      spawnLandDino('Ankylosaurus',       'ankylosaurus',         4.5,  -1.8, -1.10, 0.95, 1.10, 1.5, 3.0, 3.6);
-      spawnLandDino('Spinosaurus',        'spinosaurus',        -11.8, -14.8,  1.06, 1.02, 1.30, 4.4, 4.0, 4.4);
-      spawnLandDino('Iguanodon',          'iguanodon',           13.5,  -4.2, -1.35, 0.95, 1.05, 2.4, 3.0, 5.1);
-      spawnLandDino('Pachycephalosaurus', 'pachycephalosaurus',  -4.6, -12.8,  0.90, 1.00, 0.72, 1.5, 1.9, 5.9);
-      spawnLandDino('Velociraptor',       'velociraptor',         2.4,  -0.5, -0.90, 1.05, 0.55, 1.2, 1.4, 0.7);
+      spawnLandDino( 1, 'Brachiosaurus',      'Huge',   'Herbivore', 'brachiosaurus',      -11.5,  -2.0,  1.20, 1.05, 1.35, 4.2, 4.6, 9.45, 0.2);
+      spawnLandDino( 2, 'T-Rex',              'Large',  'Carnivore', 'trex',                 2.2, -12.0, -0.15, 1.05, 1.25, 3.6, 3.8, 4.25, 1.1);
+      spawnLandDino( 3, 'Stegosaurus',        'Large',  'Herbivore', 'stegosaurus',         -7.2,  -2.2,  1.35, 0.95, 1.15, 2.5, 3.4, 3.55, 2.0);
+      spawnLandDino( 4, 'Triceratops',        'Large',  'Herbivore', 'triceratops',         -2.2,  -4.2,  0.42, 0.98, 1.20, 2.2, 3.5, 2.95, 2.8);
+      spawnLandDino( 5, 'Ankylosaurus',       'Medium', 'Herbivore', 'ankylosaurus',         4.5,  -1.8, -1.10, 0.95, 1.10, 1.5, 3.0, 2.10, 3.6);
+      spawnLandDino( 6, 'Spinosaurus',        'Huge',   'Carnivore', 'spinosaurus',        -11.8, -14.8,  1.06, 1.02, 1.30, 4.4, 4.0, 5.15, 4.4);
+      spawnLandDino( 7, 'Iguanodon',          'Medium', 'Herbivore', 'iguanodon',           13.5,  -4.2, -1.35, 0.95, 1.05, 2.4, 3.0, 2.65, 5.1);
+      spawnLandDino( 8, 'Pachycephalosaurus', 'Small',  'Omnivore',  'pachycephalosaurus',  -4.6, -12.8,  0.90, 1.00, 0.72, 1.5, 1.9, 2.00, 5.9);
+      spawnLandDino( 9, 'Velociraptor',       'Small',  'Carnivore', 'velociraptor',         2.4,  -0.5, -0.90, 1.05, 0.55, 1.2, 1.4, 1.75, 0.7);
 
       // 2 Marine Dinosaurs gently gliding in the Level 1 pond!
       dinos.push({
-        name: 'Plesiosaurus', type: 'plesiosaurus', kind: 'swim',
+        num: 10, name: 'Plesiosaurus', size: 'Large', diet: 'Carnivore',
+        type: 'plesiosaurus', kind: 'swim',
         mesh: dinoMeshes.plesiosaurus,
         cx: POND_X - 1.2, cz: POND_Z - 0.8,
+        curX: POND_X - 1.2, curY: POND_WATER_Y, curZ: POND_Z - 0.8,
         orbitRx: 1.9, orbitRz: 1.4,
         speed: 0.34, waterY: POND_WATER_Y - 0.14,
-        scale: 0.72, phase: 0.4
+        scale: 0.72, labelY: 1.55, phase: 0.4
       });
       dinos.push({
-        name: 'Mosasaurus', type: 'mosasaurus', kind: 'swim',
+        num: 11, name: 'Mosasaurus', size: 'Huge', diet: 'Carnivore',
+        type: 'mosasaurus', kind: 'swim',
         mesh: dinoMeshes.mosasaurus,
         cx: POND_X + 1.0, cz: POND_Z + 0.9,
+        curX: POND_X + 1.0, curY: POND_WATER_Y, curZ: POND_Z + 0.9,
         orbitRx: 2.1, orbitRz: 1.5,
         speed: -0.28, waterY: POND_WATER_Y - 0.16,
-        scale: 0.70, phase: 2.6
+        scale: 0.70, labelY: 1.65, phase: 2.6
       });
 
       // 1 Flying Pteranodon soaring & flapping overhead across Fern Valley!
       dinos.push({
-        name: 'Pteranodon', type: 'pteranodon', kind: 'fly',
+        num: 12, name: 'Pteranodon', size: 'Medium', diet: 'Carnivore',
+        type: 'pteranodon', kind: 'fly',
         mesh: dinoMeshes.pteranodon,
         cx: 0.0, cz: -3.5,
+        curX: 0.0, curY: 9.2, curZ: -3.5,
         orbitRx: 13.5, orbitRz: 10.5,
         speed: 0.36, baseY: 9.2,
-        scale: 1.08, phase: 0.9
+        scale: 1.08, labelY: 1.15, phase: 0.9
       });
 
       const batchList = Object.values(batches);
@@ -3658,6 +3759,7 @@
     const PLAYER_EYE_HEIGHT = 1.72;
     const PLAYER_RADIUS = 0.45;
     const MOVE_SPEED = 8.2;
+    const SPRINT_SPEED = 13.8;
     const GROUND_ACCEL = 58.0;
     const AIR_ACCEL = 18.0;
     const GRAVITY = 24.5;
@@ -3674,7 +3776,9 @@
       bobPhase: 0,
       bobAmount: 0,
       stepAccum: 0,
-      landDip: 0
+      landDip: 0,
+      sprinting: false,
+      fov: 70.0
     };
 
     function spawnPlayerInScene(scene) {
@@ -3692,6 +3796,8 @@
       player.bobAmount = 0;
       player.stepAccum = 0;
       player.landDip = 0;
+      player.sprinting = false;
+      player.fov = 70.0;
     }
 
     spawnPlayerInScene(currentScene);
@@ -3735,6 +3841,79 @@
     const throwMeter = document.getElementById('throw-meter');
     const throwFill = document.getElementById('throw-fill');
     const scorePopup = document.getElementById('score-popup');
+    const dinoLabelsLayer = document.getElementById('dino-labels-layer');
+
+    function initDinoLabels(scene) {
+      if (!scene.dinos) return;
+      for (const d of scene.dinos) {
+        if (d.labelEl) continue;
+        const el = document.createElement('div');
+        el.className = 'dino-tag';
+        const numStr = '#' + String(d.num).padStart(2, '0');
+        const dietCls = d.diet.toLowerCase();
+        el.innerHTML =
+          `<div class="dino-tag-header">` +
+            `<span class="dino-num">${numStr}</span>` +
+            `<span class="dino-name">${d.name}</span>` +
+          `</div>` +
+          `<div class="dino-tag-meta">` +
+            `<span class="dino-size">Size: ${d.size}</span>` +
+            `<span class="dino-diet ${dietCls}">${d.diet}</span>` +
+          `</div>`;
+        dinoLabelsLayer.appendChild(el);
+        d.labelEl = el;
+      }
+    }
+    initDinoLabels(scenes.level1);
+
+    function updateDinoLabels(viewProj, camX, camY, camZ) {
+      const show = isPlaying && !tabletOpen && !transitioning && currentScene.dinos && currentScene.dinos.length > 0;
+      const vw = canvas.clientWidth || window.innerWidth;
+      const vh = canvas.clientHeight || window.innerHeight;
+      const allDinos = scenes.level1.dinos || [];
+
+      for (const d of allDinos) {
+        const el = d.labelEl;
+        if (!el) continue;
+        if (!show || currentScene !== scenes.level1) {
+          if (el.style.display !== 'none') el.style.display = 'none';
+          continue;
+        }
+        const wx = d.curX;
+        const wy = d.curY + d.labelY;
+        const wz = d.curZ;
+
+        const cx = viewProj[0] * wx + viewProj[4] * wy + viewProj[8]  * wz + viewProj[12];
+        const cy = viewProj[1] * wx + viewProj[5] * wy + viewProj[9]  * wz + viewProj[13];
+        const cz = viewProj[2] * wx + viewProj[6] * wy + viewProj[10] * wz + viewProj[14];
+        const cw = viewProj[3] * wx + viewProj[7] * wy + viewProj[11] * wz + viewProj[15];
+
+        if (cw <= 0.25) {
+          if (el.style.display !== 'none') el.style.display = 'none';
+          continue;
+        }
+
+        const ndcX = cx / cw;
+        const ndcY = cy / cw;
+        const ndcZ = cz / cw;
+        const dist = Math.hypot(wx - camX, wy - camY, wz - camZ);
+
+        if (ndcZ < -1 || ndcZ > 1 || Math.abs(ndcX) > 1.12 || Math.abs(ndcY) > 1.12 || dist > 44) {
+          if (el.style.display !== 'none') el.style.display = 'none';
+          continue;
+        }
+
+        const sx = (ndcX * 0.5 + 0.5) * vw;
+        const sy = (0.5 - ndcY * 0.5) * vh;
+        const scale = Math.max(0.68, Math.min(1.04, 1.08 - dist * 0.015));
+        const alpha = dist > 35 ? Math.max(0, 1 - (dist - 35) / 9) : 1;
+
+        el.style.display = 'flex';
+        el.style.opacity = alpha.toFixed(2);
+        el.style.zIndex = String(1000 - Math.round(dist * 10));
+        el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%) scale(${scale.toFixed(3)})`;
+      }
+    }
 
     // =========================================================================
     // 8B. DYNAMIC 3D BASKETBALL & SHADOW MESHES + MINI-GAME STATE
@@ -4414,8 +4593,11 @@
         dirZ /= dirLen;
       }
 
-      const targetVX = dirX * MOVE_SPEED;
-      const targetVZ = dirZ * MOVE_SPEED;
+      const wantsSprint = !!(keys.ShiftLeft || keys.ShiftRight) && dirLen > 0.001;
+      player.sprinting = wantsSprint;
+      const moveSpeed = wantsSprint ? SPRINT_SPEED : MOVE_SPEED;
+      const targetVX = dirX * moveSpeed;
+      const targetVZ = dirZ * moveSpeed;
       const accel = player.onGround ? GROUND_ACCEL : AIR_ACCEL;
       const blend = Math.min(1.0, accel * dt);
       player.vx += (targetVX - player.vx) * blend;
@@ -4521,12 +4703,15 @@
       player.landDip += (0 - player.landDip) * Math.min(1, 14 * dt);
 
       const horizSpeed = Math.hypot(player.vx, player.vz);
+      const targetFov = (player.sprinting && horizSpeed > MOVE_SPEED * 0.85) ? 76.5 : 70.0;
+      player.fov += (targetFov - player.fov) * Math.min(1, 10 * dt);
+
       if (player.onGround && horizSpeed > 0.6) {
-        const speedRatio = Math.min(1, horizSpeed / MOVE_SPEED);
+        const speedRatio = Math.min(1.35, horizSpeed / MOVE_SPEED);
         player.bobPhase += dt * 11.2 * speedRatio;
-        player.bobAmount += (speedRatio - player.bobAmount) * Math.min(1, 12 * dt);
+        player.bobAmount += (Math.min(1.2, speedRatio) - player.bobAmount) * Math.min(1, 12 * dt);
         player.stepAccum += horizSpeed * dt;
-        if (player.stepAccum > 2.65) {
+        if (player.stepAccum > (player.sprinting ? 3.15 : 2.65)) {
           player.stepAccum = 0;
           SFX.playStep(player.groundMat);
         }
@@ -4806,7 +4991,8 @@
       }
 
       const aspect = canvas.width / Math.max(1, canvas.height);
-      const proj = Mat4.perspective((70 * Math.PI) / 180, aspect, 0.12, 240.0);
+      const activeFov = tabletOpen ? 70.0 : player.fov;
+      const proj = Mat4.perspective((activeFov * Math.PI) / 180, aspect, 0.12, 240.0);
       const view = Mat4.fpsView(camX, camY, camZ, camYaw, camPitch);
       const viewProj = Mat4.multiply(proj, view);
 
@@ -4908,6 +5094,8 @@
             const pitch = Math.sin(worldTime * 1.35 + d.phase) * 0.022;
             const roll = Math.cos(worldTime * 1.05 + d.phase) * 0.015;
 
+            d.curX = d.x; d.curY = d.y + bob; d.curZ = d.z;
+
             // Grounded soft contact shadow
             const shMat = Mat4.trs(d.x, d.y + 0.04, d.z, 0, 0, 0, d.shadowScale);
             drawBatch(shadowMesh, shMat);
@@ -4925,6 +5113,8 @@
             const pitch = Math.cos(worldTime * 2.6 + d.phase) * 0.04;
             const roll = Math.sin(worldTime * 1.9 + d.phase) * 0.06;
 
+            d.curX = x; d.curY = d.waterY + bob; d.curZ = z;
+
             const mat = Mat4.trs(x, d.waterY + bob, z, pitch, yaw, roll, d.scale);
             for (const p of d.mesh.parts) drawBatch(p.batch, mat);
           } else if (d.kind === 'fly') {
@@ -4937,6 +5127,8 @@
             const yaw = Math.atan2(vx, vz);
             const bank = -0.22;
             const pitch = Math.cos(worldTime * 1.4 + d.phase) * 0.06;
+
+            d.curX = x; d.curY = y; d.curZ = z;
 
             const bodyMat = Mat4.trs(x, y, z, pitch, yaw, bank, d.scale);
             for (const p of d.mesh.parts) drawBatch(p.batch, bodyMat);
@@ -4956,6 +5148,8 @@
       gl.disableVertexAttribArray(worldLoc.aNormal);
       gl.disableVertexAttribArray(worldLoc.aUV);
       gl.disableVertexAttribArray(worldLoc.aColor);
+
+      updateDinoLabels(viewProj, camX, camY, camZ);
 
       hudTimer += dt;
       if (hudTimer > 0.1) {
