@@ -1401,10 +1401,12 @@
       </div>
       <div class="hud-badge-row">
         <div class="hud-pill" id="hoop-pill">Hoops: <span id="hoop-score">0</span></div>
+        <div class="hud-pill" id="money-pill" style="color:#8dffaa;border-color:rgba(100,235,130,0.45);font-weight:800;">$<span id="money-value">0</span></div>
         <button class="hud-btn" id="btn-retro" title="Toggle low-res pixel mode">Res: OFF</button>
         <button class="hud-btn" id="btn-mute" title="Toggle sound effects">SFX: ON</button>
       </div>
     </div>
+    <div id="money-burst-layer" style="position:fixed;inset:0;pointer-events:none;z-index:26;overflow:hidden;"></div>
 
     <!-- Level-Select Tablet Overlay (Cabin Lobby) -->
     <div id="tablet-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Level Select Tablet">
@@ -8882,9 +8884,126 @@
       }
       if (bestDino) {
         j.ropeTarget = bestDino;
+        j.ropeAnim = null;
         j.ropeLen = Math.min(26.0, Math.max(7.5, Math.hypot(bestDino.curX - j.x, bestDino.curZ - j.z)));
+      } else {
+        // Missed! Play visible rope launch-out and retract-back animation so it's obvious you fired!
+        j.ropeAnim = {
+          dirX: fx, dirY: fy, dirZ: fz,
+          maxDist: 44.0,
+          t: 0,
+          dur: 0.70
+        };
       }
     }
+
+    // Dinosaur capture values (basic #13/#14 worth very little; main dinos worth much more!)
+    const DINO_BASE_VALUES = {
+      13: 40,   // Diatryma (basic)
+      14: 50,   // Edmontosaurus (basic)
+      7:  120,  // Iguanodon
+      9:  180,  // Velociraptor
+      8:  250,  // Pachycephalosaurus (main Level 1)
+      12: 300,  // Pteranodon
+      3:  450,  // Stegosaurus (main Level 1)
+      5:  550,  // Ankylosaurus (main Level 1)
+      4:  600,  // Triceratops
+      10: 700,  // Plesiosaurus
+      1:  800,  // Brachiosaurus
+      11: 900,  // Mosasaurus
+      2:  950,  // T-Rex
+      6:  1050  // Spinosaurus
+    };
+
+    window.__playerMoney = 0;
+    const moneyValueEl = document.getElementById('money-value');
+    const moneyBurstLayerEl = document.getElementById('money-burst-layer');
+
+    function spawnMoneyBurst(amount) {
+      if (!moneyBurstLayerEl) return;
+      const cx = (window.innerWidth || 1280) * 0.5;
+      const cy = (window.innerHeight || 720) * 0.44;
+      // Floating +$amount banner
+      const main = document.createElement('div');
+      main.textContent = `+$${amount}`;
+      main.style.cssText =
+        `position:fixed;left:${cx}px;top:${cy}px;transform:translate(-50%,-50%);` +
+        `font-size:32px;font-weight:900;color:#7dff9a;text-shadow:0 3px 10px rgba(0,0,0,0.85),0 0 18px rgba(80,255,120,0.6);` +
+        `transition:transform 1.35s ease-out,opacity 1.35s ease-out;opacity:1;pointer-events:none;font-family:system-ui,sans-serif;`;
+      moneyBurstLayerEl.appendChild(main);
+      requestAnimationFrame(() => {
+        main.style.transform = 'translate(-50%, -135px) scale(1.18)';
+        main.style.opacity = '0';
+      });
+      setTimeout(() => main.remove(), 1450);
+
+      // Shower of floating $ symbols!
+      for (let i = 0; i < 14; i++) {
+        const sym = document.createElement('div');
+        sym.textContent = '$';
+        const ox = (Math.random() - 0.5) * 180;
+        const oy = (Math.random() - 0.5) * 60;
+        const dx = (Math.random() - 0.5) * 260;
+        const dy = -120 - Math.random() * 160;
+        const sz = 20 + Math.floor(Math.random() * 18);
+        sym.style.cssText =
+          `position:fixed;left:${cx + ox}px;top:${cy + oy}px;transform:translate(-50%,-50%) scale(0.8);` +
+          `font-size:${sz}px;font-weight:900;color:${i % 2 === 0 ? '#8dffaa' : '#ffe46b'};` +
+          `text-shadow:0 2px 6px rgba(0,0,0,0.8);transition:transform 1.2s ease-out,opacity 1.2s ease-out;opacity:1;pointer-events:none;`;
+        moneyBurstLayerEl.appendChild(sym);
+        requestAnimationFrame(() => {
+          sym.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${(Math.random() - 0.5) * 70}deg) scale(1.25)`;
+          sym.style.opacity = '0';
+        });
+        setTimeout(() => sym.remove(), 1300);
+      }
+    }
+
+    function cashInCapturedDino(dino, idx) {
+      const base = DINO_BASE_VALUES[dino.num] || 50;
+      const value = Math.round(base * (0.85 + Math.min(1.5, dino.scale || 1.0) * 0.25));
+      window.__playerMoney = (window.__playerMoney || 0) + value;
+      if (moneyValueEl) moneyValueEl.textContent = String(window.__playerMoney);
+
+      if (currentScene.jeep && currentScene.jeep.ropeTarget === dino) {
+        currentScene.jeep.ropeTarget = null;
+      }
+      if (dino.labelEl && dino.labelEl.parentNode) {
+        dino.labelEl.parentNode.removeChild(dino.labelEl);
+      }
+      if (dino.collider && currentScene.colliders) {
+        const ci = currentScene.colliders.indexOf(dino.collider);
+        if (ci >= 0) currentScene.colliders.splice(ci, 1);
+      }
+      currentScene.dinos.splice(idx, 1);
+      spawnMoneyBurst(value);
+    }
+
+    // Translucent flat circular capture drop-off zone ring (radius 1.0, scaled dynamically)
+    const captureRingMesh = (() => {
+      const b = new MeshBatch(textures.flatWhite);
+      const segs = 28;
+      const rIn = 0.86, rOut = 1.0;
+      const ringCol = [0.28, 0.98, 0.48];
+      const fillCol = [0.24, 0.90, 0.42];
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        b.addQuad(
+          [c0 * rIn,  0.04, s0 * rIn],
+          [c0 * rOut, 0.04, s0 * rOut],
+          [c1 * rOut, 0.04, s1 * rOut],
+          [c1 * rIn,  0.04, s1 * rIn],
+          [0, 0], [1, 0], [1, 1], [0, 1], ringCol, ringCol, ringCol, ringCol
+        );
+        // Subtle inner disc
+        b.addTri([0, 0.02, 0], [c0 * rIn, 0.02, s0 * rIn], [c1 * rIn, 0.02, s1 * rIn], [0, 0], [1, 0], [0, 1], fillCol, fillCol, fillCol);
+      }
+      b.upload();
+      return b;
+    })();
 
     function findNearestTree(x, z, maxDist = 55.0) {
       if (!currentScene || !currentScene.worldTrees) return null;
@@ -8937,16 +9056,19 @@
         tr.z += tr.vz * dt;
         tr.rx += tr.vrx * dt;
         tr.rz += tr.vrz * dt;
-        // Player hit check (15% HP damage + knockback!)
-        if (!tr.hitPlayer && (!currentScene.jeep || currentScene.jeep.seatIndex < 0)) {
-          const dP = Math.hypot(tr.x - player.x, tr.y - (player.y + 1.0), tr.z - player.z);
-          if (dP < 2.15) {
+        // Friendly, accurate hitbox matching the real falling/flying tree trunk + canopy!
+        const speed = Math.hypot(tr.vx, tr.vy, tr.vz);
+        if (!tr.hitPlayer && speed > 2.2) {
+          const sc = tr.scale || 1.0;
+          const hitRad = Math.min(3.4, Math.max(2.1, 1.85 * sc));
+          const horiz = Math.hypot(tr.x - player.x, tr.z - player.z);
+          const treeLow = tr.y - 1.4 * sc;
+          const treeHigh = tr.y + 4.2 * sc;
+          const vertHit = (player.y + 1.8 >= treeLow) && (player.y <= treeHigh);
+          if (horiz <= hitRad && vertHit) {
             tr.hitPlayer = true;
-            applyPlayerDamage(15);
-            const kd = Math.hypot(tr.vx, tr.vz) || 1;
-            player.vx += (tr.vx / kd) * 14.0;
-            player.vz += (tr.vz / kd) * 14.0;
-            player.vy = Math.max(player.vy, 5.5);
+            // Big tree landing on player = MAX damage (instant KO)!
+            applyPlayerDamage(100);
           }
         }
         const gy = currentScene.groundHeight(tr.x, tr.z);
@@ -9172,6 +9294,7 @@
           }
         }
         if (hitDinoObj) {
+          hitDinoObj.hitAnim = 1.0;
           d.x = nx; d.y = ny; d.z = nz;
           d.stuck = true;
           d.attachedDino = hitDinoObj;
@@ -9613,7 +9736,15 @@
 
       // Pass 4: Animated Low-Poly Dinosaurs (Level 1: Fern Valley)
       if (currentScene.dinos && currentScene.dinos.length > 0) {
-        for (const d of currentScene.dinos) {
+        const capBoatX = currentScene.boat ? currentScene.boat.x : null;
+        const capBoatZ = currentScene.boat ? (currentScene.boat.z - 20.0) : null;
+        for (let di = currentScene.dinos.length - 1; di >= 0; di--) {
+          const d = currentScene.dinos[di];
+          // Check sleeping dino capture cash-in near the Expedition Boat
+          if (d.asleep && capBoatX !== null && Math.hypot((d.curX || d.x) - capBoatX, (d.curZ || d.z) - capBoatZ) <= 12.0) {
+            cashInCapturedDino(d, di);
+            continue;
+          }
           // Slow wake meter regeneration: 25% of previous rate (+0.55%/sec)
           if (d.wake !== undefined && d.wake < 100) {
             d.wake = Math.min(100, d.wake + 0.55 * dt);
@@ -9800,6 +9931,22 @@
                 }
               } else if (d.animState === 'flee') {
                 d.targetYaw = Math.atan2(-dxP, -dzP);
+                // If the player catches up close to a fleeing fighter/carnivore, turn back and counter-attack!
+                if (!player.flying) {
+                  if (d.num === 13 && distToPlayer < 10.5) {
+                    d.animState = 'bite';
+                    d.stateTimer = 3.2;
+                    d.angryTime = 0;
+                  } else if (d.num === 8 && distToPlayer < 10.5) {
+                    d.animState = 'charge';
+                    d.stateTimer = 3.5;
+                    d.angryTime = 0;
+                  } else if ((d.num === 3 || d.num === 5) && distToPlayer < 11.5) {
+                    d.animState = 'tailSwing';
+                    d.stateTimer = 2.8;
+                    d.angryTime = 0;
+                  }
+                }
               }
 
               // Smooth yaw turn toward targetYaw
@@ -9849,12 +9996,15 @@
                   }
                 }
 
-                // Natural lively body bounce, hip waddle roll, and body/tail swing!
-                const bobAmp = (isFast ? 0.20 : 0.095) * Math.min(1.6, sc);
-                stepBob = Math.abs(Math.sin(d.gaitPhase)) * bobAmp;
-                animRoll = Math.sin(d.gaitPhase) * (isFast ? 0.10 : 0.058);
-                animYawOff = Math.sin(d.gaitPhase) * (isFast ? 0.14 : 0.088);
-                animPitch = (d.animState === 'charge' ? 0.26 : (isFast ? 0.10 : 0.015)) + Math.cos(d.gaitPhase * 2.0) * (isFast ? 0.045 : 0.025);
+                // Richer dual-harmonic body bounce, hip waddle roll, and body/tail swing!
+                const bobAmp = (isFast ? 0.24 : 0.115) * Math.min(1.7, sc);
+                const gp = d.gaitPhase;
+                stepBob = (Math.abs(Math.sin(gp)) * 0.85 + Math.abs(Math.sin(gp * 2.0 + 0.4)) * 0.15) * bobAmp;
+                animRoll = Math.sin(gp) * (isFast ? 0.125 : 0.072) + Math.sin(gp * 2.0) * (isFast ? 0.025 : 0.012);
+                animYawOff = Math.sin(gp) * (isFast ? 0.17 : 0.105) + Math.cos(gp * 0.5) * (isFast ? 0.035 : 0.02);
+                animPitch = (d.animState === 'charge' ? 0.28 : (d.animState === 'flee' ? 0.14 : (isFast ? 0.11 : 0.018)))
+                  + Math.cos(gp * 2.0) * (isFast ? 0.062 : 0.032)
+                  + Math.sin(gp) * (isFast ? 0.028 : 0.014);
               } else if (d.animState === 'tailSwing') {
                 // #3 Stegosaurus & #5 Ankylosaurus CLOSE-RANGE defensive tail swing!
                 const swingSpeed = 7.2;
@@ -9895,6 +10045,16 @@
             } else {
               stepBob = Math.sin(worldTime * 2.1 + d.phase) * 0.022;
               animYawOff = Math.sin(worldTime * 0.68 + d.phase) * 0.055;
+            }
+
+            // Tactile hit-recoil flinch when struck by a tranquilizer dart
+            if (d.hitAnim && d.hitAnim > 0) {
+              d.hitAnim = Math.max(0, d.hitAnim - dt * 2.6);
+              const hEnv = d.hitAnim;
+              animPitch -= Math.sin(hEnv * Math.PI) * 0.24;
+              animRoll += Math.sin(hEnv * 26.0) * 0.14 * hEnv;
+              animYawOff += Math.cos(hEnv * 22.0) * 0.12 * hEnv;
+              stepBob += Math.sin(hEnv * Math.PI) * 0.12 * Math.min(1.5, d.scale || 1.0);
             }
 
             const rollTarget = d.asleep ? Math.PI * 0.48 : animRoll;
@@ -10039,7 +10199,7 @@
           }
         }
       }
-      // Pass 4D-1: Visible Taut 3D Towing Rope (Jeep Rear Turret -> Attached Dinosaur!)
+      // Pass 4D-1: Visible Taut 3D Towing Rope (Jeep Rear Turret -> Attached Dinosaur!) + Miss Retract Animation
       if (currentScene.jeep && currentScene.jeep.ropeTarget) {
         const j = currentScene.jeep;
         const d = j.ropeTarget;
@@ -10064,6 +10224,50 @@
           segMat[10] *= rLen;
           drawBatch(ropeSegMesh, segMat);
         }
+      } else if (currentScene.jeep && currentScene.jeep.ropeAnim) {
+        const j = currentScene.jeep;
+        const ra = j.ropeAnim;
+        ra.t += dt;
+        if (ra.t >= ra.dur) {
+          j.ropeAnim = null;
+        } else {
+          const u = ra.t / ra.dur;
+          const rLen = ra.maxDist * Math.sin(u * Math.PI); // Shoot straight out then reel back!
+          if (rLen > 0.25) {
+            const cyJ = Math.cos(j.yaw), syJ = Math.sin(j.yaw);
+            const ax = j.x + 2.55 * syJ;
+            const ay = j.y + 2.70;
+            const az = j.z + 2.55 * cyJ;
+            const bx = ax + ra.dirX * rLen;
+            const by = ay + ra.dirY * rLen;
+            const bz = az + ra.dirZ * rLen;
+            const mx = (ax + bx) * 0.5, my = (ay + by) * 0.5, mz = (az + bz) * 0.5;
+            const horiz = Math.hypot(ra.dirX, ra.dirZ) || 0.001;
+            const rYaw = Math.atan2(ra.dirX, ra.dirZ);
+            const rPitch = -Math.atan2(ra.dirY, horiz);
+            const segMat = Mat4.trs(mx, my, mz, rPitch, rYaw, 0, 1.0);
+            segMat[8]  *= rLen;
+            segMat[9]  *= rLen;
+            segMat[10] *= rLen;
+            drawBatch(ropeSegMesh, segMat);
+          }
+        }
+      }
+
+      // Pass 4D-2: Translucent Capture Drop-Off Circle near the Expedition Boat
+      if (currentScene.id === 'level1' && currentScene.boat) {
+        const czX = currentScene.boat.x;
+        const czZ = currentScene.boat.z - 20.0;
+        const wLvl = (currentScene.waterLevel !== undefined) ? currentScene.waterLevel : 0;
+        const czY = Math.max(wLvl + 0.14, currentScene.groundHeight(czX, czZ) + 0.14);
+        const pulse = 1.0 + Math.sin(worldTime * 2.6) * 0.025;
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+        gl.blendColor(0, 0, 0, 0.36);
+        gl.depthMask(false);
+        drawBatch(captureRingMesh, Mat4.trs(czX, czY, czZ, 0, 0, 0, 12.0 * pulse));
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
       }
       // Pass 4D: Flying Tree Projectiles (real trees uprooted & launched toward player!)
       if (flyingTrees.length > 0 && currentScene.id === 'level1') {
