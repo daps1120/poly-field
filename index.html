@@ -5207,39 +5207,46 @@
       // -----------------------------------------------------------------------
       function buildPlesiosaurus() {
         const b = new MeshBatch(textures.flatWhite);
+        const nb = new MeshBatch(textures.flatWhite);
         const teal = [0.05, 0.45, 0.54];
         const aqua = [0.30, 0.72, 0.80];
         const pink = [0.90, 0.36, 0.44];
 
-        // Tail -> Teardrop Body -> Long Outstretched Serpentine Neck -> Head
+        // Tail -> Teardrop Body (sits cleanly ON/IN the water!)
         addLoft(b, [
           [0, 0.36, -2.55, 0.06, 0.06, teal, aqua],
           [0, 0.38, -1.75, 0.22, 0.20, teal, aqua],
           [0, 0.44, -0.85, 0.56, 0.42, teal, aqua],
           [0, 0.48,  0.05, 0.74, 0.48, teal, aqua],
           [0, 0.46,  0.90, 0.54, 0.38, teal, aqua],
-          [0, 0.48,  1.65, 0.24, 0.22, teal, aqua],
-          [0, 0.58,  2.55, 0.17, 0.16, teal, aqua],
-          [0, 0.70,  3.45, 0.15, 0.14, teal, aqua],
-          [0, 0.76,  4.20, 0.18, 0.16, teal, teal],
-          [0, 0.74,  4.68, 0.12, 0.11, teal, teal]
+          [0, 0.48,  1.28, 0.34, 0.30, teal, aqua]
         ], 6, true, true, -0.10);
 
-        // Open pink lower jaw + sharp white carnivore teeth
+        // Articulated Long Serpentine Neck + Head (local origin = shoulder pivot [0, 0.48, 0.90])
+        addLoft(nb, [
+          [0, 0.00, 0.00, 0.30, 0.28, teal, aqua],
+          [0, 0.32, 0.72, 0.23, 0.21, teal, aqua],
+          [0, 0.86, 1.48, 0.18, 0.17, teal, aqua],
+          [0, 1.42, 2.18, 0.16, 0.15, teal, aqua],
+          [0, 1.72, 2.86, 0.19, 0.17, teal, teal],
+          [0, 1.70, 3.36, 0.13, 0.12, teal, teal]
+        ], 6, true, true, -0.10);
+
+        // Open pink lower jaw + sharp white carnivore teeth (on neck batch!)
         const plesTooth = [0.98, 0.98, 0.95];
-        addLoft(b, [
-          [0, 0.64, 4.22, 0.13, 0.06, pink, teal],
-          [0, 0.52, 4.62, 0.09, 0.05, pink, teal]
+        addLoft(nb, [
+          [0, 1.56, 2.88, 0.14, 0.06, pink, teal],
+          [0, 1.44, 3.30, 0.10, 0.05, pink, teal]
         ], 5, true, true, -0.1);
         for (const s of [-1, 1]) {
           for (let t = 0; t < 4; t++) {
-            const tz = 4.28 + t * 0.10;
+            const tz = 2.94 + t * 0.10;
             const tx = 0.105 - t * 0.012;
-            addSpike(b, [s * tx, 0.69, tz], [s * tx, 0.62, tz + 0.01], 0.016, 4, plesTooth, plesTooth);
-            addSpike(b, [s * tx * 0.85, 0.58 - t * 0.015, tz], [s * tx * 0.85, 0.64 - t * 0.015, tz + 0.01], 0.014, 4, plesTooth, plesTooth);
+            addSpike(nb, [s * tx, 1.63, tz], [s * tx, 1.56, tz + 0.01], 0.016, 4, plesTooth, plesTooth);
+            addSpike(nb, [s * tx * 0.85, 1.50 - t * 0.015, tz], [s * tx * 0.85, 1.57 - t * 0.015, tz + 0.01], 0.014, 4, plesTooth, plesTooth);
           }
         }
-        addEyes(b, 0.16, 0.82, 4.30, 0.048);
+        addEyes(nb, 0.17, 1.80, 2.98, 0.052);
 
         // 4 Sweeping Diamond Paddle Flippers!
         for (const s of [-1, 1]) {
@@ -5262,7 +5269,13 @@
         }
 
         b.upload();
-        return { parts: [{ batch: b }] };
+        nb.upload();
+        return {
+          parts: [{ batch: b }],
+          neck: nb,
+          neckPivot: [0, 0.48, 0.90],
+          mouthLocal: [0, 1.60, 3.36]
+        };
       }
 
       // -----------------------------------------------------------------------
@@ -5885,11 +5898,16 @@
         }
 
         if (isCanyon) {
-          // Terraced canyon mesas & ridges (matching reference canyon map!)
-          if (h > TERRAIN_BANDS.SAND + 0.06 && d < 0.85) {
+          // Natural rolling canyon hills across dry land so the floor is never flat!
+          if (h > TERRAIN_BANDS.WATER + 0.02 && d < 0.88) {
+            const hillBlend = Math.min(1.0, (h - TERRAIN_BANDS.WATER) / 0.14);
+            h += ((n2 - 0.5) * 0.14 + (n3 - 0.5) * 0.095 + (n4 - 0.5) * 0.04) * hillBlend * falloff;
+          }
+          // Terraced canyon mesas & ridges (softer blend so hills stay rolling!)
+          if (h > TERRAIN_BANDS.SAND + 0.10 && d < 0.85) {
             const steps = 6.0;
             const terr = Math.round(h * steps) / steps;
-            h = h * 0.48 + terr * 0.52;
+            h = h * 0.64 + terr * 0.36;
           }
           // Guaranteed winding shallow river carved across the island interior!
           const rd = riverDist(x, z);
@@ -7193,7 +7211,7 @@
             const d = scene.dinos[scene.dinos.length - 1];
             if (d) {
               d.x = wx;
-              d.y = wLvl + 0.65;
+              d.y = wLvl - 0.18;
               d.z = wz;
               d.curX = wx;
               d.curY = d.y;
@@ -10804,18 +10822,18 @@
 
     function launchWaterBall(d, targetPos) {
       if (!targetPos || !isMissionScene(currentScene)) return;
-      const sx = d.x + Math.sin(d.yaw || 0) * ((d.colR || 2.0) * 0.9);
-      const sy = d.y + Math.max(2.6, (d.colH || 4.0) * 0.78);
-      const sz = d.z + Math.cos(d.yaw || 0) * ((d.colR || 2.0) * 0.9);
+      const sx = Number.isFinite(d.mouthX) ? d.mouthX : (d.x + Math.sin(d.yaw || 0) * ((d.colR || 2.0) * 0.9));
+      const sy = Number.isFinite(d.mouthY) ? d.mouthY : (d.y + Math.max(2.6, (d.colH || 4.0) * 0.78));
+      const sz = Number.isFinite(d.mouthZ) ? d.mouthZ : (d.z + Math.cos(d.yaw || 0) * ((d.colR || 2.0) * 0.9));
       const dx = targetPos.x - sx;
       const dy = ((targetPos.y !== undefined ? targetPos.y : 0) + 1.2) - sy;
       const dz = targetPos.z - sz;
       const dist = Math.hypot(dx, dy, dz) || 1;
-      const spd = 21.0; // Normal slow speed so players can see it coming and react/dodge!
+      const spd = 31.0; // Faster water ball projectile while still dodgeable!
       waterBalls.push({
         x: sx, y: sy, z: sz,
         vx: (dx / dist) * spd,
-        vy: (dy / dist) * spd + Math.min(2.2, dist * 0.03),
+        vy: (dy / dist) * spd + Math.min(1.8, dist * 0.022),
         vz: (dz / dist) * spd,
         rot: 0,
         life: 6.5,
@@ -12437,12 +12455,13 @@
               const distToPlayer = Math.hypot(dxP, dzP) || 0.001;
               const isFighter = (d.num === 8 || d.num === 3 || d.num === 5 || d.num === 4);
 
-              // #10 Plesiosaurus: strictly aquatic river boss!
+              // #10 Plesiosaurus: strictly aquatic river boss with articulated neck & head!
               if (d.num === 10) {
                 if (!Number.isFinite(d.x)) d.x = d.cx || d.homeX || 0;
                 if (!Number.isFinite(d.z)) d.z = d.cz || d.homeZ || 0;
                 d.waterBallCooldown = Math.max(0, (d.waterBallCooldown || 0) - dt);
                 d.patrolPhase = (d.patrolPhase || 0) + dt * 0.85;
+                d.swimPhase = (d.swimPhase || 0) + dt * 3.4;
                 const waterLvl = (currentScene.waterLevel !== undefined) ? currentScene.waterLevel : 0;
                 const playerInWater = (player.y < waterLvl + 0.65) && (!currentScene.heli || currentScene.heli.seatIndex < 0);
                 const curWake = (d.wake !== undefined ? d.wake : 100);
@@ -12451,6 +12470,43 @@
                 const rDistP = Math.hypot(rdxP, rdzP) || 0.001;
                 const aggro10 = d.provoked || rDistP < 48.0;
 
+                // Subtle organic swimming body motion so it never looks stiff!
+                animRoll = Math.sin(d.swimPhase) * 0.085;
+                animPitch = Math.cos(d.swimPhase * 0.85) * 0.045;
+                animYawOff = Math.sin(d.swimPhase * 0.7) * 0.095;
+
+                // Compute desired neck yaw & pitch to look right at the player!
+                const bodyYaw = (d.yaw || 0);
+                const toPlayerYaw = Math.atan2(rdxP, rdzP);
+                let relNeckYaw = toPlayerYaw - bodyYaw;
+                while (relNeckYaw >  Math.PI) relNeckYaw -= Math.PI * 2;
+                while (relNeckYaw < -Math.PI) relNeckYaw += Math.PI * 2;
+                relNeckYaw = Math.max(-1.05, Math.min(1.05, relNeckYaw));
+                const targetNeckYaw = aggro10 ? relNeckYaw : Math.sin(d.swimPhase * 0.5) * 0.25;
+                const targetNeckPitch = aggro10
+                  ? ((d.animState === 'bite') ? (0.18 + Math.sin(worldTime * 9.0) * 0.14) : (-0.24 - Math.min(0.32, Math.max(0, (player.y + 1.2 - (waterLvl + 2.0)) / Math.max(8, rDistP)))))
+                  : (-0.08 + Math.sin(d.swimPhase * 0.65) * 0.07);
+                d.neckYaw = (d.neckYaw || 0) + (targetNeckYaw - (d.neckYaw || 0)) * Math.min(1, dt * 5.2);
+                d.neckPitch = (d.neckPitch || 0) + (targetNeckPitch - (d.neckPitch || 0)) * Math.min(1, dt * 4.5);
+
+                // Compute live 3D world position of the head / mouth tip
+                const sc10 = d.scale || 4.0;
+                const np = (d.mesh && d.mesh.neckPivot) ? d.mesh.neckPivot : [0, 0.48, 0.90];
+                const ml = (d.mesh && d.mesh.mouthLocal) ? d.mesh.mouthLocal : [0, 1.60, 3.36];
+                const cyB = Math.cos(bodyYaw + animYawOff), syB = Math.sin(bodyYaw + animYawOff);
+                const pivX = d.x + (np[0] * cyB + np[2] * syB) * sc10;
+                const pivY = d.y + np[1] * sc10;
+                const pivZ = d.z + (-np[0] * syB + np[2] * cyB) * sc10;
+                // Rotate mouthLocal by neckPitch (X) then (bodyYaw + neckYaw) (Y)
+                const cpN = Math.cos(d.neckPitch), spN = Math.sin(d.neckPitch);
+                const ly1 = ml[1] * cpN - ml[2] * spN;
+                const lz1 = ml[1] * spN + ml[2] * cpN;
+                const totY = bodyYaw + animYawOff + d.neckYaw;
+                const cyN = Math.cos(totY), syN = Math.sin(totY);
+                d.mouthX = pivX + (ml[0] * cyN + lz1 * syN) * sc10;
+                d.mouthY = pivY + ly1 * sc10;
+                d.mouthZ = pivZ + (-ml[0] * syN + lz1 * cyN) * sc10;
+
                 if (aggro10) {
                   d.provoked = true;
                   if (curWake <= 38) {
@@ -12458,24 +12514,25 @@
                     d.targetYaw = Math.atan2(-rdxP, -rdzP);
                     d.animState = 'flee';
                   } else if (playerInWater && rDistP < 42.0) {
-                    // Chase and bite player in the water!
-                    d.targetYaw = Math.atan2(rdxP, rdzP);
+                    // Chase and bite player in the water — check BOTH body AND head/mouth hitbox!
+                    d.targetYaw = toPlayerYaw;
                     d.animState = 'bite';
-                    if (d.attackCooldown <= 0 && rDistP < (d.colR || 3.2) + 2.2) {
+                    const headDist = Math.hypot(player.x - d.mouthX, player.z - d.mouthZ);
+                    const headYOk = Math.abs((player.y + 1.1) - d.mouthY) < Math.max(3.6, sc10 * 0.95);
+                    if (d.attackCooldown <= 0 && ((rDistP < (d.colR || 3.2) + 2.2) || (headDist < 3.6 && headYOk))) {
                       applyPlayerDamage(24);
-                      d.attackCooldown = 1.6;
+                      d.attackCooldown = 1.45;
                       player.vx += (rdxP / rDistP) * 12.0;
                       player.vz += (rdzP / rDistP) * 12.0;
                       player.vy = Math.max(player.vy, 3.8);
                     }
                   } else {
-                    // Player is on land/far away: slowly weave back & forth in the river and fire slow water balls!
-                    const toPlayerYaw = Math.atan2(rdxP, rdzP);
+                    // Player is on land/far away: slowly weave back & forth in the river and fire water balls from mouth!
                     d.targetYaw = toPlayerYaw;
                     const strafeYaw = toPlayerYaw + Math.PI * 0.5;
                     const strafeDir = Math.sin(d.patrolPhase);
-                    const wx = d.x + Math.sin(strafeYaw) * strafeDir * 4.2 * dt;
-                    const wz = d.z + Math.cos(strafeYaw) * strafeDir * 4.2 * dt;
+                    const wx = d.x + Math.sin(strafeYaw) * strafeDir * 4.6 * dt;
+                    const wz = d.z + Math.cos(strafeYaw) * strafeDir * 4.6 * dt;
                     const wh = currentScene.sampleNormHeight ? currentScene.sampleNormHeight(wx, wz) : 0.25;
                     const wInRiv = !currentScene.isInRiver || currentScene.isInRiver(wx, wz);
                     if (wInRiv && wh < TERRAIN_BANDS.WATER - 0.002) {
@@ -12483,18 +12540,27 @@
                     } else {
                       d.patrolPhase += Math.PI * 0.6;
                     }
+                    // Also allow head bite if player walks right up to its mouth on shore!
+                    const headDist = Math.hypot(player.x - d.mouthX, player.z - d.mouthZ);
+                    const headYOk = Math.abs((player.y + 1.1) - d.mouthY) < Math.max(3.6, sc10 * 0.95);
+                    if (d.attackCooldown <= 0 && headDist < 3.4 && headYOk && (!currentScene.heli || currentScene.heli.seatIndex < 0)) {
+                      applyPlayerDamage(22);
+                      d.attackCooldown = 1.5;
+                      d.animState = 'bite';
+                    }
                     if (d.waterBallCooldown <= 0 && rDistP < 95.0) {
                       const aimPos = (currentScene.heli && currentScene.heli.seatIndex >= 0) ? currentScene.heli
                         : ((currentScene.jeep && currentScene.jeep.seatIndex >= 0) ? currentScene.jeep : player);
                       launchWaterBall(d, aimPos);
-                      d.waterBallCooldown = 2.6 + Math.random() * 0.9;
+                      d.waterBallCooldown = 2.4 + Math.random() * 0.8;
                     }
                   }
                 }
-                d.y = waterLvl + 0.65 + Math.sin(worldTime * 2.2 + (d.phase || 0)) * 0.14;
+                // Sit cleanly IN/ON the water surface instead of floating above it!
+                d.y = waterLvl - 0.18 + Math.sin(worldTime * 2.2 + (d.phase || 0)) * 0.08;
                 // Keep drifting gently in water when biting or fleeing
                 if (d.animState === 'bite' || d.animState === 'flee') {
-                  const spd10 = d.animState === 'flee' ? 9.5 : 8.5;
+                  const spd10 = d.animState === 'flee' ? 10.0 : 9.0;
                   const nx10 = d.x + Math.sin(d.targetYaw) * spd10 * dt;
                   const nz10 = d.z + Math.cos(d.targetYaw) * spd10 * dt;
                   const nh10 = currentScene.sampleNormHeight ? currentScene.sampleNormHeight(nx10, nz10) : 0.25;
@@ -12870,6 +12936,17 @@
             const drawYaw = d.asleep ? d.yaw : ((d.yaw || 0) + animYawOff);
             const mat = Mat4.trs(d.x, d.curY, d.z, drawPitch, drawYaw, d.sleepRoll, d.scale);
             for (const p of d.mesh.parts) drawBatch(p.batch, mat, d.colorTint);
+            if (d.mesh.neck) {
+              const np = d.mesh.neckPivot || [0, 0.48, 0.90];
+              const cyB = Math.cos(drawYaw), syB = Math.sin(drawYaw);
+              const px = d.x + (np[0] * cyB + np[2] * syB) * d.scale;
+              const py = d.curY + np[1] * d.scale;
+              const pz = d.z + (-np[0] * syB + np[2] * cyB) * d.scale;
+              const nPitch = d.asleep ? 0.15 : (d.neckPitch || 0);
+              const nYaw = d.asleep ? drawYaw : (drawYaw + (d.neckYaw || 0));
+              const neckMat = Mat4.trs(px, py, pz, nPitch, nYaw, d.sleepRoll, d.scale);
+              drawBatch(d.mesh.neck, neckMat, d.colorTint);
+            }
             const isRoped = (currentScene.jeep && currentScene.jeep.ropeTarget === d) || (currentScene.heli && currentScene.heli.ropeTarget === d) || (currentScene.atvs && currentScene.atvs.some(a => a.ropeTarget === d));
             if (isRoped) {
               const wr = Math.max(0.75, (d.colR || 1.2) * 0.72);
@@ -12881,6 +12958,12 @@
               d.sleepRoll = (d.sleepRoll || 0) + (Math.PI * 0.48 - (d.sleepRoll || 0)) * Math.min(1, dt * 4.5);
               const mat = Mat4.trs(d.curX, d.waterY, d.curZ, 0, d.yaw || 0, d.sleepRoll, d.scale);
               for (const p of d.mesh.parts) drawBatch(p.batch, mat, d.colorTint);
+              if (d.mesh.neck) {
+                const np = d.mesh.neckPivot || [0, 0.48, 0.90];
+                const cyB = Math.cos(d.yaw || 0), syB = Math.sin(d.yaw || 0);
+                const neckMat = Mat4.trs(d.curX + (np[0] * cyB + np[2] * syB) * d.scale, d.waterY + np[1] * d.scale, d.curZ + (-np[0] * syB + np[2] * cyB) * d.scale, 0.15, d.yaw || 0, d.sleepRoll, d.scale);
+                drawBatch(d.mesh.neck, neckMat, d.colorTint);
+              }
             } else {
               const ang = worldTime * d.speed + d.phase;
               const x = d.cx + Math.cos(ang) * d.orbitRx;
@@ -12896,6 +12979,12 @@
 
               const mat = Mat4.trs(x, d.waterY + bob, z, pitch, yaw, roll, d.scale);
               for (const p of d.mesh.parts) drawBatch(p.batch, mat, d.colorTint);
+              if (d.mesh.neck) {
+                const np = d.mesh.neckPivot || [0, 0.48, 0.90];
+                const cyB = Math.cos(yaw), syB = Math.sin(yaw);
+                const neckMat = Mat4.trs(x + (np[0] * cyB + np[2] * syB) * d.scale, d.waterY + bob + np[1] * d.scale, z + (-np[0] * syB + np[2] * cyB) * d.scale, pitch - 0.12, yaw, roll, d.scale);
+                drawBatch(d.mesh.neck, neckMat, d.colorTint);
+              }
             }
           } else if (d.kind === 'fly') {
             if (d.asleep) {
