@@ -7161,13 +7161,14 @@
         if (!grp.spec) continue;
         let placed = 0;
         let attempts = 0;
-        while (placed < grp.count && attempts < grp.count * 25) {
+        const maxAttempts = grp.count * 80;
+        while (placed < grp.count && attempts < maxAttempts) {
           attempts++;
           let wx, wz;
-          // Place a handful near the beach/meadow ahead of the boat so you see them right away!
-          if (placed < 3) {
-            const ang = (Math.random() - 0.5) * 1.4;
-            const dist = 36 + Math.random() * 58;
+          // Bias the first 3 near the boat for the first 80 attempts only — never get stuck if a river/beach is in front of spawn!
+          if (placed < 3 && attempts < 80) {
+            const ang = (Math.random() - 0.5) * 1.6;
+            const dist = 36 + Math.random() * 88;
             wx = boatX + Math.sin(ang) * dist;
             wz = boatZ - Math.cos(ang) * dist;
           } else {
@@ -7177,13 +7178,13 @@
           // Skip boat deck / immediate spawn area
           if (Math.hypot(wx - boatX, wz - boatZ) < 28) continue;
           const h = scene.sampleNormHeight(wx, wz);
-          if (h < TERRAIN_BANDS.SAND + 0.015 || h >= TERRAIN_BANDS.FOOTHILLS - 0.02) continue;
+          if (h < TERRAIN_BANDS.SAND + 0.01 || h >= TERRAIN_BANDS.FOOTHILLS - 0.02) continue;
           // Avoid steep cliffs
           const e = 2.0;
           const hL = scene.groundHeight(wx - e, wz), hR = scene.groundHeight(wx + e, wz);
           const hB = scene.groundHeight(wx, wz - e), hF = scene.groundHeight(wx, wz + e);
           const nLen = Math.hypot(hL - hR, 2 * e, hB - hF) || 1;
-          if ((2 * e) / nLen < 0.85) continue;
+          if ((2 * e) / nLen < 0.80) continue;
           spawnDinoInFrontOfPlayer(grp.spec, wx, wz, 'random');
           const d = scene.dinos[scene.dinos.length - 1];
           if (d) {
@@ -7198,6 +7199,30 @@
             d.homeX = wx; d.homeZ = wz;
           }
           placed++;
+        }
+        // Guaranteed fallback: if any seed still fell short, fill from any dry spot on the island!
+        if (placed < grp.count) {
+          for (let fz = -half * 0.85; fz <= half * 0.85 && placed < grp.count; fz += 48) {
+            for (let fx = -half * 0.85; fx <= half * 0.85 && placed < grp.count; fx += 48) {
+              if (Math.hypot(fx - boatX, fz - boatZ) < 32) continue;
+              const h = scene.sampleNormHeight(fx, fz);
+              if (h < TERRAIN_BANDS.WATER + 0.02 || h >= TERRAIN_BANDS.FOOTHILLS) continue;
+              spawnDinoInFrontOfPlayer(grp.spec, fx, fz, 'random');
+              const d = scene.dinos[scene.dinos.length - 1];
+              if (d) {
+                if (scene.id === 'level2') {
+                  if (grp.spec.num === 13 && sharedDinoMeshes.diatryma_canyon) d.mesh = sharedDinoMeshes.diatryma_canyon;
+                  if (grp.spec.num === 14 && sharedDinoMeshes.edmontosaurus_canyon) d.mesh = sharedDinoMeshes.edmontosaurus_canyon;
+                }
+                d.yaw = Math.random() * Math.PI * 2;
+                d.animState = 'walk';
+                d.stateTimer = 2.5 + Math.random() * 4.0;
+                d.targetYaw = d.yaw;
+                d.homeX = fx; d.homeZ = fz;
+              }
+              placed++;
+            }
+          }
         }
       }
 
