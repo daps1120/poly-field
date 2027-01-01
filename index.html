@@ -8020,10 +8020,11 @@
 
     function updateDeployUI() {
       const cost = getLoadoutCost();
+      const lvlLabel = (pendingLevelTarget === 'level2') ? 'LEVEL 2' : 'LEVEL 1';
       if (btnDeployMission) {
         btnDeployMission.innerHTML = cost > 0
-          ? `DEPLOY TO LEVEL 1 &mdash; $${cost.toLocaleString()} &rarr;`
-          : `DEPLOY TO LEVEL 1 &mdash; FREE &rarr;`;
+          ? `DEPLOY TO ${lvlLabel} &mdash; $${cost.toLocaleString()} &rarr;`
+          : `DEPLOY TO ${lvlLabel} &mdash; FREE &rarr;`;
       }
       if (loadoutErrorEl) {
         const have = window.__savedMoney || 0;
@@ -8056,7 +8057,7 @@
       pendingLevelTarget = targetSceneId;
       if (tabletLevelsGrid) tabletLevelsGrid.classList.add('hidden');
       if (tabletWeaponsView) tabletWeaponsView.classList.remove('hidden');
-      if (tabletSubtitle) tabletSubtitle.textContent = 'Level 1 \u2022 Mission Loadout';
+      if (tabletSubtitle) tabletSubtitle.textContent = (targetSceneId === 'level2' ? 'Level 2' : 'Level 1') + ' \u2022 Mission Loadout';
       if (tabletFooterHint) tabletFooterHint.innerHTML = '';
       if (loadoutErrorEl) loadoutErrorEl.style.display = 'none';
       updateWeaponPickUI();
