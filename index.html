@@ -10975,6 +10975,14 @@
         for (const box of currentScene.colliders) {
           if (box.maxY <= j.y + 0.65) continue;
           if (j.y + 2.6 <= box.minY) continue;
+          // Let the Jeep smoothly drive past/off sleeping dinosaurs instead of getting stuck on top!
+          if (box.isDino && currentScene.dinos) {
+            let isSleeping = false;
+            for (const sd of currentScene.dinos) {
+              if (sd.asleep && sd.collider === box) { isSleeping = true; break; }
+            }
+            if (isSleeping) continue;
+          }
           const nearX = Math.max(box.minX, Math.min(nx, box.maxX));
           const nearZ = Math.max(box.minZ, Math.min(nz, box.maxZ));
           const dx = nx - nearX;
@@ -11030,7 +11038,8 @@
       j.bodyPitch = (j.bodyPitch || 0) + (tPitch - (j.bodyPitch || 0)) * Math.min(1, dt * 9.0);
       j.bodyRoll  = (j.bodyRoll || 0)  + (tRoll  - (j.bodyRoll || 0))  * Math.min(1, dt * 9.0);
       // Working Rear Rope Turret Towing Physics!
-      if (j.ropeTarget) {
+      // Authoritative on Host/Solo only so Clients don't fight the Host's dino/vehicle stream and jitter!
+      if (j.ropeTarget && window.__mpRole !== 'client') {
         const d = j.ropeTarget;
         if (!currentScene.dinos || !currentScene.dinos.includes(d)) {
           j.ropeTarget = null;
@@ -11428,6 +11437,7 @@
       // If rope is already attached, left-click releases it!
       if (j.ropeTarget) {
         j.ropeTarget = null;
+        j._lastRopeChangeMs = Date.now();
         if (typeof window.mpBroadcastRope === 'function') window.mpBroadcastRope('jeep', 0, null, 0);
         return;
       }
@@ -11455,6 +11465,7 @@
       if (bestDino) {
         j.ropeTarget = bestDino;
         j.ropeAnim = null;
+        j._lastRopeChangeMs = Date.now();
         j.ropeLen = Math.min(26.0, Math.max(7.5, Math.hypot(bestDino.curX - j.x, bestDino.curZ - j.z)));
         if (typeof window.mpBroadcastRope === 'function') window.mpBroadcastRope('jeep', 0, bestDino, j.ropeLen);
       } else {
@@ -14657,7 +14668,7 @@
           if (data.jeep[6] !== undefined) j.steerAngle = data.jeep[6];
           if (data.jeep[7] !== undefined) j.wheelSpin = data.jeep[7];
         }
-        if (currentScene.jeep && data.jRope !== undefined && currentScene.jeep.seatIndex !== 3) {
+        if (currentScene.jeep && data.jRope !== undefined && currentScene.jeep.seatIndex !== 3 && (nowTs - (currentScene.jeep._lastRopeChangeMs || 0) > 600)) {
           currentScene.jeep.ropeTarget = (data.jRope >= 0 && dinos[data.jRope]) ? dinos[data.jRope] : null;
         }
         if (data.heli && currentScene.heli && currentScene.heli.seatIndex !== 0 && (nowTs - (currentScene.heli._lastVehStateMs || 0) > 400)) {
@@ -14666,7 +14677,7 @@
           if (data.heli[4] !== undefined) h.pitch = data.heli[4];
           if (data.heli[5] !== undefined) h.roll = data.heli[5];
         }
-        if (currentScene.heli && data.hRope !== undefined) {
+        if (currentScene.heli && data.hRope !== undefined && (nowTs - (currentScene.heli._lastRopeChangeMs || 0) > 600)) {
           currentScene.heli.ropeTarget = (data.hRope >= 0 && dinos[data.hRope]) ? dinos[data.hRope] : null;
         }
         if (Array.isArray(data.atvs) && currentScene.atvs) {
@@ -14675,7 +14686,7 @@
             if (!a.seated && (nowTs - (a._lastVehStateMs || 0) > 400)) {
               a.x = data.atvs[i][0]; a.y = data.atvs[i][1]; a.z = data.atvs[i][2]; a.yaw = data.atvs[i][3];
             }
-            if (Array.isArray(data.aRopes) && data.aRopes[i] !== undefined) {
+            if (Array.isArray(data.aRopes) && data.aRopes[i] !== undefined && (nowTs - (a._lastRopeChangeMs || 0) > 600)) {
               a.ropeTarget = (data.aRopes[i] >= 0 && dinos[data.aRopes[i]]) ? dinos[data.aRopes[i]] : null;
             }
           }
