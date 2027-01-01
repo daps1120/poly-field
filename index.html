@@ -5007,12 +5007,17 @@
       const brassCol  = [0.86, 0.70, 0.22];
 
       const boatBatch = new MeshBatch(textures.flatWhite);
+      function addBoatBox(x0, y0, z0, x1, y1, z1, col, ao = 0.86) {
+        const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5, cz = (z0 + z1) * 0.5;
+        const sx = Math.abs(x1 - x0), sy = Math.abs(y1 - y0), sz = Math.abs(z1 - z0);
+        boatBatch.addBox(cx, cy, cz, sx, sy, sz, col, 1, ao);
+      }
       // Lower white hull (sits in water up to deck)
-      boatBatch.addBox(boatX - boatHalfW - 0.5, WATER_Y - 1.2, boatZ - boatHalfL,
-                       boatX + boatHalfW + 0.5, boatDeckY - 0.9, boatZ + boatHalfL, 1, hullWhite, hullWhite);
+      addBoatBox(boatX - boatHalfW - 0.5, WATER_Y - 1.2, boatZ - boatHalfL,
+                 boatX + boatHalfW + 0.5, boatDeckY - 0.9, boatZ + boatHalfL, hullWhite, 0.80);
       // Bold red upper hull stripe wrapping the boat
-      boatBatch.addBox(boatX - boatHalfW - 0.7, boatDeckY - 0.9, boatZ - boatHalfL - 0.4,
-                       boatX + boatHalfW + 0.7, boatDeckY + 0.45, boatZ + boatHalfL + 0.4, 1, hullRed, hullRed);
+      addBoatBox(boatX - boatHalfW - 0.7, boatDeckY - 0.9, boatZ - boatHalfL - 0.4,
+                 boatX + boatHalfW + 0.7, boatDeckY + 0.45, boatZ + boatHalfL + 0.4, hullRed, 0.84);
       // Tapered southern bow (white lower + red upper) pointing out to ocean (+Z)
       const bowZ = boatZ + boatHalfL + 10.0;
       boatBatch.addTri([boatX - boatHalfW - 0.5, boatDeckY - 0.9, boatZ + boatHalfL], [boatX + boatHalfW + 0.5, boatDeckY - 0.9, boatZ + boatHalfL], [boatX, boatDeckY - 0.9, bowZ], [0,0],[1,0],[0.5,1], hullWhite, hullWhite, hullWhite);
@@ -5023,8 +5028,8 @@
       boatBatch.addQuad([boatX, WATER_Y - 0.8, bowZ], [boatX + boatHalfW + 0.5, WATER_Y - 1.2, boatZ + boatHalfL], [boatX + boatHalfW + 0.5, boatDeckY - 0.9, boatZ + boatHalfL], [boatX, boatDeckY - 0.9, bowZ], [0,1],[1,1],[1,0],[0,0], hullWhite, hullWhite, hullWhite, hullWhite);
 
       // Large wooden expedition cargo deck floor
-      boatBatch.addBox(boatX - boatHalfW, boatDeckY - 0.25, boatZ - boatHalfL,
-                       boatX + boatHalfW, boatDeckY, boatZ + boatHalfL, 1, deckWood, deckDk);
+      addBoatBox(boatX - boatHalfW, boatDeckY - 0.25, boatZ - boatHalfL,
+                 boatX + boatHalfW, boatDeckY, boatZ + boatHalfL, deckWood, 0.86);
       colliders.push({
         minX: boatX - boatHalfW, maxX: boatX + boatHalfW,
         minY: boatDeckY - 0.5, maxY: boatDeckY,
@@ -5034,17 +5039,16 @@
 
       // Low perimeter gunwale railings (open gap at north end for ramp onto island!)
       const railH = boatDeckY + 1.15;
-      // Left & Right side railings
-      boatBatch.addBox(boatX - boatHalfW - 0.4, boatDeckY, boatZ - boatHalfL, boatX - boatHalfW + 0.35, railH, boatZ + boatHalfL, 1, hullWhite, hullRed);
-      boatBatch.addBox(boatX + boatHalfW - 0.35, boatDeckY, boatZ - boatHalfL, boatX + boatHalfW + 0.4, railH, boatZ + boatHalfL, 1, hullWhite, hullRed);
+      addBoatBox(boatX - boatHalfW - 0.4, boatDeckY, boatZ - boatHalfL, boatX - boatHalfW + 0.35, railH, boatZ + boatHalfL, hullWhite, 0.88);
+      addBoatBox(boatX + boatHalfW - 0.35, boatDeckY, boatZ - boatHalfL, boatX + boatHalfW + 0.4, railH, boatZ + boatHalfL, hullWhite, 0.88);
       colliders.push({ minX: boatX - boatHalfW - 0.4, maxX: boatX - boatHalfW + 0.35, minY: boatDeckY, maxY: railH, minZ: boatZ - boatHalfL, maxZ: boatZ + boatHalfL, material: 'wood' });
       colliders.push({ minX: boatX + boatHalfW - 0.35, maxX: boatX + boatHalfW + 0.4, minY: boatDeckY, maxY: railH, minZ: boatZ - boatHalfL, maxZ: boatZ + boatHalfL, material: 'wood' });
       // South bow railing
-      boatBatch.addBox(boatX - boatHalfW, boatDeckY, boatZ + boatHalfL - 0.4, boatX + boatHalfW, railH, boatZ + boatHalfL + 0.4, 1, hullWhite, hullRed);
+      addBoatBox(boatX - boatHalfW, boatDeckY, boatZ + boatHalfL - 0.4, boatX + boatHalfW, railH, boatZ + boatHalfL + 0.4, hullWhite, 0.88);
       colliders.push({ minX: boatX - boatHalfW, maxX: boatX + boatHalfW, minY: boatDeckY, maxY: railH, minZ: boatZ + boatHalfL - 0.4, maxZ: boatZ + boatHalfL + 0.4, material: 'wood' });
       // North stern railings leaving wide 7m center boarding ramp gap!
-      boatBatch.addBox(boatX - boatHalfW, boatDeckY, boatZ - boatHalfL - 0.35, boatX - 3.5, railH, boatZ - boatHalfL + 0.35, 1, hullWhite, hullRed);
-      boatBatch.addBox(boatX + 3.5, boatDeckY, boatZ - boatHalfL - 0.35, boatX + boatHalfW, railH, boatZ - boatHalfL + 0.35, 1, hullWhite, hullRed);
+      addBoatBox(boatX - boatHalfW, boatDeckY, boatZ - boatHalfL - 0.35, boatX - 3.5, railH, boatZ - boatHalfL + 0.35, hullWhite, 0.88);
+      addBoatBox(boatX + 3.5, boatDeckY, boatZ - boatHalfL - 0.35, boatX + boatHalfW, railH, boatZ - boatHalfL + 0.35, hullWhite, 0.88);
       colliders.push({ minX: boatX - boatHalfW, maxX: boatX - 3.5, minY: boatDeckY, maxY: railH, minZ: boatZ - boatHalfL - 0.35, maxZ: boatZ - boatHalfL + 0.35, material: 'wood' });
       colliders.push({ minX: boatX + 3.5, maxX: boatX + boatHalfW, minY: boatDeckY, maxY: railH, minZ: boatZ - boatHalfL - 0.35, maxZ: boatZ - boatHalfL + 0.35, material: 'wood' });
 
@@ -5070,24 +5074,23 @@
       const cabMinX = boatX - 4.2, cabMaxX = boatX + 4.2;
       const cabMinZ = boatZ + 6.5, cabMaxZ = boatZ + 14.5;
       const cabTopY = boatDeckY + 4.4;
-      // Left, Right, Back walls + Front wall with wide 2.6m open doorway
-      boatBatch.addBox(cabMinX, boatDeckY, cabMinZ, cabMinX + 0.45, cabTopY, cabMaxZ, 1, hullWhite, hullWhite);
-      boatBatch.addBox(cabMaxX - 0.45, boatDeckY, cabMinZ, cabMaxX, cabTopY, cabMaxZ, 1, hullWhite, hullWhite);
-      boatBatch.addBox(cabMinX, boatDeckY, cabMaxZ - 0.45, cabMaxX, cabTopY, cabMaxZ, 1, hullWhite, hullWhite);
-      boatBatch.addBox(cabMinX, boatDeckY, cabMinZ, boatX - 1.3, cabTopY, cabMinZ + 0.45, 1, hullWhite, hullWhite);
-      boatBatch.addBox(boatX + 1.3, boatDeckY, cabMinZ, cabMaxX, cabTopY, cabMinZ + 0.45, 1, hullWhite, hullWhite);
+      addBoatBox(cabMinX, boatDeckY, cabMinZ, cabMinX + 0.45, cabTopY, cabMaxZ, hullWhite, 0.88);
+      addBoatBox(cabMaxX - 0.45, boatDeckY, cabMinZ, cabMaxX, cabTopY, cabMaxZ, hullWhite, 0.88);
+      addBoatBox(cabMinX, boatDeckY, cabMaxZ - 0.45, cabMaxX, cabTopY, cabMaxZ, hullWhite, 0.88);
+      addBoatBox(cabMinX, boatDeckY, cabMinZ, boatX - 1.3, cabTopY, cabMinZ + 0.45, hullWhite, 0.88);
+      addBoatBox(boatX + 1.3, boatDeckY, cabMinZ, cabMaxX, cabTopY, cabMinZ + 0.45, hullWhite, 0.88);
       // Wall header above doorway
-      boatBatch.addBox(boatX - 1.3, boatDeckY + 3.0, cabMinZ, boatX + 1.3, cabTopY, cabMinZ + 0.45, 1, hullWhite, hullWhite);
+      addBoatBox(boatX - 1.3, boatDeckY + 3.0, cabMinZ, boatX + 1.3, cabTopY, cabMinZ + 0.45, hullWhite, 0.88);
       // Dark wheelhouse windows on sides & front
-      boatBatch.addBox(cabMinX - 0.05, boatDeckY + 1.8, cabMinZ + 1.6, cabMinX + 0.50, boatDeckY + 3.4, cabMinZ + 3.6, 1, glassDk, glassDk);
-      boatBatch.addBox(cabMinX - 0.05, boatDeckY + 1.8, cabMinZ + 4.6, cabMinX + 0.50, boatDeckY + 3.4, cabMinZ + 6.6, 1, glassDk, glassDk);
-      boatBatch.addBox(cabMaxX - 0.50, boatDeckY + 1.8, cabMinZ + 1.6, cabMaxX + 0.05, boatDeckY + 3.4, cabMinZ + 3.6, 1, glassDk, glassDk);
-      boatBatch.addBox(cabMaxX - 0.50, boatDeckY + 1.8, cabMinZ + 4.6, cabMaxX + 0.05, boatDeckY + 3.4, cabMinZ + 6.6, 1, glassDk, glassDk);
-      boatBatch.addBox(cabMinX + 0.9, boatDeckY + 1.8, cabMinZ - 0.05, boatX - 1.8, boatDeckY + 3.4, cabMinZ + 0.50, 1, glassDk, glassDk);
-      boatBatch.addBox(boatX + 1.8, boatDeckY + 1.8, cabMinZ - 0.05, cabMaxX - 0.9, boatDeckY + 3.4, cabMinZ + 0.50, 1, glassDk, glassDk);
+      addBoatBox(cabMinX - 0.05, boatDeckY + 1.8, cabMinZ + 1.6, cabMinX + 0.50, boatDeckY + 3.4, cabMinZ + 3.6, glassDk, 0.90);
+      addBoatBox(cabMinX - 0.05, boatDeckY + 1.8, cabMinZ + 4.6, cabMinX + 0.50, boatDeckY + 3.4, cabMinZ + 6.6, glassDk, 0.90);
+      addBoatBox(cabMaxX - 0.50, boatDeckY + 1.8, cabMinZ + 1.6, cabMaxX + 0.05, boatDeckY + 3.4, cabMinZ + 3.6, glassDk, 0.90);
+      addBoatBox(cabMaxX - 0.50, boatDeckY + 1.8, cabMinZ + 4.6, cabMaxX + 0.05, boatDeckY + 3.4, cabMinZ + 6.6, glassDk, 0.90);
+      addBoatBox(cabMinX + 0.9, boatDeckY + 1.8, cabMinZ - 0.05, boatX - 1.8, boatDeckY + 3.4, cabMinZ + 0.50, glassDk, 0.90);
+      addBoatBox(boatX + 1.8, boatDeckY + 1.8, cabMinZ - 0.05, cabMaxX - 0.9, boatDeckY + 3.4, cabMinZ + 0.50, glassDk, 0.90);
       // Red trim belt & overhanging red roof (signature look from attached image!)
-      boatBatch.addBox(cabMinX - 0.7, cabTopY - 0.1, cabMinZ - 0.7, cabMaxX + 0.7, cabTopY + 0.45, cabMaxZ + 0.7, 1, hullRed, hullRed);
-      boatBatch.addBox(cabMinX - 0.6, boatDeckY + 1.0, cabMinZ - 0.6, cabMaxX + 0.6, boatDeckY + 1.28, cabMaxZ + 0.6, 1, hullRed, hullRed);
+      addBoatBox(cabMinX - 0.7, cabTopY - 0.1, cabMinZ - 0.7, cabMaxX + 0.7, cabTopY + 0.45, cabMaxZ + 0.7, hullRed, 0.85);
+      addBoatBox(cabMinX - 0.6, boatDeckY + 1.0, cabMinZ - 0.6, cabMaxX + 0.6, boatDeckY + 1.28, cabMaxZ + 0.6, hullRed, 0.85);
       // Cabin wall colliders
       colliders.push({ minX: cabMinX, maxX: cabMinX + 0.45, minY: boatDeckY, maxY: cabTopY, minZ: cabMinZ, maxZ: cabMaxZ, material: 'wood' });
       colliders.push({ minX: cabMaxX - 0.45, maxX: cabMaxX, minY: boatDeckY, maxY: cabTopY, minZ: cabMinZ, maxZ: cabMaxZ, material: 'wood' });
@@ -5095,16 +5098,14 @@
       colliders.push({ minX: cabMinX, maxX: boatX - 1.3, minY: boatDeckY, maxY: cabTopY, minZ: cabMinZ, maxZ: cabMinZ + 0.45, material: 'wood' });
       colliders.push({ minX: boatX + 1.3, maxX: cabMaxX, minY: boatDeckY, maxY: cabTopY, minZ: cabMinZ, maxZ: cabMinZ + 0.45, material: 'wood' });
 
-      // Tall white mast & simple rigging cables from roof to stern/bow
+      // Tall white mast rising above the wheelhouse roof
       boatBatch.addCylinder(boatX, cabTopY + 0.45, cabMaxZ - 2.0, 0.22, 0.12, 13.5, 6, mastCol, mastCol);
-      const mastTopY = cabTopY + 13.9;
-      boatBatch.addBox(boatX - 0.08, boatDeckY + 1.0, boatZ - boatHalfL + 0.2, boatX + 0.08, mastTopY, cabMaxZ - 2.0, 0, cableCol, cableCol); // subtle brace silhouette
 
       // Steering Wheel Console inside Wheelhouse Cabin ("Hold E to leave mission")
       const wheelX = boatX, wheelZ = cabMinZ + 4.8;
-      boatBatch.addBox(wheelX - 1.2, boatDeckY, wheelZ - 0.6, wheelX + 1.2, boatDeckY + 1.3, wheelZ + 0.6, 1, deckDk, deckDk);
+      addBoatBox(wheelX - 1.2, boatDeckY, wheelZ - 0.6, wheelX + 1.2, boatDeckY + 1.3, wheelZ + 0.6, deckDk, 0.82);
       boatBatch.addCylinder(wheelX, boatDeckY + 1.3, wheelZ, 0.16, 0.14, 0.65, 6, brassCol, brassCol);
-      boatBatch.addBox(wheelX - 0.55, boatDeckY + 1.65, wheelZ - 0.35, wheelX + 0.55, boatDeckY + 2.25, wheelZ - 0.20, 1, wheelCol, wheelCol);
+      addBoatBox(wheelX - 0.55, boatDeckY + 1.65, wheelZ - 0.35, wheelX + 0.55, boatDeckY + 2.25, wheelZ - 0.20, wheelCol, 0.86);
       colliders.push({ minX: wheelX - 1.2, maxX: wheelX + 1.2, minY: boatDeckY, maxY: boatDeckY + 1.4, minZ: wheelZ - 0.6, maxZ: wheelZ + 0.6, material: 'wood' });
 
       const boatObj = {
@@ -7289,9 +7290,9 @@
     // Shared low-poly tranquilizer dart projectile mesh (cyan body + orange tail + steel needle)
     const dartMesh = (() => {
       const b = new MeshBatch(textures.flatWhite);
-      b.addBox(-0.025, -0.025, -0.22, 0.025, 0.025, 0.14, 1, [0.18, 0.94, 0.98], [0.10, 0.72, 0.80]);
-      b.addBox(-0.042, -0.042,  0.14, 0.042, 0.042, 0.28, 1, [1.00, 0.45, 0.08], [0.90, 0.30, 0.04]);
-      b.addBox(-0.010, -0.010, -0.34, 0.010, 0.010, -0.22, 1, [0.82, 0.86, 0.90], [0.65, 0.70, 0.75]);
+      b.addBox(0, 0, -0.04, 0.05, 0.05, 0.36, [0.18, 0.94, 0.98], 1, 0.85);
+      b.addBox(0, 0,  0.21, 0.085, 0.085, 0.14, [1.00, 0.45, 0.08], 1, 0.90);
+      b.addBox(0, 0, -0.28, 0.02, 0.02, 0.12, [0.82, 0.86, 0.90], 1, 0.85);
       b.upload();
       return b;
     })();
