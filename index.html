@@ -1471,8 +1471,11 @@
     </div>
 
     <div id="hud-top">
-      <div class="hud-pill" id="hud-status">
-        <span id="scene-label">CABIN LOBBY</span> &bull; <span id="coords-readout">X 0.0  Y 0.0  Z 0.0</span>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">
+        <div class="hud-pill" id="hud-status">
+          <span id="scene-label">CABIN LOBBY</span> &bull; <span id="coords-readout">X 0.0  Y 0.0  Z 0.0</span>
+        </div>
+        <div id="mp-players-coords" style="display:none;flex-direction:column;gap:2px;background:rgba(10,20,28,0.68);border:1px solid rgba(134,255,157,0.32);border-radius:9px;padding:4px 9px;font-size:11px;font-weight:800;color:#e6fff0;line-height:1.35;pointer-events:none;font-variant-numeric:tabular-nums;"></div>
       </div>
       <div class="hud-badge-row">
         <div class="hud-pill" id="hoop-pill">Hoops: <span id="hoop-score">0</span></div>
@@ -6137,6 +6140,7 @@
 
       const tallGrassBatch = new MeshBatch(textures.grass);
       tallGrassBatch.doubleSided = true;
+      tallGrassBatch.alpha = 0.68;
 
       const batches = {
         grass: new MeshBatch(textures.grass),
@@ -6739,7 +6743,7 @@
             if (hn < TERRAIN_BANDS.SAND || hn >= TERRAIN_BANDS.GRASS) continue;
             const gy = sampleGroundHeight(gx, gz);
             const edgeFade = Math.max(0.65, 1.0 - (dist / radius) * 0.24);
-            const h = (2.0 + randWorld() * 1.15) * edgeFade;  // Half-height lush tall grass!
+            const h = (1.45 + randWorld() * 0.80) * edgeFade;  // Slightly shorter, softer tall grass
             const w = 0.54 + randWorld() * 0.36;
             const bend = (0.55 + randWorld() * 0.80) * edgeFade;
             const bladeAngle = randWorld() * Math.PI * 2;
@@ -10529,8 +10533,7 @@
             if (Math.abs(a.speed) < 0.08) a.speed = 0;
           }
           if (Math.abs(a.speed) > 0.15) {
-            const turnDir = a.speed >= 0 ? 1 : -1;
-            const dYaw = a.steerAngle * (a.speed / 10.0) * turnDir * 1.95 * dt;
+            const dYaw = a.steerAngle * (a.speed / 10.0) * 1.95 * dt;
             a.yaw += dYaw;
             player.yaw += dYaw;
           }
@@ -12848,9 +12851,22 @@
       gl.enableVertexAttribArray(worldLoc.aColor);
 
       for (const batch of currentScene.batches) {
+        if (batch.alpha !== undefined && batch.alpha < 1.0) continue;
         if (batch.doubleSided) gl.disable(gl.CULL_FACE);
         else gl.enable(gl.CULL_FACE);
         drawBatch(batch, identityMat);
+      }
+      for (const batch of currentScene.batches) {
+        if (batch.alpha === undefined || batch.alpha >= 1.0) continue;
+        if (batch.doubleSided) gl.disable(gl.CULL_FACE);
+        else gl.enable(gl.CULL_FACE);
+        gl.enable(gl.BLEND);
+        gl.blendColor(0, 0, 0, batch.alpha);
+        gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+        gl.depthMask(false);
+        drawBatch(batch, identityMat);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
       }
       gl.enable(gl.CULL_FACE);
 
@@ -14832,10 +14848,29 @@
         }
       }
 
-      // Project floating remote player name tags (P1, P2, P3...) & prune stale ghosts (>12s silent)
+      // Project floating remote player name tags (P1, P2, P3...) & prune stale ghosts (>45s silent)
       const nowMs = performance.now();
       for (const [rid, r] of Array.from(mpRemotes.entries())) {
-        if (r.lastSeen && (nowMs - r.lastSeen) > 12000) mpRemoveRemote(rid);
+        if (r.lastSeen && (nowMs - r.lastSeen) > 45000) mpRemoveRemote(rid);
+      }
+
+      // Top-left live player coordinates readout (P1, P2, P3...) when in multiplayer
+      const mpCoordsEl = document.getElementById('mp-players-coords');
+      if (mpCoordsEl) {
+        if (!window.__titleActive && mpRole !== 'solo' && mpRemotes.size > 0) {
+          const rows = [];
+          rows.push({ slot: mpMySlot || 1, label: `P${mpMySlot || 1} (You)`, x: player.x, y: player.y, z: player.z, color: '#8dffaa' });
+          for (const r of mpRemotes.values()) {
+            rows.push({ slot: r.slot || 2, label: `P${r.slot || 2}`, x: r.tx !== undefined ? r.tx : r.x, y: r.ty !== undefined ? r.ty : r.y, z: r.tz !== undefined ? r.tz : r.z, color: '#d7f3ff' });
+          }
+          rows.sort((a, b) => a.slot - b.slot);
+          mpCoordsEl.innerHTML = rows
+            .map(row => `<div style="color:${row.color};">${row.label}: X ${row.x.toFixed(0)} &nbsp;Y ${row.y.toFixed(0)} &nbsp;Z ${row.z.toFixed(0)}</div>`)
+            .join('');
+          mpCoordsEl.style.display = 'flex';
+        } else {
+          mpCoordsEl.style.display = 'none';
+        }
       }
       const vw = canvas.clientWidth || window.innerWidth;
       const vh = canvas.clientHeight || window.innerHeight;

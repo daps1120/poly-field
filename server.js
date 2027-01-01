@@ -97,16 +97,18 @@ wss.on('connection', (ws) => {
   ws._roomCode = null;
   ws._isHost = false;
   ws.isAlive = true;
+  ws.missedPings = 0;
 
-  ws.on('pong', () => { ws.isAlive = true; });
+  ws.on('pong', () => { ws.isAlive = true; ws.missedPings = 0; });
 
   ws.on('message', (raw) => {
+    ws.isAlive = true;
+    ws.missedPings = 0;
     let msg;
     try { msg = JSON.parse(String(raw)); } catch (_) { return; }
     if (!msg || typeof msg !== 'object') return;
 
     if (msg.type === 'ping') {
-      ws.isAlive = true;
       sendJson(ws, { type: 'pong', t: msg.t || Date.now() });
       return;
     }
@@ -207,9 +209,12 @@ wss.on('connection', (ws) => {
 const pingInterval = setInterval(() => {
   for (const ws of wss.clients) {
     if (ws.isAlive === false) {
-      cleanupSocket(ws);
-      try { ws.terminate(); } catch (_) {}
-      continue;
+      ws.missedPings = (ws.missedPings || 0) + 1;
+      if (ws.missedPings >= 3) {
+        cleanupSocket(ws);
+        try { ws.terminate(); } catch (_) {}
+        continue;
+      }
     }
     ws.isAlive = false;
     try { ws.ping(); } catch (_) {}
