@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>My Dino Collection — Main Lobby</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2348b942'/%3E%3Cpolygon points='16,4 28,26 4,26' fill='%23ffe047' stroke='%23182b9c' stroke-width='2.5'/%3E%3C/svg%3E" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <style>
     * {
       box-sizing: border-box;
@@ -1651,6 +1652,65 @@
             <div id="custom-hat-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:7px;"></div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Floating Remote Player Name Tags (P1, P2, P3...) -->
+    <div id="remote-labels-layer" style="position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden;"></div>
+
+    <!-- Multiplayer Room Code Badge (visible in Lobby & Levels once hosting or joined) -->
+    <div id="mp-code-badge" style="display:none;position:fixed;top:56px;left:16px;z-index:20;background:rgba(10,20,28,0.82);border:1px solid rgba(94,227,118,0.52);border-radius:10px;padding:6px 12px;font-size:12px;font-weight:800;letter-spacing:0.6px;color:#e8fff0;box-shadow:0 4px 14px rgba(0,0,0,0.32);cursor:pointer;" title="Click to copy room code">
+      <span id="mp-code-text">CODE: ----</span>
+      <span style="margin:0 6px;opacity:0.45;">&bull;</span>
+      <span id="mp-player-count" style="color:#7dff9a;">1P</span>
+    </div>
+
+    <!-- Title Screen Overlay (live 3D world with basic dinos #13/#14 orbiting behind!) -->
+    <div id="title-screen" style="position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center, rgba(10,20,16,0.18) 0%, rgba(8,14,12,0.56) 100%);padding:24px;text-align:center;">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:14px;max-width:560px;width:100%;">
+        <!-- Custom Low-Poly Logo Emblem -->
+        <svg viewBox="0 0 420 155" width="390" height="144" style="max-width:92vw;height:auto;filter:drop-shadow(0 12px 26px rgba(0,0,0,0.55));" aria-label="My Dino Collection Logo">
+          <defs>
+            <linearGradient id="logoGold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fff089"/>
+              <stop offset="55%" stop-color="#f5b832"/>
+              <stop offset="100%" stop-color="#c97d14"/>
+            </linearGradient>
+            <linearGradient id="logoGreen" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6cf080"/>
+              <stop offset="100%" stop-color="#228c38"/>
+            </linearGradient>
+          </defs>
+          <!-- Low-poly hexagon badge backdrop -->
+          <polygon points="210,4 252,24 252,62 210,82 168,62 168,24" fill="#173222" stroke="#f5b832" stroke-width="3.5"/>
+          <!-- Faceted low-poly Dino Crest inside badge -->
+          <polygon points="184,54 196,26 218,18 238,30 232,46 216,44 214,56 196,60" fill="url(#logoGreen)"/>
+          <polygon points="196,26 218,18 216,44 202,42" fill="#46cc5c"/>
+          <polygon points="218,18 238,30 226,38 216,44" fill="#2aa842"/>
+          <polygon points="222,30 228,30 225,35" fill="#112217"/>
+          <polygon points="216,44 232,46 226,53 214,56" fill="#e8ffe9"/>
+          <!-- Title Wordmark -->
+          <text x="210" y="114" text-anchor="middle" font-family="'Trebuchet MS','Segoe UI',system-ui,sans-serif" font-size="38" font-weight="900" letter-spacing="2" fill="url(#logoGold)" stroke="#1a2414" stroke-width="6" paint-order="stroke fill">MY DINO</text>
+          <text x="210" y="144" text-anchor="middle" font-family="'Trebuchet MS','Segoe UI',system-ui,sans-serif" font-size="25" font-weight="900" letter-spacing="5" fill="#eafff0" stroke="#16301d" stroke-width="5" paint-order="stroke fill">COLLECTION</text>
+        </svg>
+
+        <!-- Primary Action Buttons -->
+        <div id="title-actions" style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:6px;">
+          <button type="button" id="btn-host-game" style="min-width:176px;padding:14px 26px;border-radius:12px;border:2px solid #86ff9d;background:linear-gradient(180deg,#41c456,#228235);color:#ffffff;font-size:17px;font-weight:900;letter-spacing:0.8px;cursor:pointer;box-shadow:0 8px 22px rgba(20,90,34,0.5);">HOST GAME</button>
+          <button type="button" id="btn-show-join" style="min-width:176px;padding:14px 26px;border-radius:12px;border:2px solid #ffe27a;background:linear-gradient(180deg,#d99a26,#a66c12);color:#ffffff;font-size:17px;font-weight:900;letter-spacing:0.8px;cursor:pointer;box-shadow:0 8px 22px rgba(100,62,10,0.45);">JOIN CODE</button>
+        </div>
+
+        <!-- Join Code Input Drawer -->
+        <div id="title-join-panel" style="display:none;flex-direction:column;align-items:center;gap:10px;background:rgba(12,24,18,0.86);border:1.5px solid rgba(255,226,122,0.55);border-radius:14px;padding:14px 18px;width:min(340px,90vw);backdrop-filter:blur(4px);">
+          <div style="font-size:12px;font-weight:800;letter-spacing:0.9px;color:#ffe694;text-transform:uppercase;">Enter 4-Letter Room Code</div>
+          <div style="display:flex;gap:8px;width:100%;">
+            <input id="join-code-input" type="text" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" style="flex:1;padding:10px 12px;border-radius:9px;border:1.5px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.10);color:#ffffff;font-size:20px;font-weight:900;letter-spacing:5px;text-align:center;text-transform:uppercase;outline:none;" />
+            <button type="button" id="btn-join-confirm" style="padding:10px 18px;border-radius:9px;border:1.5px solid #86ff9d;background:#2ea043;color:#ffffff;font-size:14px;font-weight:900;cursor:pointer;">JOIN</button>
+          </div>
+          <button type="button" id="btn-join-cancel" style="background:none;border:none;color:#b8ccc0;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;">Back</button>
+        </div>
+
+        <div id="title-status" style="min-height:20px;font-size:13px;font-weight:800;color:#ffe58a;text-shadow:0 2px 6px rgba(0,0,0,0.65);"></div>
       </div>
     </div>
 
@@ -3747,7 +3807,48 @@
         if (legCloth) drawBatch(legCloth, rLegMat);
       }
 
-      return { draw, setAppearance };
+      // Neutral white cloth meshes for remote players (tinted via uTint uniform with zero buffer rebuilds!)
+      const remoteTorsoCloth = new MeshBatch(textures.flatWhite);
+      remoteTorsoCloth.addBox(0, 0.96, 0, 0.42, 0.18, 0.25, white, 1, 0.85);
+      remoteTorsoCloth.addBox(0, 1.24, 0, 0.45, 0.35, 0.25, white, 1, 0.84);
+      remoteTorsoCloth.addBox(-0.11, 1.42, -0.05, 0.10, 0.05, 0.16, white, 1, 0.9);
+      remoteTorsoCloth.addBox( 0.11, 1.42, -0.05, 0.10, 0.05, 0.16, white, 1, 0.9);
+      remoteTorsoCloth.upload();
+      const remoteArmCloth = new MeshBatch(textures.flatWhite);
+      remoteArmCloth.addBox(0, -0.09, 0, 0.14, 0.20, 0.15, white, 1, 0.85);
+      remoteArmCloth.upload();
+      const remoteLegCloth = new MeshBatch(textures.flatWhite);
+      remoteLegCloth.addBox(0, -0.18, 0, 0.18, 0.38, 0.20, white, 1, 0.84);
+      remoteLegCloth.upload();
+
+      function drawRemote(px, py, pz, yaw, pitch, bobPhase, bobAmount, onGround, clothTint, headwearId) {
+        const root = Mat4.trs(px, py, pz, 0, yaw, 0, 1.0);
+        const swing = onGround ? Math.sin(bobPhase) * 0.52 * Math.min(1.2, bobAmount) : 0.28;
+        const armSwing = onGround ? Math.sin(bobPhase) * 0.45 * Math.min(1.2, bobAmount) : -0.45;
+        const headPitch = Math.max(-0.55, Math.min(0.55, pitch * 0.72));
+        const headMat = Mat4.multiply(root, Mat4.trs(0, 1.48, 0, headPitch, 0, 0, 1));
+        const lArmMat = Mat4.multiply(root, Mat4.trs(-0.30, 1.38, 0, -armSwing, 0, 0.10, 1));
+        const rArmMat = Mat4.multiply(root, Mat4.trs( 0.30, 1.38, 0, armSwing, 0, -0.10, 1));
+        const lLegMat = Mat4.multiply(root, Mat4.trs(-0.125, 0.90, 0, swing, 0, 0, 1));
+        const rLegMat = Mat4.multiply(root, Mat4.trs( 0.125, 0.90, 0, -swing, 0, 0, 1));
+        const tint = (Array.isArray(clothTint) && clothTint.length === 3) ? clothTint : curCloth;
+
+        drawBatch(torsoBase, root);
+        drawBatch(remoteTorsoCloth, root, tint);
+        drawBatch(headBase, headMat);
+        const hw = headwearMeshes[headwearId] || headwearMeshes.safari;
+        if (hw) drawBatch(hw, headMat);
+        drawBatch(armBase, lArmMat);
+        drawBatch(remoteArmCloth, lArmMat, tint);
+        drawBatch(armBase, rArmMat);
+        drawBatch(remoteArmCloth, rArmMat, tint);
+        drawBatch(legBase, lLegMat);
+        drawBatch(remoteLegCloth, lLegMat, tint);
+        drawBatch(legBase, rLegMat);
+        drawBatch(remoteLegCloth, rLegMat, tint);
+      }
+
+      return { draw, drawRemote, setAppearance, getAppearance: () => ({ cloth: curCloth.slice(), headwear: curHeadwear }) };
     })();
 
     // =========================================================================
@@ -6785,11 +6886,11 @@
     };
     let currentScene = scenes.lobby;
 
-    function regenerateLevel1() {
+    function regenerateLevel1(forcedSeed) {
       const old = scenes.level1;
       clearSpawnedDinos(old);
       disposeSceneBuffers(old);
-      scenes.level1 = buildGrassWorldScene(undefined, 'fern');
+      scenes.level1 = buildGrassWorldScene(forcedSeed, 'fern');
       populateWildDinosaurs(scenes.level1);
       if (currentScene === old) {
         currentScene = scenes.level1;
@@ -6799,11 +6900,11 @@
       updateUIState();
     }
 
-    function regenerateLevel2() {
+    function regenerateLevel2(forcedSeed) {
       const old = scenes.level2;
       clearSpawnedDinos(old);
       disposeSceneBuffers(old);
-      scenes.level2 = buildGrassWorldScene(undefined, 'canyon');
+      scenes.level2 = buildGrassWorldScene(forcedSeed, 'canyon');
       populateWildDinosaurs(scenes.level2);
       if (currentScene === old) {
         currentScene = scenes.level2;
@@ -7986,7 +8087,22 @@
       hoopScoreEl.textContent = String(bball.hoopScore);
       btnExitLobby.classList.toggle('hidden', currentScene.id === 'lobby');
       btnDinos.classList.toggle('hidden', currentScene.id === 'lobby');
-      document.title = `My Dino Collection — ${currentScene.id === 'lobby' ? 'Main Lobby' : 'Level 1: Fern Island'}`;
+      const titleLvl = currentScene.id === 'lobby' ? 'Main Lobby' : (currentScene.id === 'level2' ? 'Level 2: Amber Canyon' : 'Level 1: Fern Island');
+      document.title = `My Dino Collection — ${titleLvl}`;
+
+      if (window.__titleActive) {
+        overlay.classList.add('hidden');
+        tabletOverlay.classList.add('hidden');
+        minimapOverlay.classList.add('hidden');
+        crosshair.classList.remove('visible');
+        interactPrompt.classList.remove('visible');
+        lockBanner.classList.remove('visible');
+        throwMeter.classList.remove('visible');
+        sprintHud.classList.remove('visible');
+        darkWaterBar.classList.remove('visible');
+        canvas.classList.remove('playing');
+        return;
+      }
 
       if (minimapOpen) {
         overlay.classList.add('hidden');
@@ -8048,7 +8164,7 @@
       }
     }
 
-    function teleportToScene(sceneId, labelText, tryLock = true) {
+    function teleportToScene(sceneId, labelText, tryLock = true, forcedSeed = undefined, fromNet = false) {
       if (transitioning || !scenes[sceneId]) return;
       transitioning = true;
       SFX.unlock();
@@ -8099,11 +8215,11 @@
       setTimeout(() => {
         try {
           if (sceneId === 'level1') {
-            // Generate a fresh random 0.00–1.00 heightmap island every time the player enters Level 1!
-            regenerateLevel1();
+            // Generate a fresh random 0.00–1.00 heightmap island (or Host's exact seed in multiplayer!)
+            regenerateLevel1(forcedSeed);
           } else if (sceneId === 'level2') {
-            // Generate a fresh random Amber Canyon island with guaranteed shallow river every time!
-            regenerateLevel2();
+            // Generate a fresh random Amber Canyon island (or Host's exact seed in multiplayer!)
+            regenerateLevel2(forcedSeed);
           } else if (sceneId === 'lobby') {
             // Any earnings/catches not saved by extracting via the boat wheel are discarded on exit
             window.__pendingMoney = 0;
@@ -8121,6 +8237,9 @@
           currentScene = scenes[sceneId];
           spawnPlayerInScene(currentScene);
           if ((sceneId === 'level1' || sceneId === 'level2') && typeof syncAmmoForWeapon === 'function') syncAmmoForWeapon();
+          if (!fromNet && typeof mpBroadcastScene === 'function') {
+            mpBroadcastScene(sceneId, currentScene.seed);
+          }
           isPlaying = true;
           updateUIState();
           canvas.focus();
@@ -8246,6 +8365,9 @@
         regenerateLevel2();
       } else {
         regenerateLevel1();
+      }
+      if (typeof mpBroadcastScene === 'function' && currentScene) {
+        mpBroadcastScene(currentScene.id, currentScene.seed);
       }
       minimapOpen = true;
       isPlaying = false;
@@ -11991,12 +12113,18 @@
             if (inside) {
               hitDinoObj = dino;
               hitLX = lxHit; hitLY = lyHit; hitLZ = lzHit;
-              const wakeDmg = window.__instantSleepCheat ? 100.0
+              const baseWakeDmg = window.__instantSleepCheat ? 100.0
                 : ((dino.num === 13 || dino.num === 14) ? 36.0
                 : (dino.num === 8 ? 5.2
                 : ((dino.num === 3 || dino.num === 5) ? 2.9
                 : ((dino.num === 10 || dino.num === 4 || dino.num === 7) ? 2.0 : 20.0))));
+              const pCount = (typeof mpGetPlayerCount === 'function') ? mpGetPlayerCount() : 1;
+              const wakeDmg = window.__instantSleepCheat ? 100.0 : (baseWakeDmg / pCount);
               dino.wake = Math.max(0, (dino.wake !== undefined ? dino.wake : 100) - wakeDmg);
+              if (typeof mpSendDartHit === 'function' && currentScene.dinos) {
+                const dIdx = currentScene.dinos.indexOf(dino);
+                if (dIdx >= 0) mpSendDartHit(dIdx, baseWakeDmg);
+              }
               dino.asleep = (dino.wake < 30);
               dino.hitsTaken = (dino.hitsTaken || 0) + 1;
               dino.provoked = true;
@@ -12471,6 +12599,18 @@
       const fpZ = player.z - Math.sin(player.yaw) * bobSide;
 
       let camX = fpX, camY = fpY, camZ = fpZ, camYaw = player.yaw, camPitch = player.pitch;
+      if (window.__titleActive && scenes.level1) {
+        const l1 = scenes.level1;
+        const bx = l1.boat ? l1.boat.x : 0;
+        const bz = (l1.boat ? l1.boat.z : 300) - 68.0;
+        const orbAng = worldTime * 0.14;
+        camX = bx + Math.sin(orbAng) * 44.0;
+        camZ = bz + Math.cos(orbAng) * 44.0;
+        camY = Math.max(l1.groundHeight(camX, camZ) + 12.0, 14.0);
+        const tgtY = l1.groundHeight(bx, bz) + 2.5;
+        camYaw = Math.atan2(-(bx - camX), -(bz - camZ));
+        camPitch = Math.atan2(tgtY - camY, Math.hypot(bx - camX, bz - camZ));
+      }
       if (tab && ease > 0.0001) {
         const fc = tab.focusCam;
         camX = fpX + (fc.x - fpX) * ease;
@@ -12588,6 +12728,11 @@
           const ballMat = Mat4.trs(bball.x, bball.y, bball.z, bball.rotX, bball.rotY, bball.rotZ, 1.0);
           drawBatch(ballMesh, ballMat);
         }
+      }
+
+      // Pass 3A: Connected Multiplayer Remote Player Avatars (custom Mirror colors & hats!)
+      if (!window.__titleActive && typeof drawRemotePlayers === 'function') {
+        drawRemotePlayers(dt);
       }
 
       // Pass 3B: Real-Time Planar Stencil Mirror Reflection (Cabin Lobby — shows your Safari Explorer!)
@@ -13655,9 +13800,485 @@
         }
       }
       if (typeof updateTrackerHUD === 'function') updateTrackerHUD();
+      if (typeof mpTick === 'function') mpTick(dt, viewProj);
 
       requestAnimationFrame(frame);
     }
+
+    // =========================================================================
+    // TITLE SCREEN + PEERJS SERVERLESS ONLINE MULTIPLAYER (OPTION A)
+    // =========================================================================
+    window.__titleActive = true;
+    const titleScreenEl = document.getElementById('title-screen');
+    const titleActionsEl = document.getElementById('title-actions');
+    const titleJoinPanelEl = document.getElementById('title-join-panel');
+    const titleStatusEl = document.getElementById('title-status');
+    const btnHostGame = document.getElementById('btn-host-game');
+    const btnShowJoin = document.getElementById('btn-show-join');
+    const btnJoinConfirm = document.getElementById('btn-join-confirm');
+    const btnJoinCancel = document.getElementById('btn-join-cancel');
+    const joinCodeInput = document.getElementById('join-code-input');
+    const mpCodeBadgeEl = document.getElementById('mp-code-badge');
+    const mpCodeTextEl = document.getElementById('mp-code-text');
+    const mpPlayerCountEl = document.getElementById('mp-player-count');
+    const remoteLabelsLayerEl = document.getElementById('remote-labels-layer');
+
+    // Populate ONLY basic dinosaurs (#13 & #14) on the Title Screen meadow — no big bosses spoiled!
+    (function setupTitleBackdrop() {
+      const l1 = scenes.level1;
+      if (!l1) return;
+      clearSpawnedDinos(l1);
+      const prev = currentScene;
+      currentScene = l1;
+      const spec13 = DINO_CATALOG.find(s => s.num === 13);
+      const spec14 = DINO_CATALOG.find(s => s.num === 14);
+      const bx = l1.boat ? l1.boat.x : 0;
+      const bz = (l1.boat ? l1.boat.z : 300) - 68.0;
+      const demoOffsets = [
+        { spec: spec14, dx: -10, dz: -4 },
+        { spec: spec14, dx:   8, dz:  6 },
+        { spec: spec14, dx:  -2, dz: 14 },
+        { spec: spec13, dx:  12, dz: -8 },
+        { spec: spec13, dx: -14, dz:  9 }
+      ];
+      for (const item of demoOffsets) {
+        if (!item.spec) continue;
+        spawnDinoInFrontOfPlayer(item.spec, bx + item.dx, bz + item.dz, 'min');
+      }
+      currentScene = l1;
+      isPlaying = false;
+    })();
+
+    const MP_PREFIX = 'mydinocollection-room-';
+    let mpPeer = null;
+    let mpRole = 'solo'; // 'solo' | 'host' | 'client'
+    let mpRoomCode = '';
+    let mpMySlot = 1;
+    const mpConns = new Map();       // peerId -> DataConnection (Host keeps all clients; Client keeps host)
+    const mpRemotes = new Map();     // peerId -> { slot, sceneId, x, y, z, yaw, pitch, tx, ty, tz, tyaw, tpitch, bobPhase, bobAmount, onGround, cloth, headwear, labelEl }
+    let mpNextSlot = 2;
+    let mpPosTimer = 0;
+    let mpDinoTimer = 0;
+    let mpVehTimer = 0;
+
+    function mpGenCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let s = '';
+      for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
+      return s;
+    }
+
+    function mpGetPlayerCount() {
+      if (mpRole === 'host') return 1 + mpConns.size;
+      if (mpRole === 'client') return Math.max(2, 1 + mpRemotes.size);
+      return 1;
+    }
+    window.mpGetPlayerCount = mpGetPlayerCount;
+
+    function mpUpdateBadge() {
+      if (!mpCodeBadgeEl || !mpCodeTextEl || !mpPlayerCountEl) return;
+      if (!mpRoomCode || window.__titleActive) {
+        mpCodeBadgeEl.style.display = 'none';
+        return;
+      }
+      mpCodeTextEl.textContent = `CODE: ${mpRoomCode}`;
+      const cnt = mpGetPlayerCount();
+      mpPlayerCountEl.textContent = `${cnt}P`;
+      mpCodeBadgeEl.style.display = 'block';
+    }
+
+    if (mpCodeBadgeEl) {
+      mpCodeBadgeEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (mpRoomCode && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(mpRoomCode).catch(() => {});
+          mpCodeTextEl.textContent = `COPIED: ${mpRoomCode}`;
+          setTimeout(mpUpdateBadge, 1100);
+        }
+      });
+    }
+
+    function mpBroadcast(msg) {
+      for (const conn of mpConns.values()) {
+        if (conn && conn.open) {
+          try { conn.send(msg); } catch (_) {}
+        }
+      }
+    }
+
+    function mpBroadcastScene(sceneId, seed) {
+      if (mpRole !== 'host') return;
+      mpBroadcast({ type: 'scene', sceneId, seed });
+    }
+    window.mpBroadcastScene = mpBroadcastScene;
+
+    function mpSendDartHit(dinoIdx, baseWakeDmg) {
+      if (mpRole === 'solo') return;
+      if (mpRole === 'client') {
+        const hostConn = mpConns.values().next().value;
+        if (hostConn && hostConn.open) {
+          try { hostConn.send({ type: 'dartHit', idx: dinoIdx, wakeDmg: baseWakeDmg }); } catch (_) {}
+        }
+      }
+    }
+    window.mpSendDartHit = mpSendDartHit;
+
+    function mpEnsureRemote(id, slot) {
+      let r = mpRemotes.get(id);
+      if (!r) {
+        let lbl = null;
+        if (remoteLabelsLayerEl) {
+          lbl = document.createElement('div');
+          lbl.style.cssText = 'position:absolute;transform:translate(-50%,-100%);background:rgba(10,20,28,0.82);border:1px solid rgba(134,255,157,0.7);color:#e8fff0;font-size:11px;font-weight:900;padding:2px 7px;border-radius:999px;white-space:nowrap;display:none;text-shadow:0 1px 3px rgba(0,0,0,0.8);';
+          lbl.textContent = `P${slot || 2}`;
+          remoteLabelsLayerEl.appendChild(lbl);
+        }
+        r = {
+          id, slot: slot || 2, sceneId: 'lobby',
+          x: 0, y: 0, z: 0, yaw: 0, pitch: 0,
+          tx: 0, ty: 0, tz: 0, tyaw: 0, tpitch: 0,
+          bobPhase: 0, bobAmount: 0, onGround: true,
+          cloth: [0.22, 0.56, 0.88], headwear: 'safari',
+          labelEl: lbl
+        };
+        mpRemotes.set(id, r);
+      } else if (slot) {
+        r.slot = slot;
+        if (r.labelEl) r.labelEl.textContent = `P${slot}`;
+      }
+      return r;
+    }
+
+    function mpRemoveRemote(id) {
+      const r = mpRemotes.get(id);
+      if (r && r.labelEl && r.labelEl.parentNode) r.labelEl.parentNode.removeChild(r.labelEl);
+      mpRemotes.delete(id);
+      mpConns.delete(id);
+      mpUpdateBadge();
+    }
+
+    function mpHandleData(fromId, data) {
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'welcome') {
+        mpMySlot = data.slot || 2;
+        if (titleStatusEl) titleStatusEl.textContent = '';
+        enterLobbyFromTitle(data.sceneId || 'lobby', data.seed);
+        return;
+      }
+      if (data.type === 'scene') {
+        if (mpRole === 'client' && data.sceneId && scenes[data.sceneId]) {
+          teleportToScene(data.sceneId, `SYNCING ${data.sceneId.toUpperCase()}...`, false, data.seed, true);
+        }
+        return;
+      }
+      if (data.type === 'pos') {
+        const r = mpEnsureRemote(data.id || fromId, data.slot);
+        r.sceneId = data.sceneId || 'lobby';
+        r.tx = Number(data.x) || 0;
+        r.ty = Number(data.y) || 0;
+        r.tz = Number(data.z) || 0;
+        r.tyaw = Number(data.yaw) || 0;
+        r.tpitch = Number(data.pitch) || 0;
+        r.bobPhase = Number(data.bobPhase) || 0;
+        r.bobAmount = Number(data.bobAmount) || 0;
+        r.onGround = (data.onGround !== false);
+        if (Array.isArray(data.cloth) && data.cloth.length === 3) r.cloth = data.cloth;
+        if (typeof data.headwear === 'string') r.headwear = data.headwear;
+        // Host relays player positions to all other clients so 3+ player rooms work seamlessly!
+        if (mpRole === 'host') {
+          for (const [cid, conn] of mpConns.entries()) {
+            if (cid !== fromId && conn && conn.open) {
+              try { conn.send(data); } catch (_) {}
+            }
+          }
+        }
+        return;
+      }
+      if (data.type === 'dartHit' && mpRole === 'host') {
+        const dinos = currentScene && currentScene.dinos;
+        if (dinos && dinos[data.idx]) {
+          const dino = dinos[data.idx];
+          const pCount = mpGetPlayerCount();
+          const scaled = window.__instantSleepCheat ? 100.0 : ((Number(data.wakeDmg) || 2.0) / pCount);
+          dino.wake = Math.max(0, (dino.wake !== undefined ? dino.wake : 100) - scaled);
+          dino.asleep = (dino.wake < 30);
+          dino.hitsTaken = (dino.hitsTaken || 0) + 1;
+          dino.provoked = true;
+        }
+        return;
+      }
+      if (data.type === 'dinos' && mpRole === 'client' && isMissionScene(currentScene) && currentScene.dinos) {
+        const list = data.list;
+        if (Array.isArray(list)) {
+          for (const row of list) {
+            const d = currentScene.dinos[row[0]];
+            if (!d) continue;
+            d.x = row[1]; d.y = row[2]; d.z = row[3];
+            d.curX = row[1]; d.curY = row[2]; d.curZ = row[3];
+            d.yaw = row[4]; d.targetYaw = row[4];
+            d.wake = row[5];
+            d.asleep = !!row[6];
+            if (row[7]) d.animState = row[7];
+          }
+        }
+        return;
+      }
+      if (data.type === 'vehicles' && mpRole === 'client' && isMissionScene(currentScene)) {
+        if (data.jeep && currentScene.jeep && currentScene.jeep.seatIndex < 0) {
+          currentScene.jeep.x = data.jeep[0]; currentScene.jeep.y = data.jeep[1]; currentScene.jeep.z = data.jeep[2]; currentScene.jeep.yaw = data.jeep[3];
+        }
+        if (data.heli && currentScene.heli && currentScene.heli.seatIndex < 0) {
+          currentScene.heli.x = data.heli[0]; currentScene.heli.y = data.heli[1]; currentScene.heli.z = data.heli[2]; currentScene.heli.yaw = data.heli[3];
+        }
+        if (Array.isArray(data.atvs) && currentScene.atvs) {
+          for (let i = 0; i < data.atvs.length && i < currentScene.atvs.length; i++) {
+            const a = currentScene.atvs[i];
+            if (!a.seated) { a.x = data.atvs[i][0]; a.y = data.atvs[i][1]; a.z = data.atvs[i][2]; a.yaw = data.atvs[i][3]; }
+          }
+        }
+        return;
+      }
+      if (data.type === 'roster') {
+        mpUpdateBadge();
+      }
+    }
+
+    function enterLobbyFromTitle(targetSceneId = 'lobby', forcedSeed = undefined) {
+      window.__titleActive = false;
+      if (titleScreenEl) titleScreenEl.style.display = 'none';
+      if (targetSceneId === 'level1' || targetSceneId === 'level2') {
+        if (targetSceneId === 'level1') regenerateLevel1(forcedSeed);
+        else regenerateLevel2(forcedSeed);
+        currentScene = scenes[targetSceneId];
+      } else {
+        currentScene = scenes.lobby;
+      }
+      spawnPlayerInScene(currentScene);
+      isPlaying = true;
+      mpUpdateBadge();
+      updateUIState();
+      try { canvas.focus(); } catch (_) {}
+      requestLockSafe();
+    }
+
+    function startHosting() {
+      const code = mpGenCode();
+      mpRoomCode = code;
+      mpRole = 'host';
+      mpMySlot = 1;
+      if (titleStatusEl) titleStatusEl.textContent = `Opening room ${code}...`;
+      enterLobbyFromTitle('lobby');
+
+      if (typeof Peer === 'undefined') {
+        mpUpdateBadge();
+        return;
+      }
+      try {
+        mpPeer = new Peer(MP_PREFIX + code);
+        mpPeer.on('open', () => {
+          mpUpdateBadge();
+        });
+        mpPeer.on('connection', (conn) => {
+          const slot = mpNextSlot++;
+          mpConns.set(conn.peer, conn);
+          mpEnsureRemote(conn.peer, slot);
+          mpUpdateBadge();
+          conn.on('open', () => {
+            try {
+              conn.send({
+                type: 'welcome',
+                slot,
+                sceneId: currentScene ? currentScene.id : 'lobby',
+                seed: currentScene ? currentScene.seed : undefined
+              });
+            } catch (_) {}
+            mpBroadcast({ type: 'roster', count: mpGetPlayerCount() });
+          });
+          conn.on('data', (d) => mpHandleData(conn.peer, d));
+          conn.on('close', () => mpRemoveRemote(conn.peer));
+          conn.on('error', () => mpRemoveRemote(conn.peer));
+        });
+        mpPeer.on('error', () => {
+          mpUpdateBadge();
+        });
+      } catch (_) {
+        mpUpdateBadge();
+      }
+    }
+
+    function startJoining(rawCode) {
+      const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (code.length !== 4) {
+        if (titleStatusEl) titleStatusEl.textContent = 'Please enter a 4-letter room code.';
+        return;
+      }
+      if (typeof Peer === 'undefined') {
+        if (titleStatusEl) titleStatusEl.textContent = 'Multiplayer library still loading — try again in a second.';
+        return;
+      }
+      mpRoomCode = code;
+      mpRole = 'client';
+      if (titleStatusEl) titleStatusEl.textContent = `Connecting to ${code}...`;
+      try {
+        if (mpPeer) { try { mpPeer.destroy(); } catch (_) {} }
+        mpPeer = new Peer();
+        mpPeer.on('open', () => {
+          const conn = mpPeer.connect(MP_PREFIX + code, { reliable: true });
+          mpConns.set(MP_PREFIX + code, conn);
+          let joined = false;
+          const timeout = setTimeout(() => {
+            if (!joined && titleStatusEl) {
+              titleStatusEl.textContent = `Room "${code}" not found — check the code.`;
+            }
+          }, 8000);
+          conn.on('open', () => {
+            joined = true;
+            clearTimeout(timeout);
+            mpUpdateBadge();
+          });
+          conn.on('data', (d) => mpHandleData(conn.peer, d));
+          conn.on('close', () => {
+            mpRemoveRemote(conn.peer);
+          });
+          conn.on('error', () => {
+            clearTimeout(timeout);
+            if (titleStatusEl) titleStatusEl.textContent = `Could not connect to room "${code}".`;
+          });
+        });
+        mpPeer.on('error', () => {
+          if (titleStatusEl) titleStatusEl.textContent = `Room "${code}" not found — check the code.`;
+        });
+      } catch (_) {
+        if (titleStatusEl) titleStatusEl.textContent = 'Connection error — please try again.';
+      }
+    }
+
+    if (btnHostGame) {
+      btnHostGame.addEventListener('click', (e) => {
+        e.stopPropagation();
+        startHosting();
+      });
+    }
+    if (btnShowJoin) {
+      btnShowJoin.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (titleActionsEl) titleActionsEl.style.display = 'none';
+        if (titleJoinPanelEl) titleJoinPanelEl.style.display = 'flex';
+        if (titleStatusEl) titleStatusEl.textContent = '';
+        if (joinCodeInput) joinCodeInput.focus();
+      });
+    }
+    if (btnJoinCancel) {
+      btnJoinCancel.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (titleJoinPanelEl) titleJoinPanelEl.style.display = 'none';
+        if (titleActionsEl) titleActionsEl.style.display = 'flex';
+        if (titleStatusEl) titleStatusEl.textContent = '';
+      });
+    }
+    if (btnJoinConfirm) {
+      btnJoinConfirm.addEventListener('click', (e) => {
+        e.stopPropagation();
+        startJoining(joinCodeInput ? joinCodeInput.value : '');
+      });
+    }
+    if (joinCodeInput) {
+      joinCodeInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') startJoining(joinCodeInput.value);
+      });
+    }
+
+    function drawRemotePlayers(dt) {
+      if (mpRemotes.size === 0 || !currentScene) return;
+      for (const r of mpRemotes.values()) {
+        if (r.sceneId !== currentScene.id) continue;
+        // Smooth interpolation for crisp 60fps remote avatars!
+        const lerp = Math.min(1, dt * 12.0);
+        r.x += (r.tx - r.x) * lerp;
+        r.y += (r.ty - r.y) * lerp;
+        r.z += (r.tz - r.z) * lerp;
+        let dy = r.tyaw - r.yaw;
+        while (dy >  Math.PI) dy -= Math.PI * 2;
+        while (dy < -Math.PI) dy += Math.PI * 2;
+        r.yaw += dy * lerp;
+        r.pitch += (r.tpitch - r.pitch) * lerp;
+        PlayerModel.drawRemote(r.x, r.y, r.z, r.yaw, r.pitch, r.bobPhase, r.bobAmount, r.onGround, r.cloth, r.headwear);
+      }
+    }
+    window.drawRemotePlayers = drawRemotePlayers;
+
+    function mpTick(dt, viewProj) {
+      if (mpRole !== 'solo' && mpConns.size > 0 && !window.__titleActive) {
+        // 1) Broadcast local player pose & custom outfit ~18 Hz
+        mpPosTimer += dt;
+        if (mpPosTimer >= 0.055) {
+          mpPosTimer = 0;
+          const app = PlayerModel.getAppearance ? PlayerModel.getAppearance() : { cloth: [0.7, 0.64, 0.42], headwear: 'safari' };
+          mpBroadcast({
+            type: 'pos',
+            id: mpPeer ? mpPeer.id : 'local',
+            slot: mpMySlot,
+            sceneId: currentScene ? currentScene.id : 'lobby',
+            x: Number(player.x.toFixed(2)),
+            y: Number(player.y.toFixed(2)),
+            z: Number(player.z.toFixed(2)),
+            yaw: Number(player.yaw.toFixed(3)),
+            pitch: Number(player.pitch.toFixed(3)),
+            bobPhase: Number((player.bobPhase || 0).toFixed(2)),
+            bobAmount: Number((player.bobAmount || 0).toFixed(2)),
+            onGround: !!player.onGround,
+            cloth: app.cloth,
+            headwear: app.headwear
+          });
+        }
+        // 2) Host streams dinosaur states ~8 Hz
+        if (mpRole === 'host' && isMissionScene(currentScene) && currentScene.dinos) {
+          mpDinoTimer += dt;
+          if (mpDinoTimer >= 0.12) {
+            mpDinoTimer = 0;
+            const list = [];
+            for (let i = 0; i < currentScene.dinos.length; i++) {
+              const d = currentScene.dinos[i];
+              list.push([i, Number((d.curX ?? d.x).toFixed(2)), Number((d.curY ?? d.y).toFixed(2)), Number((d.curZ ?? d.z).toFixed(2)), Number((d.yaw || 0).toFixed(2)), Number((d.wake ?? 100).toFixed(1)), d.asleep ? 1 : 0, d.animState || 'walk']);
+            }
+            mpBroadcast({ type: 'dinos', list });
+          }
+          // 3) Host streams vehicle positions ~10 Hz
+          mpVehTimer += dt;
+          if (mpVehTimer >= 0.10) {
+            mpVehTimer = 0;
+            const payload = { type: 'vehicles' };
+            if (currentScene.jeep) payload.jeep = [currentScene.jeep.x, currentScene.jeep.y, currentScene.jeep.z, currentScene.jeep.yaw];
+            if (currentScene.heli) payload.heli = [currentScene.heli.x, currentScene.heli.y, currentScene.heli.z, currentScene.heli.yaw];
+            if (currentScene.atvs) payload.atvs = currentScene.atvs.map(a => [a.x, a.y, a.z, a.yaw]);
+            mpBroadcast(payload);
+          }
+        }
+      }
+
+      // Project floating remote player name tags (P1, P2, P3...)
+      const vw = canvas.clientWidth || window.innerWidth;
+      const vh = canvas.clientHeight || window.innerHeight;
+      for (const r of mpRemotes.values()) {
+        const el = r.labelEl;
+        if (!el) continue;
+        if (window.__titleActive || !currentScene || r.sceneId !== currentScene.id) {
+          el.style.display = 'none';
+          continue;
+        }
+        const wx = r.x, wy = r.y + 2.25, wz = r.z;
+        const cx = viewProj[0]*wx + viewProj[4]*wy + viewProj[8]*wz + viewProj[12];
+        const cy = viewProj[1]*wx + viewProj[5]*wy + viewProj[9]*wz + viewProj[13];
+        const cw = viewProj[3]*wx + viewProj[7]*wy + viewProj[11]*wz + viewProj[15];
+        if (cw <= 0.1) { el.style.display = 'none'; continue; }
+        const ndcX = cx / cw, ndcY = cy / cw;
+        if (Math.abs(ndcX) > 1.05 || Math.abs(ndcY) > 1.05) { el.style.display = 'none'; continue; }
+        el.style.left = `${((ndcX * 0.5 + 0.5) * vw).toFixed(1)}px`;
+        el.style.top = `${((-ndcY * 0.5 + 0.5) * vh).toFixed(1)}px`;
+        el.style.display = 'block';
+      }
+    }
+    window.mpTick = mpTick;
 
     updateUIState();
     requestAnimationFrame(frame);
