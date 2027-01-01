@@ -1470,6 +1470,18 @@
       <div id="teleport-label">ENTERING LEVEL 1: FERN ISLAND...</div>
     </div>
 
+    <div id="downed-overlay" style="display:none;position:fixed;inset:0;z-index:28;pointer-events:none;background:rgba(48,8,8,0.48);flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;font-family:inherit;">
+      <div style="font-size:44px;font-weight:900;letter-spacing:2px;color:#ff6b6b;text-shadow:0 4px 18px rgba(0,0,0,0.85);">YOU ARE DOWN</div>
+      <div id="downed-sub" style="font-size:15px;font-weight:800;color:#ffe6e6;text-shadow:0 2px 8px rgba(0,0,0,0.8);">Waiting for teammate revive &bull; <span id="downed-timer">10.0s</span></div>
+      <div style="width:min(320px,78vw);height:12px;border-radius:999px;background:rgba(0,0,0,0.55);border:1.5px solid rgba(255,107,107,0.7);overflow:hidden;">
+        <div id="downed-bar-fill" style="width:100%;height:100%;background:linear-gradient(90deg,#ff4d4d,#ff9e5e);"></div>
+      </div>
+      <div style="font-size:13px;font-weight:800;color:#fff0d4;text-shadow:0 2px 6px rgba(0,0,0,0.85);">Hold <strong>E</strong> to respawn now</div>
+      <div style="width:min(200px,55vw);height:6px;border-radius:999px;background:rgba(0,0,0,0.5);overflow:hidden;">
+        <div id="downed-giveup-fill" style="width:0%;height:100%;background:#ffe26a;"></div>
+      </div>
+    </div>
+
     <div id="hud-top">
       <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;">
         <div class="hud-pill" id="hud-status">
@@ -1753,8 +1765,18 @@
         <div class="menu-actions">
           <button class="play-btn" id="btn-play">Resume Playing</button>
           <button class="exit-lobby-btn" id="btn-im-stuck" style="background:linear-gradient(180deg,#d98d26,#9e5f14);border-color:rgba(255,210,125,0.65);">I'm Stuck</button>
+          <button class="exit-lobby-btn" id="btn-rejoin-room" style="background:linear-gradient(180deg,#2c7eb8,#1b547d);border-color:rgba(130,210,255,0.65);">Rejoin Code</button>
           <button class="dinos-btn hidden" id="btn-dinos">Dinosaurs</button>
           <button class="exit-lobby-btn hidden" id="btn-exit-lobby">&larr; Exit to Lobby</button>
+        </div>
+
+        <div id="rejoin-room-panel" style="display:none;flex-direction:column;align-items:center;gap:8px;margin-top:10px;padding:12px 14px;border-radius:12px;background:rgba(12,24,36,0.92);border:1.5px solid rgba(130,210,255,0.55);">
+          <div style="font-size:12px;font-weight:800;color:#bce8ff;letter-spacing:0.6px;">REJOIN ROOM CODE</div>
+          <div style="display:flex;gap:8px;width:100%;max-width:260px;">
+            <input id="rejoin-code-input" type="text" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" style="flex:1;padding:8px 10px;border-radius:8px;border:1.5px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.10);color:#ffffff;font-size:17px;font-weight:900;letter-spacing:4px;text-align:center;text-transform:uppercase;outline:none;" />
+            <button type="button" id="btn-rejoin-confirm" style="padding:8px 14px;border-radius:8px;border:1.5px solid #86ff9d;background:#2ea043;color:#ffffff;font-size:13px;font-weight:900;cursor:pointer;">JOIN</button>
+          </div>
+          <div id="rejoin-status" style="min-height:16px;font-size:11.5px;font-weight:700;color:#ffe28a;"></div>
         </div>
 
         <div id="dino-spawner-panel">
@@ -3852,11 +3874,13 @@
       remoteLegCloth.addBox(0, -0.18, 0, 0.18, 0.38, 0.20, white, 1, 0.84);
       remoteLegCloth.upload();
 
-      function drawRemote(px, py, pz, yaw, pitch, bobPhase, bobAmount, onGround, clothTint, headwearId) {
-        const root = Mat4.trs(px, py, pz, 0, yaw, 0, 1.0);
-        const swing = onGround ? Math.sin(bobPhase) * 0.52 * Math.min(1.2, bobAmount) : 0.28;
-        const armSwing = onGround ? Math.sin(bobPhase) * 0.45 * Math.min(1.2, bobAmount) : -0.45;
-        const headPitch = Math.max(-0.55, Math.min(0.55, pitch * 0.72));
+      function drawRemote(px, py, pz, yaw, pitch, bobPhase, bobAmount, onGround, clothTint, headwearId, downed) {
+        const root = downed
+          ? Mat4.trs(px, py + 0.22, pz, -Math.PI * 0.48, yaw, 0, 1.0)
+          : Mat4.trs(px, py, pz, 0, yaw, 0, 1.0);
+        const swing = (!downed && onGround) ? Math.sin(bobPhase) * 0.52 * Math.min(1.2, bobAmount) : (downed ? 0.08 : 0.28);
+        const armSwing = (!downed && onGround) ? Math.sin(bobPhase) * 0.45 * Math.min(1.2, bobAmount) : (downed ? -0.15 : -0.45);
+        const headPitch = downed ? 0.0 : Math.max(-0.55, Math.min(0.55, pitch * 0.72));
         const headMat = Mat4.multiply(root, Mat4.trs(0, 1.48, 0, headPitch, 0, 0, 1));
         const lArmMat = Mat4.multiply(root, Mat4.trs(-0.30, 1.38, 0, -armSwing, 0, 0.10, 1));
         const rArmMat = Mat4.multiply(root, Mat4.trs( 0.30, 1.38, 0, armSwing, 0, -0.10, 1));
@@ -8461,6 +8485,42 @@
       });
     }
 
+    const btnRejoinRoom = document.getElementById('btn-rejoin-room');
+    const rejoinRoomPanel = document.getElementById('rejoin-room-panel');
+    const rejoinCodeInput = document.getElementById('rejoin-code-input');
+    const btnRejoinConfirm = document.getElementById('btn-rejoin-confirm');
+    const rejoinStatusEl = document.getElementById('rejoin-status');
+    if (btnRejoinRoom && rejoinRoomPanel) {
+      btnRejoinRoom.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const show = rejoinRoomPanel.style.display !== 'flex';
+        rejoinRoomPanel.style.display = show ? 'flex' : 'none';
+        if (show) {
+          if (rejoinCodeInput) {
+            if (!rejoinCodeInput.value && window.__mpRoomCode) rejoinCodeInput.value = window.__mpRoomCode;
+            rejoinCodeInput.focus();
+          }
+          if (rejoinStatusEl) rejoinStatusEl.textContent = '';
+        }
+      });
+    }
+    if (btnRejoinConfirm) {
+      btnRejoinConfirm.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (typeof window.mpRejoinRoom === 'function') {
+          window.mpRejoinRoom(rejoinCodeInput ? rejoinCodeInput.value : '');
+        }
+      });
+    }
+    if (rejoinCodeInput) {
+      rejoinCodeInput.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter' && typeof window.mpRejoinRoom === 'function') {
+          window.mpRejoinRoom(rejoinCodeInput.value);
+        }
+      });
+    }
+
     btnDinos.addEventListener('click', (e) => {
       e.stopPropagation();
       spawnerOpen = !spawnerOpen;
@@ -9124,6 +9184,15 @@
         }
         if (getNearbyApple()) {
           pickupApple();
+          return;
+        }
+        if (player.downed) return;
+        const _revTarget = (typeof getNearbyDownedPlayer === 'function') ? getNearbyDownedPlayer() : null;
+        if (_revTarget) {
+          _revTarget.downed = false;
+          if (typeof window.mpBroadcastRevive === 'function') {
+            window.mpBroadcastRevive(_revTarget.id);
+          }
           return;
         }
         if (canUseAmmoBox()) {
@@ -10202,14 +10271,58 @@
       updateVehicleHpHUD();
     }
 
+    const downedOverlayEl = document.getElementById('downed-overlay');
+    const downedTimerEl = document.getElementById('downed-timer');
+    const downedBarFillEl = document.getElementById('downed-bar-fill');
+    const downedGiveupFillEl = document.getElementById('downed-giveup-fill');
+
+    function completeDownedRespawn() {
+      player.downed = false;
+      player.downedTimer = 0;
+      player.giveUpHold = 0;
+      if (downedOverlayEl) downedOverlayEl.style.display = 'none';
+      if (downedGiveupFillEl) downedGiveupFillEl.style.width = '0%';
+      player.hp = 100;
+      if (hpFillEl) hpFillEl.style.width = '100%';
+      if (hpValueEl) hpValueEl.textContent = '100';
+      spawnPlayerInScene(currentScene);
+      updateVehicleHpHUD();
+    }
+    window.completeDownedRespawn = completeDownedRespawn;
+
+    function reviveLocalPlayer() {
+      if (!player.downed) return;
+      player.downed = false;
+      player.downedTimer = 0;
+      player.giveUpHold = 0;
+      if (downedOverlayEl) downedOverlayEl.style.display = 'none';
+      if (downedGiveupFillEl) downedGiveupFillEl.style.width = '0%';
+      player.hp = 60;
+      if (hpFillEl) hpFillEl.style.width = '60%';
+      if (hpValueEl) hpValueEl.textContent = '60';
+    }
+    window.reviveLocalPlayer = reviveLocalPlayer;
+
+    function getNearbyDownedPlayer() {
+      if (player.downed || !currentScene || typeof mpRemotes === 'undefined' || !mpRemotes) return null;
+      let best = null, bestD = 4.2;
+      for (const r of mpRemotes.values()) {
+        if (!r.downed || r.sceneId !== currentScene.id) continue;
+        const d = Math.hypot(r.x - player.x, r.z - player.z);
+        if (d < bestD) { bestD = d; best = r; }
+      }
+      return best;
+    }
+
     function applyPlayerDamage(dmg) {
+      if (player.downed) return;
       player.hp = Math.max(0, (player.hp !== undefined ? player.hp : 100) - dmg);
       if (hpFillEl) hpFillEl.style.width = player.hp.toFixed(0) + '%';
       if (hpValueEl) hpValueEl.textContent = String(Math.round(player.hp));
       damageFlashTimer = 0.35;
       if (damageFlashEl) damageFlashEl.style.opacity = '1';
       if (player.hp <= 0) {
-        // Eject from any vehicle (leaving Jeep, Helicopter & ATVs right where they are) and respawn on the boat!
+        // Eject from any vehicle (leaving Jeep, Helicopter & ATVs right where they are)
         if (currentScene && currentScene.jeep && currentScene.jeep.seatIndex >= 0) {
           currentScene.jeep.seatIndex = -1;
           currentScene.jeep.speed = 0;
@@ -10220,11 +10333,16 @@
         if (currentScene && currentScene.atvs) {
           for (const a of currentScene.atvs) { if (a.seated) { a.seated = false; a.speed = 0; } }
         }
-        player.hp = 100;
-        if (hpFillEl) hpFillEl.style.width = '100%';
-        if (hpValueEl) hpValueEl.textContent = '100';
-        spawnPlayerInScene(currentScene);
-        updateVehicleHpHUD();
+        const mf = document.getElementById('jeep-mirror-frame');
+        if (mf) mf.style.display = 'none';
+        player.vx = 0; player.vy = 0; player.vz = 0;
+        player.downed = true;
+        player.downedTimer = 10.0;
+        player.giveUpHold = 0;
+        if (downedOverlayEl) downedOverlayEl.style.display = 'flex';
+        if (downedTimerEl) downedTimerEl.textContent = '10.0s';
+        if (downedBarFillEl) downedBarFillEl.style.width = '100%';
+        if (downedGiveupFillEl) downedGiveupFillEl.style.width = '0%';
       }
     }
 
@@ -12407,9 +12525,9 @@
               hitLX = lxHit; hitLY = lyHit; hitLZ = lzHit;
               const baseWakeDmg = window.__instantSleepCheat ? 100.0
                 : ((dino.num === 13 || dino.num === 14) ? 36.0
-                : (dino.num === 8 ? 5.2
-                : ((dino.num === 3 || dino.num === 5) ? 2.9
-                : ((dino.num === 10 || dino.num === 4 || dino.num === 7) ? 2.0 : 20.0))));
+                : (dino.num === 8 ? 8.0
+                : ((dino.num === 3 || dino.num === 5) ? 4.5
+                : ((dino.num === 10 || dino.num === 4 || dino.num === 7) ? 3.1 : 20.0))));
               const pCount = (typeof mpGetPlayerCount === 'function') ? mpGetPlayerCount() : 1;
               const wakeDmg = window.__instantSleepCheat ? 100.0 : (baseWakeDmg / pCount);
               dino.wake = Math.max(0, (dino.wake !== undefined ? dino.wake : 100) - wakeDmg);
@@ -12640,7 +12758,21 @@
       const inAtv = !!activeAtv;
       if (isPlaying && !tabletOpen && !transitioning) {
         worldTime += dt;
-        if (!inJeep && !inHeli && !inAtv) {
+        if (player.downed) {
+          player.downedTimer = Math.max(0, (player.downedTimer || 0) - dt);
+          if (downedOverlayEl && downedOverlayEl.style.display !== 'flex') downedOverlayEl.style.display = 'flex';
+          if (downedTimerEl) downedTimerEl.textContent = player.downedTimer.toFixed(1) + 's';
+          if (downedBarFillEl) downedBarFillEl.style.width = ((player.downedTimer / 10.0) * 100).toFixed(1) + '%';
+          if (keys.KeyE) {
+            player.giveUpHold = Math.min(1.1, (player.giveUpHold || 0) + dt);
+          } else {
+            player.giveUpHold = Math.max(0, (player.giveUpHold || 0) - dt * 2.5);
+          }
+          if (downedGiveupFillEl) downedGiveupFillEl.style.width = ((player.giveUpHold / 1.1) * 100).toFixed(1) + '%';
+          if (player.downedTimer <= 0 || player.giveUpHold >= 1.1) {
+            completeDownedRespawn();
+          }
+        } else if (!inJeep && !inHeli && !inAtv) {
           updatePlayer(dt);
         } else {
           // Sprint stamina always refills while riding or driving ANY vehicle!
@@ -12762,6 +12894,10 @@
           nextPrompt = 'jeepSeat:' + jeepSeatHover;
         } else if (getNearbyApple()) {
           nextPrompt = 'apple';
+        } else if (!player.downed && typeof getNearbyDownedPlayer === 'function' && getNearbyDownedPlayer()) {
+          const _dp = getNearbyDownedPlayer();
+          interactPrompt.innerHTML = `<span class="keycap">E</span> Revive P${_dp.slot || 2}`;
+          interactPrompt.classList.add('visible');
         } else if (canUseAmmoBox()) {
           nextPrompt = 'ammoBox';
         } else if (canUseTracker()) {
@@ -14360,6 +14496,39 @@
     }
     window.mpBroadcastRope = mpBroadcastRope;
 
+    function mpBroadcastRevive(targetId) {
+      if (mpRole === 'solo' || !targetId) return;
+      mpWsSend({ type: 'revive', targetId });
+    }
+    window.mpBroadcastRevive = mpBroadcastRevive;
+
+    function mpRejoinRoom(rawCode) {
+      const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const statusEl = document.getElementById('rejoin-status');
+      if (code.length !== 4) {
+        if (statusEl) statusEl.textContent = 'Enter a 4-letter room code.';
+        return;
+      }
+      if (statusEl) statusEl.textContent = `Rejoining ${code}...`;
+      mpRoomCode = code;
+      window.__mpRoomCode = code;
+      mpRole = 'client';
+      window.__mpRole = 'client';
+      mpWantConnected = true;
+      mpReconnectAttempts = 0;
+      mpSignalState = 'connecting';
+      mpRemoveAllRemotes();
+      mpUpdateBadge();
+      try {
+        mpOpenSocket(() => {
+          mpWsSend({ type: 'join', code });
+        });
+      } catch (_) {
+        if (statusEl) statusEl.textContent = 'Could not connect — try again.';
+      }
+    }
+    window.mpRejoinRoom = mpRejoinRoom;
+
     function mpSendDartHit(dinoIdx, baseWakeDmg) {
       if (mpRole === 'client') {
         mpWsSend({ type: 'dartHit', idx: dinoIdx, wakeDmg: baseWakeDmg });
@@ -14429,17 +14598,24 @@
       }
       if (data.type === 'joinError') {
         mpWantConnected = false;
-        if (titleStatusEl) titleStatusEl.textContent = data.message || 'Room not found — check the code.';
+        const msg = data.message || 'Room not found — check the code.';
+        if (titleStatusEl) titleStatusEl.textContent = msg;
+        const rStatus = document.getElementById('rejoin-status');
+        if (rStatus) rStatus.textContent = msg;
         mpSignalState = 'error';
+        mpUpdateBadge();
         return;
       }
       if (data.type === 'welcome') {
         mpRoomCode = data.code || mpRoomCode;
+        window.__mpRoomCode = mpRoomCode;
         mpMyId = data.id || mpMyId;
         window.__mpMyId = mpMyId;
         mpMySlot = data.slot || 2;
         mpReconnectAttempts = 0;
         mpSignalState = 'online';
+        const rStatus = document.getElementById('rejoin-status');
+        if (rStatus) rStatus.textContent = `Connected to ${mpRoomCode} as P${mpMySlot}!`;
         if (typeof data.money === 'number') {
           window.__savedMoney = Math.max(0, data.money);
           updateMoneyHUD();
@@ -14447,6 +14623,8 @@
         if (titleStatusEl) titleStatusEl.textContent = '';
         if (window.__titleActive) {
           enterLobbyFromTitle(data.sceneId || 'lobby', data.seed, data.loadout || null);
+        } else if (data.sceneId && scenes[data.sceneId] && (!currentScene || currentScene.id !== data.sceneId || (data.seed && currentScene.seed !== data.seed))) {
+          teleportToScene(data.sceneId, `REJOINING ${data.sceneId.toUpperCase()}...`, false, data.seed, true, data.loadout || null);
         }
         if (data.trackerBossNum !== undefined) {
           window.__trackedBossNum = (data.trackerBossNum === null) ? null : Number(data.trackerBossNum);
@@ -14592,8 +14770,17 @@
         r.bobPhase = Number(data.bobPhase) || 0;
         r.bobAmount = Number(data.bobAmount) || 0;
         r.onGround = (data.onGround !== false);
+        r.downed = !!data.downed;
         if (Array.isArray(data.cloth) && data.cloth.length === 3) r.cloth = data.cloth;
         if (typeof data.headwear === 'string') r.headwear = data.headwear;
+        return;
+      }
+      if (data.type === 'revive') {
+        if (data.targetId === mpMyId && typeof window.reviveLocalPlayer === 'function') {
+          window.reviveLocalPlayer();
+        } else if (data.targetId && mpRemotes.has(data.targetId)) {
+          mpRemotes.get(data.targetId).downed = false;
+        }
         return;
       }
       if (data.type === 'tracker') {
@@ -14823,6 +15010,7 @@
       }
       const code = mpGenCode();
       mpRoomCode = code;
+      window.__mpRoomCode = code;
       mpRole = 'host';
       window.__mpRole = mpRole;
       mpMySlot = 1;
@@ -14961,7 +15149,7 @@
         while (dy < -Math.PI) dy += Math.PI * 2;
         r.yaw += dy * lerp;
         r.pitch += (r.tpitch - r.pitch) * lerp;
-        PlayerModel.drawRemote(r.x, r.y, r.z, r.yaw, r.pitch, r.bobPhase, r.bobAmount, r.onGround, r.cloth, r.headwear);
+        PlayerModel.drawRemote(r.x, r.y, r.z, r.yaw, r.pitch, r.bobPhase, r.bobAmount, r.onGround, r.cloth, r.headwear, !!r.downed);
       }
     }
     window.drawRemotePlayers = drawRemotePlayers;
@@ -14992,6 +15180,7 @@
             bobPhase: Number((player.bobPhase || 0).toFixed(2)),
             bobAmount: Number((player.bobAmount || 0).toFixed(2)),
             onGround: !!player.onGround,
+            downed: !!player.downed,
             cloth: app.cloth,
             headwear: app.headwear
           });
@@ -15110,7 +15299,10 @@
           el.style.display = 'none';
           continue;
         }
-        const wx = r.x, wy = r.y + 2.25, wz = r.z;
+        el.textContent = r.downed ? `P${r.slot || 2} [DOWN]` : `P${r.slot || 2}`;
+        el.style.borderColor = r.downed ? 'rgba(255,95,95,0.95)' : 'rgba(134,255,157,0.7)';
+        el.style.color = r.downed ? '#ff9e9e' : '#e8fff0';
+        const wx = r.x, wy = r.y + (r.downed ? 1.15 : 2.25), wz = r.z;
         const cx = viewProj[0]*wx + viewProj[4]*wy + viewProj[8]*wz + viewProj[12];
         const cy = viewProj[1]*wx + viewProj[5]*wy + viewProj[9]*wz + viewProj[13];
         const cw = viewProj[3]*wx + viewProj[7]*wy + viewProj[11]*wz + viewProj[15];
