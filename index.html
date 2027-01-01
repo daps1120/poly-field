@@ -24,6 +24,20 @@
       color: #ffffff;
     }
 
+    body.title-mode #hud-top,
+    body.title-mode #ammo-hud,
+    body.title-mode #hotbar,
+    body.title-mode #tracker-hud,
+    body.title-mode #mp-code-badge,
+    body.title-mode #range-readout,
+    body.title-mode #sprint-hud,
+    body.title-mode #dark-water-bar,
+    body.title-mode #jeep-mirror-frame,
+    body.title-mode #dino-labels-layer,
+    body.title-mode #remote-labels-layer {
+      display: none !important;
+    }
+
     #game-wrap {
       position: relative;
       width: 100vw;
@@ -1665,9 +1679,11 @@
       <span id="mp-player-count" style="color:#7dff9a;">1P</span>
     </div>
 
-    <!-- Title Screen Overlay (live 3D world with basic dinos #13/#14 orbiting behind!) -->
-    <div id="title-screen" style="position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center, rgba(10,20,16,0.18) 0%, rgba(8,14,12,0.56) 100%);padding:24px;text-align:center;">
-      <div style="display:flex;flex-direction:column;align-items:center;gap:14px;max-width:560px;width:100%;">
+    <!-- Title Screen Overlay (full-bleed top-down island minimap background, zero dinosaurs, zero HUD!) -->
+    <div id="title-screen" style="position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1f38;padding:24px;text-align:center;overflow:hidden;">
+      <canvas id="title-map-bg" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:0.95;filter:saturate(1.06) brightness(0.92);"></canvas>
+      <div style="position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at center, rgba(8,18,24,0.22) 0%, rgba(6,14,22,0.58) 100%);pointer-events:none;"></div>
+      <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:560px;width:100%;">
         <!-- Custom Low-Poly Logo Emblem -->
         <svg viewBox="0 0 420 155" width="390" height="144" style="max-width:92vw;height:auto;filter:drop-shadow(0 12px 26px rgba(0,0,0,0.55));" aria-label="My Dino Collection Logo">
           <defs>
@@ -13668,7 +13684,7 @@
       }
 
       // Pass 4D-2: Translucent Capture Drop-Off Circle near the Expedition Boat
-      if (isMissionScene(currentScene) && currentScene.boat) {
+      if (!window.__titleActive && isMissionScene(currentScene) && currentScene.boat) {
         const czX = currentScene.boat.x;
         const czZ = currentScene.boat.z - 28.0;
         const wLvl = (currentScene.waterLevel !== undefined) ? currentScene.waterLevel : 0;
@@ -13720,9 +13736,9 @@
       const hideGunForSlot = (window.__activeHotbarSlot !== 0);
       const _curWId = TranquilizerViewModel.getWeapon();
       const _scopeEl = document.getElementById('scope-overlay');
-      const showScope = (currentScene.id !== 'lobby' && !tabletOpen && !mega.active && !hideGunForSeat && !hideGunForSlot && (_curWId === 3 || _curWId === 4) && vmState.adsBlend > 0.58);
+      const showScope = (!window.__titleActive && currentScene.id !== 'lobby' && !tabletOpen && !mega.active && !hideGunForSeat && !hideGunForSlot && (_curWId === 3 || _curWId === 4) && vmState.adsBlend > 0.58);
       if (_scopeEl) _scopeEl.style.display = showScope ? 'block' : 'none';
-      if (currentScene.id !== 'lobby' && !tabletOpen && !mega.active && !hideGunForSeat && !hideGunForSlot && !showScope) {
+      if (!window.__titleActive && currentScene.id !== 'lobby' && !tabletOpen && !mega.active && !hideGunForSeat && !hideGunForSlot && !showScope) {
         const decay = Math.min(1, dt * 9.5);
         vmState.swayX += (0 - vmState.swayX) * decay;
         vmState.swayY += (0 - vmState.swayY) * decay;
@@ -13848,30 +13864,25 @@
     const mpPlayerCountEl = document.getElementById('mp-player-count');
     const remoteLabelsLayerEl = document.getElementById('remote-labels-layer');
 
-    // Populate ONLY basic dinosaurs (#13 & #14) on the Title Screen meadow — no big bosses spoiled!
+    // Populate full-screen top-down island minimap background (NO dinosaurs, NO HUD!)
+    document.body.classList.add('title-mode');
     (function setupTitleBackdrop() {
       const l1 = scenes.level1;
       if (!l1) return;
       clearSpawnedDinos(l1);
-      const prev = currentScene;
-      currentScene = l1;
-      const spec13 = DINO_CATALOG.find(s => s.num === 13);
-      const spec14 = DINO_CATALOG.find(s => s.num === 14);
-      const bx = l1.boat ? l1.boat.x : 0;
-      const bz = (l1.boat ? l1.boat.z : 300) - 68.0;
-      const demoOffsets = [
-        { spec: spec14, dx: -10, dz: -4 },
-        { spec: spec14, dx:   8, dz:  6 },
-        { spec: spec14, dx:  -2, dz: 14 },
-        { spec: spec13, dx:  12, dz: -8 },
-        { spec: spec13, dx: -14, dz:  9 }
-      ];
-      for (const item of demoOffsets) {
-        if (!item.spec) continue;
-        spawnDinoInFrontOfPlayer(item.spec, bx + item.dx, bz + item.dz, 'min');
-      }
       currentScene = l1;
       isPlaying = false;
+      const bg = document.getElementById('title-map-bg');
+      if (bg) {
+        const cache = buildMinimapCache(l1);
+        bg.width = cache.width;
+        bg.height = cache.height;
+        const ctx = bg.getContext('2d');
+        if (ctx) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(cache, 0, 0);
+        }
+      }
     })();
 
     const MP_PREFIX = 'mydinocollection-room-';
@@ -13900,6 +13911,7 @@
     }
     window.mpGetPlayerCount = mpGetPlayerCount;
 
+    let mpSignalState = 'idle'; // 'idle' | 'connecting' | 'online' | 'error'
     function mpUpdateBadge() {
       if (!mpCodeBadgeEl || !mpCodeTextEl || !mpPlayerCountEl) return;
       if (!mpRoomCode || window.__titleActive) {
@@ -13908,7 +13920,19 @@
       }
       mpCodeTextEl.textContent = `CODE: ${mpRoomCode}`;
       const cnt = mpGetPlayerCount();
-      mpPlayerCountEl.textContent = `${cnt}P`;
+      if (mpRole === 'host' && mpSignalState === 'connecting') {
+        mpPlayerCountEl.textContent = 'opening...';
+        mpPlayerCountEl.style.color = '#ffe27a';
+        mpCodeBadgeEl.style.borderColor = 'rgba(255,226,122,0.55)';
+      } else if (mpRole === 'host' && mpSignalState === 'error') {
+        mpPlayerCountEl.textContent = 'OFFLINE';
+        mpPlayerCountEl.style.color = '#ff8a8a';
+        mpCodeBadgeEl.style.borderColor = 'rgba(255,107,107,0.65)';
+      } else {
+        mpPlayerCountEl.textContent = `${cnt}P`;
+        mpPlayerCountEl.style.color = '#7dff9a';
+        mpCodeBadgeEl.style.borderColor = 'rgba(94,227,118,0.52)';
+      }
       mpCodeBadgeEl.style.display = 'block';
     }
 
@@ -14004,7 +14028,17 @@
         iceServers: [
           { urls: 'stun:stun.l.google.com:19302' },
           { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun2.l.google.com:19302' }
+          { urls: 'stun:openrelay.metered.ca:80' },
+          {
+            urls: 'turn:openrelay.metered.ca:80',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:openrelay.metered.ca:443',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          }
         ]
       }
     };
@@ -14135,6 +14169,7 @@
 
     function enterLobbyFromTitle(targetSceneId = 'lobby', forcedSeed = undefined) {
       window.__titleActive = false;
+      document.body.classList.remove('title-mode');
       if (titleScreenEl) titleScreenEl.style.display = 'none';
       if (targetSceneId === 'level1' || targetSceneId === 'level2') {
         if (targetSceneId === 'level1') regenerateLevel1(forcedSeed);
@@ -14156,16 +14191,19 @@
       mpRoomCode = code;
       mpRole = 'host';
       mpMySlot = 1;
+      mpSignalState = 'connecting';
       if (titleStatusEl) titleStatusEl.textContent = `Opening room ${code}...`;
       enterLobbyFromTitle('lobby');
 
       if (typeof Peer === 'undefined') {
+        mpSignalState = 'error';
         mpUpdateBadge();
         return;
       }
       try {
         mpPeer = new Peer(MP_PREFIX + code, MP_PEER_CONFIG);
         mpPeer.on('open', () => {
+          mpSignalState = 'online';
           mpUpdateBadge();
         });
         mpPeer.on('connection', (conn) => {
@@ -14196,10 +14234,14 @@
           conn.on('close', () => mpRemoveRemote(conn.peer));
           conn.on('error', () => mpRemoveRemote(conn.peer));
         });
-        mpPeer.on('error', () => {
+        mpPeer.on('error', (err) => {
+          if (err && (err.type === 'network' || err.type === 'server-error' || err.type === 'unavailable-id' || err.type === 'socket-error')) {
+            mpSignalState = 'error';
+          }
           mpUpdateBadge();
         });
       } catch (_) {
+        mpSignalState = 'error';
         mpUpdateBadge();
       }
     }
@@ -14225,11 +14267,11 @@
         let joined = false;
         window.__mpJoinTimeout = setTimeout(() => {
           if (!joined && titleStatusEl) {
-            titleStatusEl.textContent = `Could not reach room "${code}" — check the code or Wi-Fi.`;
+            titleStatusEl.textContent = `Could not reach room "${code}" — check that the Host badge is green (not OFFLINE/opening...).`;
           }
         }, 12000);
         mpPeer.on('open', () => {
-          const conn = mpPeer.connect(MP_PREFIX + code, { reliable: true });
+          const conn = mpPeer.connect(MP_PREFIX + code, { reliable: true, serialization: 'json' });
           mpConns.set(MP_PREFIX + code, conn);
           const onConnOpen = () => {
             joined = true;
