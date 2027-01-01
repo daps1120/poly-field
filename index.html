@@ -1363,6 +1363,21 @@
       </div>
     </div>
 
+    <div id="jeep-mirror-frame" style="position:fixed;left:22px;top:38%;width:220px;height:126px;border-radius:12px;border:3px solid #2b3136;box-shadow:0 8px 24px rgba(0,0,0,0.48),inset 0 0 0 1px rgba(255,255,255,0.22);display:none;pointer-events:none;z-index:14;overflow:hidden;">
+      <div style="position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:9px;font-weight:800;letter-spacing:0.8px;color:rgba(255,255,255,0.72);text-shadow:0 1px 3px rgba(0,0,0,0.9);">SIDE MIRROR</div>
+    </div>
+
+    <div id="ipad-map-overlay" style="position:fixed;right:28px;bottom:92px;width:276px;padding:12px 12px 14px;border-radius:20px;background:linear-gradient(160deg,#2d333b,#1b1f24);border:2px solid #484f58;box-shadow:0 18px 42px rgba(0,0,0,0.58),inset 0 1px 0 rgba(255,255,255,0.16);display:none;pointer-events:none;z-index:16;">
+      <div style="display:flex;align-items:center;justify-content:center;margin-bottom:7px;">
+        <span style="width:6px;height:6px;border-radius:50%;background:#111;border:1px solid #3c424a;"></span>
+      </div>
+      <canvas id="ipad-map-canvas" width="248" height="248" style="display:block;width:248px;height:248px;border-radius:10px;border:1px solid rgba(255,255,255,0.18);background:#0c233a;"></canvas>
+      <div style="display:flex;justify-content:center;gap:14px;margin-top:8px;font-size:10px;font-weight:700;color:#d6e4f2;letter-spacing:0.3px;">
+        <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#fff;display:inline-block;"></span>You</span>
+        <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:2px;background:#ff5a4a;display:inline-block;"></span>Boat</span>
+      </div>
+    </div>
+
     <div id="damage-flash" style="position:fixed;inset:0;z-index:18;background:radial-gradient(circle, rgba(255,40,40,0) 40%, rgba(220,25,25,0.68) 100%);opacity:0;pointer-events:none;transition:opacity 0.22s ease;"></div>
 
     <div id="dark-water-bar" aria-live="assertive">
@@ -1485,14 +1500,22 @@
                 </button>
               </div>
 
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
-                  <span style="font-size:13px;font-weight:700;color:#eaf4ff;">Bring Car</span>
-                  <button type="button" id="toggle-bring-car" style="min-width:68px;padding:5px 12px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:12px;cursor:pointer;">YES</button>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
+                  <span style="font-size:12px;font-weight:700;color:#eaf4ff;">Bring Car</span>
+                  <button type="button" id="toggle-bring-car" style="min-width:60px;padding:4px 10px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
                 </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
-                  <span style="font-size:13px;font-weight:700;color:#eaf4ff;">Bring Ammo Box</span>
-                  <button type="button" id="toggle-bring-ammo" style="min-width:68px;padding:5px 12px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:12px;cursor:pointer;">YES</button>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
+                  <span style="font-size:12px;font-weight:700;color:#eaf4ff;">Bring Ammo Box</span>
+                  <button type="button" id="toggle-bring-ammo" style="min-width:60px;padding:4px 10px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
+                  <span style="font-size:12px;font-weight:700;color:#eaf4ff;">Ammo Pack (2x)</span>
+                  <button type="button" id="toggle-bring-ammo-pack" style="min-width:60px;padding:4px 10px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
+                  <span style="font-size:12px;font-weight:700;color:#eaf4ff;">Map iPad</span>
+                  <button type="button" id="toggle-bring-ipad" style="min-width:60px;padding:4px 10px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
                 </div>
               </div>
 
@@ -3746,7 +3769,7 @@
     // =========================================================================
     // 6A-4. LOW-POLY 4-SEAT SAFARI JEEP + SWIVELING ROPE LAUNCHER TURRET
     // =========================================================================
-    window.__missionLoadout = { weapon: 1, bringCar: true, bringAmmo: true };
+    window.__missionLoadout = { weapon: 1, bringCar: true, bringAmmo: true, bringAmmoPack: true, bringIpad: true };
 
     const JeepBuilder = (() => {
       const olive    = [0.33, 0.38, 0.24];
@@ -4958,7 +4981,7 @@
     ];
     for (const _spec of DINO_CATALOG) {
       _spec.minScale = _spec.scale;
-      _spec.maxScale = Number((_spec.scale * 3.0).toFixed(2));
+      _spec.maxScale = _spec.num === 7 ? 4.0 : Number((_spec.scale * 3.0).toFixed(2));
     }
 
     // Build shared dinosaur & Megalodon meshes once (reused across map regenerations & spawns!)
@@ -5928,18 +5951,26 @@
       }
     }
 
-    function spawnDinoInFrontOfPlayer(spec, overrideX = null, overrideZ = null, useMax = false) {
+    function spawnDinoInFrontOfPlayer(spec, overrideX = null, overrideZ = null, scaleMode = 'min') {
       if (currentScene.id !== 'level1') return;
-      const mult = useMax ? 3.0 : 1.0;
-      const effScale = Number((spec.scale * mult).toFixed(2));
+      let effScale;
+      if (scaleMode === true || scaleMode === 'max') {
+        effScale = spec.maxScale;
+      } else if (scaleMode === 'random') {
+        effScale = Number((spec.minScale + Math.random() * (spec.maxScale - spec.minScale)).toFixed(2));
+      } else {
+        effScale = spec.minScale;
+      }
+      const mult = effScale / spec.scale;
       const effColR = spec.colR * mult;
       const effColH = spec.colH * mult;
       const effShadow = spec.shadowScale * mult;
       const effLabelY = spec.labelY * mult;
+      const isLarge = mult > 1.8;
 
       const sinY = Math.sin(player.yaw);
       const cosY = Math.cos(player.yaw);
-      const dist = (spec.spawnDist || 12.0) * (useMax ? 1.85 : 1.0);
+      const dist = (spec.spawnDist || 12.0) * (0.7 + 0.45 * mult);
       const rawX = overrideX !== null ? overrideX : (player.x - sinY * dist);
       const rawZ = overrideZ !== null ? overrideZ : (player.z - cosY * dist);
       const sx = Math.max(currentScene.bounds.minX + 2, Math.min(currentScene.bounds.maxX - 2, rawX));
@@ -5950,39 +5981,59 @@
 
       let dinoObj;
       if (spec.kind === 'land') {
+        const colBox = {
+          isDino: true,
+          minX: sx - effColR * 0.72, maxX: sx + effColR * 0.72,
+          minY: gy - 0.3, maxY: gy + effColH,
+          minZ: sz - effColR * 0.72, maxZ: sz + effColR * 0.72,
+          material: 'stone'
+        };
+        currentScene.colliders.push(colBox);
         dinoObj = {
           num: spec.num, name: spec.name, diet: spec.diet, type: spec.type, kind: 'land',
           mesh: sharedDinoMeshes[spec.type],
           x: sx, y: gy, z: sz, curX: sx, curY: gy, curZ: sz,
           yaw: facingYaw, scale: effScale, shadowScale: effShadow, labelY: effLabelY,
-          colR: effColR, colH: effColH, wake: 100, asleep: false, sleepRoll: 0, phase, _uiWake: 100
+          colR: effColR, colH: effColH, collider: colBox,
+          wake: 100, asleep: false, sleepRoll: 0, phase, _uiWake: 100
         };
-        currentScene.colliders.push({
-          isDino: true,
-          minX: sx - effColR, maxX: sx + effColR,
-          minY: gy - 0.2, maxY: gy + effColH,
-          minZ: sz - effColR, maxZ: sz + effColR,
-          material: 'stone'
-        });
       } else if (spec.kind === 'swim') {
         const wy = Math.max(currentScene.waterLevel - 0.14, gy - 0.10);
+        const colBox = {
+          isDino: true,
+          minX: sx - effColR * 0.65, maxX: sx + effColR * 0.65,
+          minY: wy - effColH * 0.4, maxY: wy + effColH * 0.55,
+          minZ: sz - effColR * 0.65, maxZ: sz + effColR * 0.65,
+          material: 'stone'
+        };
+        currentScene.colliders.push(colBox);
         dinoObj = {
           num: spec.num, name: spec.name, diet: spec.diet, type: spec.type, kind: 'swim',
           mesh: sharedDinoMeshes[spec.type],
           cx: sx, cz: sz, curX: sx, curY: wy, curZ: sz,
-          orbitRx: useMax ? 8.5 : 4.5, orbitRz: useMax ? 6.5 : 3.5, speed: 0.28, waterY: wy,
+          orbitRx: isLarge ? 8.5 : 4.5, orbitRz: isLarge ? 6.5 : 3.5, speed: 0.28, waterY: wy,
           scale: effScale, labelY: effLabelY,
-          colR: effColR, colH: effColH, wake: 100, asleep: false, sleepRoll: 0, phase, _uiWake: 100
+          colR: effColR, colH: effColH, collider: colBox,
+          wake: 100, asleep: false, sleepRoll: 0, phase, _uiWake: 100
         };
       } else {
-        const flyY = Math.max(gy + (useMax ? 14.0 : 8.5), useMax ? 24.0 : 16.0);
+        const flyY = Math.max(gy + (isLarge ? 14.0 : 8.5), isLarge ? 24.0 : 16.0);
+        const colBox = {
+          isDino: true,
+          minX: sx - effColR * 0.7, maxX: sx + effColR * 0.7,
+          minY: flyY - effColH * 0.5, maxY: flyY + effColH * 0.6,
+          minZ: sz - effColR * 0.7, maxZ: sz + effColR * 0.7,
+          material: 'stone'
+        };
+        currentScene.colliders.push(colBox);
         dinoObj = {
           num: spec.num, name: spec.name, diet: spec.diet, type: spec.type, kind: 'fly',
           mesh: sharedDinoMeshes[spec.type],
           cx: sx, cz: sz, curX: sx, curY: flyY, curZ: sz,
-          orbitRx: useMax ? 22.0 : 14.0, orbitRz: useMax ? 18.0 : 11.0, speed: 0.30, baseY: flyY,
+          orbitRx: isLarge ? 22.0 : 14.0, orbitRz: isLarge ? 18.0 : 11.0, speed: 0.30, baseY: flyY,
           scale: effScale, labelY: effLabelY,
-          colR: effColR, colH: effColH, wake: 100, asleep: false, sleepRoll: 0, phase, _uiWake: 100
+          colR: effColR, colH: effColH, collider: colBox,
+          wake: 100, asleep: false, sleepRoll: 0, phase, _uiWake: 100
         };
       }
 
@@ -6007,7 +6058,7 @@
         const forward = baseFwd + row * rowStep;
         const sx = player.x + fx * forward + rx * lateral;
         const sz = player.z + fz * forward + rz * lateral;
-        spawnDinoInFrontOfPlayer(spec, sx, sz, useMax);
+        spawnDinoInFrontOfPlayer(spec, sx, sz, useMax ? 'max' : 'min');
       });
     }
 
@@ -6030,7 +6081,7 @@
           `</div>`;
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          spawnDinoInFrontOfPlayer(spec, null, null, false);
+          spawnDinoInFrontOfPlayer(spec, null, null, 'random');
           spawnerOpen = false;
           startPlaying(true);
         });
@@ -6788,6 +6839,10 @@
       updateWeaponPickUI();
       updateLoadoutSwitchStyle(toggleBringCarBtn, window.__missionLoadout.bringCar);
       updateLoadoutSwitchStyle(toggleBringAmmoBtn, window.__missionLoadout.bringAmmo);
+      const _tPack = document.getElementById('toggle-bring-ammo-pack');
+      const _tIpad = document.getElementById('toggle-bring-ipad');
+      updateLoadoutSwitchStyle(_tPack, window.__missionLoadout.bringAmmoPack);
+      updateLoadoutSwitchStyle(_tIpad, window.__missionLoadout.bringIpad);
     }
 
     document.querySelectorAll('.weapon-pick-btn').forEach((btn) => {
@@ -6811,6 +6866,24 @@
         e.stopPropagation();
         window.__missionLoadout.bringAmmo = !window.__missionLoadout.bringAmmo;
         updateLoadoutSwitchStyle(toggleBringAmmoBtn, window.__missionLoadout.bringAmmo);
+      });
+    }
+
+    const toggleBringAmmoPackBtn = document.getElementById('toggle-bring-ammo-pack');
+    if (toggleBringAmmoPackBtn) {
+      toggleBringAmmoPackBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.__missionLoadout.bringAmmoPack = !window.__missionLoadout.bringAmmoPack;
+        updateLoadoutSwitchStyle(toggleBringAmmoPackBtn, window.__missionLoadout.bringAmmoPack);
+      });
+    }
+
+    const toggleBringIpadBtn = document.getElementById('toggle-bring-ipad');
+    if (toggleBringIpadBtn) {
+      toggleBringIpadBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.__missionLoadout.bringIpad = !window.__missionLoadout.bringIpad;
+        updateLoadoutSwitchStyle(toggleBringIpadBtn, window.__missionLoadout.bringIpad);
       });
     }
 
@@ -7111,11 +7184,19 @@
       }
       if (e.code === 'KeyR' && !keys[e.code]) {
         if (currentScene.id === 'level1') {
-          ammoCur = ammoMax;
-          updateAmmoUI();
+          if ((window.__ammoPackUses || 0) > 0 && ammoCur < ammoMax) {
+            window.__ammoPackUses -= 1;
+            ammoCur = ammoMax;
+            updateHotbarLabels();
+            updateAmmoUI();
+          }
         } else {
           spawnPlayerInScene(currentScene);
         }
+      }
+      if (e.code === 'KeyL' && !keys[e.code] && currentScene.id === 'level1') {
+        ammoCur = ammoMax;
+        updateAmmoUI();
       }
       if (currentScene.id === 'level1' && isPlaying && !tabletOpen && !minimapOpen) {
         if (e.code === 'Digit1') setHotbarSlot(0);
@@ -7766,13 +7847,106 @@
     const vmState = { swayX: 0, swayY: 0, sprintBlend: 0, swimBlend: 0, adsBlend: 0, recoil: 0, fireCooldown: 0 };
 
     window.__activeHotbarSlot = 0;
+    window.__hotbarItems = ['gun', 'ammoPack', 'ipad', null];
+    window.__ammoPackUses = 2;
     const hotbarEl = document.getElementById('hotbar');
     const hbSlot0LabelEl = document.getElementById('hb-slot-0-label');
+    const ipadMapOverlayEl = document.getElementById('ipad-map-overlay');
+    const ipadMapCanvasEl = document.getElementById('ipad-map-canvas');
+    const ipadMapCtx = ipadMapCanvasEl ? ipadMapCanvasEl.getContext('2d') : null;
+
+    function rebuildHotbarItems() {
+      const lo = window.__missionLoadout || { bringAmmoPack: true, bringIpad: true };
+      const items = ['gun'];
+      if (lo.bringAmmoPack !== false) {
+        items.push('ammoPack');
+        window.__ammoPackUses = 2;
+      } else {
+        window.__ammoPackUses = 0;
+      }
+      if (lo.bringIpad !== false) {
+        items.push('ipad');
+      }
+      while (items.length < 4) items.push(null);
+      window.__hotbarItems = items;
+      updateHotbarLabels();
+    }
+
+    function updateHotbarLabels() {
+      if (!hotbarEl) return;
+      const wId = TranquilizerViewModel.getWeapon();
+      const slots = hotbarEl.querySelectorAll('.hb-slot');
+      slots.forEach((el, i) => {
+        const item = (window.__hotbarItems || [])[i];
+        let label = el.querySelector('.hb-item-lbl');
+        if (!label) {
+          label = el.querySelector('#hb-slot-0-label');
+          if (!label) {
+            label = document.createElement('span');
+            label.className = 'hb-item-lbl';
+            label.style.cssText = 'font-size:10px;font-weight:800;letter-spacing:0.2px;text-align:center;line-height:1.15;color:#cfeaff;';
+            el.appendChild(label);
+          } else {
+            label.classList.add('hb-item-lbl');
+          }
+        }
+        if (item === 'gun') {
+          label.innerHTML = `GUN<br>Lv.${wId}`;
+          label.style.color = '#cfeaff';
+        } else if (item === 'ammoPack') {
+          const u = window.__ammoPackUses || 0;
+          label.innerHTML = `AMMO<br>${u}/2`;
+          label.style.color = u > 0 ? '#ffe08a' : '#ff8a8a';
+        } else if (item === 'ipad') {
+          label.innerHTML = `MAP<br>iPad`;
+          label.style.color = '#9ef0b8';
+        } else {
+          label.innerHTML = '';
+        }
+      });
+    }
+
+    function renderIpadMap() {
+      if (!ipadMapCtx || !minimapCacheCanvas || !currentScene || currentScene.id !== 'level1') return;
+      const size = ipadMapCanvasEl.width;
+      const half = currentScene.terrainHalf || 1080;
+      ipadMapCtx.clearRect(0, 0, size, size);
+      ipadMapCtx.drawImage(minimapCacheCanvas, 0, 0, size, size);
+
+      // Clean Boat marker (red/orange square at spawn boat)
+      const bx = ((currentScene.boat ? currentScene.boat.x : currentScene.spawn.x) + half) / (half * 2) * size;
+      const bz = ((currentScene.boat ? currentScene.boat.z : currentScene.spawn.z) + half) / (half * 2) * size;
+      ipadMapCtx.fillStyle = '#ff5a4a';
+      ipadMapCtx.strokeStyle = '#ffffff';
+      ipadMapCtx.lineWidth = 1.5;
+      ipadMapCtx.fillRect(bx - 5, bz - 5, 10, 10);
+      ipadMapCtx.strokeRect(bx - 5, bz - 5, 10, 10);
+
+      // Clean Player marker + facing arrow (NO coordinates, code, or math!)
+      const px = ((player.x + half) / (half * 2)) * size;
+      const pz = ((player.z + half) / (half * 2)) * size;
+      const fx = -Math.sin(player.yaw);
+      const fz = -Math.cos(player.yaw);
+      ipadMapCtx.strokeStyle = '#ffffff';
+      ipadMapCtx.lineWidth = 2.4;
+      ipadMapCtx.beginPath();
+      ipadMapCtx.moveTo(px, pz);
+      ipadMapCtx.lineTo(px + fx * 12, pz + fz * 12);
+      ipadMapCtx.stroke();
+      ipadMapCtx.fillStyle = '#ffffff';
+      ipadMapCtx.beginPath();
+      ipadMapCtx.arc(px, pz, 4.2, 0, Math.PI * 2);
+      ipadMapCtx.fill();
+      ipadMapCtx.strokeStyle = '#0e1722';
+      ipadMapCtx.lineWidth = 1.4;
+      ipadMapCtx.stroke();
+    }
 
     function setHotbarSlot(idx) {
       const next = Math.max(0, Math.min(3, idx));
       window.__activeHotbarSlot = next;
-      if (next !== 0) adsHeld = false;
+      const curItem = (window.__hotbarItems || [])[next];
+      if (curItem !== 'gun') adsHeld = false;
       if (hotbarEl) {
         const slots = hotbarEl.querySelectorAll('.hb-slot');
         slots.forEach((el, i) => {
@@ -7797,17 +7971,23 @@
       const stats = WEAPON_STATS[wId] || WEAPON_STATS[1];
       ammoMax = stats.magSize;
       ammoCur = ammoMax;
-      if (hbSlot0LabelEl) hbSlot0LabelEl.innerHTML = `GUN<br>Lv.${wId}`;
+      rebuildHotbarItems();
       setHotbarSlot(0);
     }
 
     function updateAmmoUI() {
+      const curItem = (window.__hotbarItems || [])[window.__activeHotbarSlot || 0];
       if (hotbarEl) {
         const showBar = currentScene.id === 'level1' && !tabletOpen && !minimapOpen;
         hotbarEl.style.display = showBar ? 'flex' : 'none';
       }
+      if (ipadMapOverlayEl) {
+        const showIpad = currentScene.id === 'level1' && !tabletOpen && !minimapOpen && curItem === 'ipad';
+        ipadMapOverlayEl.style.display = showIpad ? 'block' : 'none';
+        if (showIpad) renderIpadMap();
+      }
       if (!ammoHudEl) return;
-      const showAmmo = currentScene.id === 'level1' && !tabletOpen && !minimapOpen && window.__activeHotbarSlot === 0;
+      const showAmmo = currentScene.id === 'level1' && !tabletOpen && !minimapOpen && curItem === 'gun';
       ammoHudEl.style.display = showAmmo ? 'block' : 'none';
       if (ammoCurEl) ammoCurEl.textContent = String(ammoCur);
       if (ammoMaxEl) ammoMaxEl.textContent = String(ammoMax);
@@ -7866,19 +8046,56 @@
       const j = currentScene.jeep;
       if (!j || j.seatIndex >= 0 || !isPlaying || tabletOpen || transitioning) return -1;
       const dCar = Math.hypot(player.x - j.x, player.y - j.y, player.z - j.z);
-      if (dCar > 6.8) return -1;
+      if (dCar > 7.5) return -1;
       const eyeY = player.y + PLAYER_EYE_HEIGHT;
       const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
       const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
       const fx = -sy * cp, fy = sp, fz = -cy * cp;
-      let best = -1, bestScore = 0.72;
-      for (let i = 0; i < j.seats.length; i++) {
-        const p = getJeepSeatWorldPos(j, i);
-        const dx = p.x - player.x, dy = p.y - eyeY, dz = p.z - player.z;
-        const len = Math.hypot(dx, dy, dz) || 1;
-        if (len > 6.2) continue;
-        const dot = (dx * fx + dy * fy + dz * fz) / len;
-        if (dot > bestScore) { bestScore = dot; best = i; }
+
+      // Player position in Jeep local space (X right, -Z front, +Z rear)
+      const cj = Math.cos(j.yaw), sj = Math.sin(j.yaw);
+      const prdx = player.x - j.x, prdz = player.z - j.z;
+      const plx =  prdx * cj - prdz * sj;
+      const plz =  prdx * sj + prdz * cj;
+
+      // Intuitive local target centers for each seat
+      // 0: Driver (front-left), 1: Front Pass (front-right), 2: Rear Pass (rear-bench), 3: Rope Turret (rear-pedestal)
+      const targets = [
+        { lx: -0.90, ly: 1.90, lz:  0.15, radius: 1.45 }, // Driver
+        { lx:  0.90, ly: 1.90, lz:  0.15, radius: 1.45 }, // Front Passenger
+        { lx: -0.55, ly: 1.95, lz:  1.65, radius: 1.40 }, // Rear Passenger
+        { lx:  0.00, ly: 2.55, lz:  2.75, radius: 1.85 }  // Rope Turret (generous!)
+      ];
+
+      let best = -1, bestScore = Infinity;
+      for (let i = 0; i < targets.length; i++) {
+        const t = targets[i];
+        const wx = j.x + t.lx * cj + t.lz * sj;
+        const wy = j.y + t.ly;
+        const wz = j.z - t.lx * sj + t.lz * cj;
+
+        const vx = wx - player.x, vy = wy - eyeY, vz = wz - player.z;
+        const dist = Math.hypot(vx, vy, vz);
+        if (dist > 6.6) continue;
+
+        // Distance along aim ray
+        const proj = vx * fx + vy * fy + vz * fz;
+        if (proj < 0.25) continue;
+
+        // Perpendicular distance from crosshair aim ray to seat center
+        const px = vx - fx * proj, py = vy - fy * proj, pz = vz - fz * proj;
+        const perp = Math.hypot(px, py, pz);
+        if (perp > t.radius) continue;
+
+        // Strongly prefer the seat matching the side/end you are standing next to!
+        let sideBias = 0;
+        if (i === 0 && plx < -0.2) sideBias -= 0.45;
+        if (i === 1 && plx >  0.2) sideBias -= 0.45;
+        if (i === 3 && plz >  1.8) sideBias -= 0.65;
+        if (i === 2 && plz >  0.9 && plz < 2.2) sideBias -= 0.25;
+
+        const score = perp + dist * 0.08 + sideBias;
+        if (score < bestScore) { bestScore = score; best = i; }
       }
       return best;
     }
@@ -8108,15 +8325,42 @@
           continue;
         }
 
-        // Check Dinosaur hits (5 hits = 100 -> 0 wake = ASLEEP!)
+        // Check Dinosaur hits (tight oriented body hitboxes matching visible mesh — no invisible air hits!)
         let hitDino = false;
         if (currentScene.dinos) {
           for (const dino of currentScene.dinos) {
-            const rad = (dino.colR || 2.0) * 1.15;
-            const hgt = (dino.colH || 3.0) * (dino.asleep ? 0.55 : 1.08);
-            const dx = nx - dino.curX;
-            const dz = nz - dino.curZ;
-            if (dx * dx + dz * dz <= rad * rad && ny >= dino.curY - 0.5 && ny <= dino.curY + hgt) {
+            const cy = Math.cos(dino.yaw || 0), sy = Math.sin(dino.yaw || 0);
+            const rdx = nx - dino.curX;
+            const rdz = nz - dino.curZ;
+            // Transform dart position into dinosaur local coordinates (+Z = forward snout, +X = right)
+            const lx =  rdx * cy - rdz * sy;
+            const lz =  rdx * sy + rdz * cy;
+            const ly =  ny - dino.curY;
+            const coreR = (dino.colR || 2.0) * 0.56;
+            const bodyLen = (dino.colR || 2.0) * 0.92;
+            const hgt = (dino.colH || 3.0);
+            let inside = false;
+            if (dino.asleep) {
+              // Sleeping dino lies on its side along local X/Z
+              const sleepR = (dino.colR || 2.0) * 0.68;
+              const sleepH = Math.max(0.95, hgt * 0.42);
+              const sleepLen = bodyLen * 1.05;
+              if (ly >= -0.25 && ly <= sleepH && Math.abs(lx) <= sleepR * 1.35 && Math.abs(lz) <= sleepLen) {
+                inside = true;
+              }
+            } else {
+              // Core torso box (tight around visible body, not wide air around legs/neck)
+              const torsoLow = dino.kind === 'land' ? hgt * 0.14 : -hgt * 0.18;
+              const torsoHigh = hgt * 0.78;
+              if (ly >= torsoLow && ly <= torsoHigh && Math.abs(lx) <= coreR && Math.abs(lz) <= bodyLen) {
+                inside = true;
+              }
+              // Forward neck/head zone for tall/long dinosaurs
+              if (!inside && ly >= hgt * 0.45 && ly <= hgt * 1.02 && Math.abs(lx) <= coreR * 0.62 && lz >= -bodyLen * 0.25 && lz <= bodyLen * 1.15) {
+                inside = true;
+              }
+            }
+            if (inside) {
               hitDino = true;
               dino.wake = Math.max(0, (dino.wake !== undefined ? dino.wake : 100) - 20);
               dino.asleep = (dino.wake < 30);
@@ -8518,9 +8762,9 @@
       // Pass 4: Animated Low-Poly Dinosaurs (Level 1: Fern Valley)
       if (currentScene.dinos && currentScene.dinos.length > 0) {
         for (const d of currentScene.dinos) {
-          // Slow wake meter regeneration: if < 100%, climbs back up over time (+2.2%/sec)
+          // Slow wake meter regeneration: 25% of previous rate (+0.55%/sec)
           if (d.wake !== undefined && d.wake < 100) {
-            d.wake = Math.min(100, d.wake + 2.2 * dt);
+            d.wake = Math.min(100, d.wake + 0.55 * dt);
             const wasAsleep = !!d.asleep;
             d.asleep = (d.wake < 30);
             const rW = Math.round(d.wake);
@@ -8600,6 +8844,19 @@
               }
             }
           }
+          // Keep solid collider active & synced for BOTH awake and sleeping dinosaurs!
+          if (d.collider) {
+            const c = d.collider;
+            const sleepBlend = Math.min(1, Math.max(0, (d.sleepRoll || 0) / (Math.PI * 0.48)));
+            const baseR = (d.colR || 2.0) * (0.64 + 0.24 * sleepBlend);
+            const baseH = d.asleep ? Math.max(1.2, (d.colH || 3.0) * 0.42) : (d.colH || 3.0);
+            c.minX = d.curX - baseR;
+            c.maxX = d.curX + baseR;
+            c.minZ = d.curZ - baseR;
+            c.maxZ = d.curZ + baseR;
+            c.minY = (d.kind === 'land' ? d.y : d.curY) - 0.35;
+            c.maxY = (d.kind === 'land' ? d.y : d.curY) + baseH;
+          }
         }
       }
 
@@ -8668,6 +8925,58 @@
         );
       }
 
+      // Pass 5B: Working Live Left Side Mirror when driving the Safari Jeep (seatIndex === 0)
+      const mirrorFrameEl = document.getElementById('jeep-mirror-frame');
+      const showJeepMirror = !!(currentScene.jeep && currentScene.jeep.seatIndex === 0 && isPlaying && !tabletOpen && !minimapOpen && !transitioning);
+      if (mirrorFrameEl) mirrorFrameEl.style.display = showJeepMirror ? 'block' : 'none';
+      if (showJeepMirror && mirrorFrameEl) {
+        const j = currentScene.jeep;
+        const rect = mirrorFrameEl.getBoundingClientRect();
+        const scaleX = canvas.width / (window.innerWidth || 1);
+        const scaleY = canvas.height / (window.innerHeight || 1);
+        const mx = Math.floor((rect.left + 3) * scaleX);
+        const mw = Math.max(16, Math.floor((rect.width - 6) * scaleX));
+        const mh = Math.max(16, Math.floor((rect.height - 6) * scaleY));
+        const my = Math.floor(canvas.height - (rect.bottom - 3) * scaleY);
+
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(mx, my, mw, mh);
+        gl.viewport(mx, my, mw, mh);
+        gl.clearColor(0.56, 0.77, 0.94, 1.0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.disable(gl.CULL_FACE);
+
+        const cj = Math.cos(j.yaw), sj = Math.sin(j.yaw);
+        // Placed at left side mirror (-1.62, 2.60, -0.78), looking BACKWARD along +Z local (j.yaw + PI)
+        const mCamX = j.x - 1.62 * cj - 0.78 * sj;
+        const mCamY = j.y + 2.60;
+        const mCamZ = j.z + 1.62 * sj - 0.78 * cj;
+        const mYaw = j.yaw + Math.PI;
+        const mProj = Mat4.perspective((60 * Math.PI) / 180, mw / mh, 0.25, 420.0);
+        // Horizontal mirror flip so left/right matches a real car side mirror!
+        mProj[0] = -mProj[0];
+        const mView = Mat4.multiply(Mat4.rotX(0.05), Mat4.rotY(-mYaw));
+        const mTrans = Mat4.translation(-mCamX, -mCamY, -mCamZ);
+        const mVP = Mat4.multiply(mProj, Mat4.multiply(mView, mTrans));
+
+        gl.useProgram(worldProg);
+        gl.uniformMatrix4fv(worldLoc.uViewProj, false, mVP);
+        for (const batch of currentScene.batches) {
+          drawBatch(batch, identityMat);
+        }
+        if (currentScene.dinos) {
+          for (const d of currentScene.dinos) {
+            const dMat = Mat4.trs(d.curX, d.curY, d.curZ, 0, d.yaw || 0, d.sleepRoll || 0, d.scale);
+            for (const p of d.mesh.parts) drawBatch(p.batch, dMat);
+          }
+        }
+
+        gl.enable(gl.CULL_FACE);
+        gl.disable(gl.SCISSOR_TEST);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniformMatrix4fv(worldLoc.uViewProj, false, viewProj);
+      }
+
       gl.disableVertexAttribArray(worldLoc.aPos);
       gl.disableVertexAttribArray(worldLoc.aNormal);
       gl.disableVertexAttribArray(worldLoc.aUV);
@@ -8697,6 +9006,9 @@
         coordsReadout.textContent =
           `X ${player.x.toFixed(1)}  Y ${player.y.toFixed(1)}  Z ${player.z.toFixed(1)}` +
           (player.flying ? '  [FLY]' : '');
+        if (ipadMapOverlayEl && ipadMapOverlayEl.style.display === 'block') {
+          renderIpadMap();
+        }
       }
 
       requestAnimationFrame(frame);
