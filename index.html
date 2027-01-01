@@ -1487,7 +1487,7 @@
         <div class="minimap-header">
           <div>
             <div class="minimap-title">ISLAND MINI-MAP &amp; TERRAIN MATH</div>
-            <div class="minimap-sub">Seed: <strong id="mm-seed">—</strong> &bull; Map size: <strong id="mm-size">720m × 720m</strong> &bull; Press <strong>M</strong> or <strong>Esc</strong> to close</div>
+            <div class="minimap-sub">Seed: <strong id="mm-seed">—</strong> &bull; Map size: <strong id="mm-size">2160m × 2160m</strong> &bull; Press <strong>M</strong> or <strong>Esc</strong> to close</div>
           </div>
           <div class="spawner-actions">
             <button class="spawner-small-btn" id="btn-new-seed">New Random Island</button>
@@ -1502,12 +1502,12 @@
           <div class="math-box">
             <div class="math-section">
               <h4>1. Decimal Height Value (0.00 to 1.00)</h4>
-              <p>Every spot (x, z) on the island gets a decimal number <strong>h</strong> between <strong>0.00</strong> and <strong>1.00</strong>:</p>
+              <p>Every spot (x, z) on the <strong>2160m × 2160m</strong> island gets a decimal number <strong>h</strong> between <strong>0.00</strong> and <strong>1.00</strong>:</p>
               <div class="math-formula">raw = 0.50·n1 + 0.25·n2 + 0.125·n3 + 0.0625·n4</div>
               <div class="math-formula">n_total = raw / 0.9375 &nbsp;(normalized 0 → 1)</div>
-              <div class="math-formula">falloff = 1 − smoothstep(0.32, 0.92, d)</div>
-              <div class="math-formula">h = clamp(n_total × falloff × 1.28, 0.0, 1.0)</div>
-              <p style="margin-top:4px;font-size:11.5px;color:#b2d0ea;">Here <strong>d</strong> is how far you are from the island center (0 = center, 1 = map edge). The falloff forces the outer edges down to <strong>0.00</strong> so the island is always surrounded by dark ocean.</p>
+              <div class="math-formula">falloff = 1 − smoothstep(0.38, 0.93, d)</div>
+              <div class="math-formula">h = clamp((n_total × 1.24 + mazeRidge) × falloff, 0, 1)</div>
+              <p style="margin-top:4px;font-size:11.5px;color:#b2d0ea;"><strong>Guaranteed Biomes:</strong> A <strong>Mountain Maze</strong> (curved ridged spine + branching spurs) lifts <em>h</em> to 0.78–1.00 across the interior to block sightlines, while a <strong>Dense Forest Biome</strong> gently blends land into <em>h</em> ∈ [0.42, 0.63] and packs mixed-size pines.</p>
             </div>
             <div class="math-section">
               <h4>2. Elevation Bands (What Each Number Means)</h4>
@@ -1519,18 +1519,18 @@
                   <tr><td>0.00 – 0.18</td><td><span class="band-swatch" style="background:#0c2345"></span>Dark Ocean</td><td>Megalodon zone (5s timer)</td></tr>
                   <tr><td>0.18 – 0.30</td><td><span class="band-swatch" style="background:#2998cf"></span>Shallow Water</td><td>Swimmable turquoise shore</td></tr>
                   <tr><td>0.30 – 0.38</td><td><span class="band-swatch" style="background:#dcc490"></span>Sand Beach</td><td>Coastline rim above water</td></tr>
-                  <tr><td>0.38 – 0.68</td><td><span class="band-swatch" style="background:#4bb843"></span>Grass &amp; Forest</td><td>Trees spawn where forest noise &gt; 0.52</td></tr>
-                  <tr><td>0.68 – 0.80</td><td><span class="band-swatch" style="background:#3a7d38"></span>Foothills</td><td>Higher slopes leading to peaks</td></tr>
-                  <tr><td>0.80 – 1.00</td><td><span class="band-swatch" style="background:#7b5134"></span>Mountains</td><td>Rocky brown peaks</td></tr>
+                  <tr><td>0.38 – 0.68</td><td><span class="band-swatch" style="background:#4bb843"></span>Grass &amp; Forest</td><td>Dense Forest Biome + noise trees, bushes &amp; grass</td></tr>
+                  <tr><td>0.68 – 0.80</td><td><span class="band-swatch" style="background:#3a7d38"></span>Foothills</td><td>Higher slopes around the mountain maze</td></tr>
+                  <tr><td>0.80 – 1.00</td><td><span class="band-swatch" style="background:#7b5134"></span>Mountains</td><td>Tall rocky maze peaks &amp; ridges</td></tr>
                 </tbody>
               </table>
             </div>
             <div class="math-section">
               <h4>3. Converting h to 3D Height (Meters)</h4>
               <div class="math-formula">waterLevel = 0.0m &nbsp; (at h = 0.30)</div>
-              <div class="math-formula">if h &lt; 0.30: y = (h − 0.30) × 22.0m &nbsp;(seabed)</div>
-              <div class="math-formula">if 0.30 ≤ h &lt; 0.68: y = (h − 0.30) × 16.0m &nbsp;(gentle plains)</div>
-              <div class="math-formula">if h ≥ 0.68: y = 6.08 + ((h − 0.68) / 0.32)^1.5 × 38.0m &nbsp;(peaks)</div>
+              <div class="math-formula">if h &lt; 0.30: y = (h − 0.30) × 26.0m &nbsp;(seabed)</div>
+              <div class="math-formula">if 0.30 ≤ h &lt; 0.68: y = (h − 0.30) × 18.0m &nbsp;(rolling plains)</div>
+              <div class="math-formula">if h ≥ 0.68: y = 6.84 + ((h − 0.68) / 0.32)^1.42 × 88.0m &nbsp;(maze peaks)</div>
             </div>
           </div>
         </div>
@@ -4587,17 +4587,86 @@
     }
 
     function buildGrassWorldScene(seed = Math.floor(Math.random() * 900000) + 100000) {
-      const TERRAIN_HALF = 360.0; // 720m × 720m island + shallow turquoise coast + dark Megalodon ocean
-      const TERRAIN_STEP = 6.0;
+      const TERRAIN_HALF = 1080.0; // 2160m × 2160m (3× previous 720m × 720m) surrounded by dark Megalodon ocean
+      const TERRAIN_STEP = 15.0;   // 144 × 144 grid = 20,736 quads (fast & crisp WebGL1 performance)
       const WATER_Y = 0.0;
 
       const noiseA = makeNoise2D(seed);
+      const ridgeNoise = makeNoise2D(seed ^ 0x2c1b3c6d);
       const forestNoise = makeNoise2D(seed ^ 0x5f3759df);
       const randWorld = mulberry32(seed);
 
+      // Guaranteed Mountain Maze parameters: sinuous central spine + branching labyrinth ridges
+      const mazeAngle = randWorld() * Math.PI * 2;
+      const mazeCos = Math.cos(mazeAngle);
+      const mazeSin = Math.sin(mazeAngle);
+      const mazePhase = randWorld() * Math.PI * 2;
+      const mazePhase2 = randWorld() * Math.PI * 2;
+      const mazeSpurShift = (randWorld() - 0.5) * 140.0;
+
+      // Guaranteed Dense Forest Biome parameters: placed clearly on one side of the mountain maze
+      const forestSide = randWorld() > 0.5 ? 1 : -1;
+      const forestPerpOffset = (randWorld() - 0.5) * 260.0;
+      const forestDistFromSpine = 340.0 + randWorld() * 110.0;
+      const forestCenterX = mazeCos * forestPerpOffset - mazeSin * (forestSide * forestDistFromSpine);
+      const forestCenterZ = mazeSin * forestPerpOffset + mazeCos * (forestSide * forestDistFromSpine);
+      const forestRadius = 260.0 + randWorld() * 65.0;
+
+      // Returns 0.0–1.0 mountain maze ridge boost so peaks block sightlines across the island
+      function sampleMountainMaze(x, z) {
+        const u = x * mazeCos + z * mazeSin;
+        const v = -x * mazeSin + z * mazeCos;
+
+        // Domain warp makes the ridges twist organically like natural canyon walls
+        const warpU = (ridgeNoise(x * 0.0028 + 4.1, z * 0.0028 - 2.3) - 0.5) * 210.0;
+        const warpV = (ridgeNoise(x * 0.0031 - 7.4, z * 0.0031 + 5.6) - 0.5) * 190.0;
+        const uw = u + warpU;
+        const vw = v + warpV;
+
+        // Only keep the mountain maze inside the island interior so beaches & ocean stay clean
+        const interiorFade = Math.max(0.0, Math.min(1.0, (0.72 - Math.hypot(x, z) / TERRAIN_HALF) / 0.25));
+        if (interiorFade <= 0.0) return 0.0;
+
+        // 1) Main curved barrier spine crossing the entire interior (blocks seeing across the island!)
+        const spineOffset = Math.sin(uw * 0.0046 + mazePhase) * 135.0 + Math.cos(uw * 0.0092 + mazePhase2) * 52.0;
+        const distSpine = Math.abs(vw - spineOffset);
+        const mainWall = Math.max(0.0, 1.0 - distSpine / 108.0);
+
+        // 2) Creative branching maze spurs projecting from both sides of the spine
+        const spurWave1 = Math.abs(Math.sin((uw + mazeSpurShift) * 0.0095 + mazePhase2));
+        const spurCorridor1 = Math.max(0.0, 1.0 - Math.abs(vw - Math.sin(uw * 0.004 + 1.2) * 260.0) / 290.0);
+        const spurWall1 = Math.pow(1.0 - spurWave1, 3.2) * spurCorridor1;
+
+        // 3) Secondary perpendicular labyrinth wall bands using ridged noise
+        const rn1 = ridgeNoise(uw * 0.0042 + 17.3, vw * 0.0042 - 9.8);
+        const rn2 = ridgeNoise(uw * 0.0078 - 6.1, vw * 0.0078 + 14.2);
+        const ridged = Math.pow(1.0 - Math.abs(rn1 * 2.0 - 1.0), 2.4) * 0.72 +
+                       Math.pow(1.0 - Math.abs(rn2 * 2.0 - 1.0), 2.6) * 0.28;
+        const mazeZone = Math.max(0.0, 1.0 - Math.abs(vw) / 480.0) * Math.max(0.0, 1.0 - Math.abs(uw) / 760.0);
+
+        // Subtle twisting valleys/passes through spurs while keeping main barrier tall
+        const passMask = 0.74 + 0.26 * Math.sin(uw * 0.011 + vw * 0.008 + mazePhase);
+
+        const combined = Math.max(
+          Math.pow(mainWall, 1.25) * 0.76,
+          spurWall1 * 0.62 * passMask,
+          ridged * mazeZone * 0.66
+        );
+        return Math.min(0.82, combined * interiorFade);
+      }
+
+      // Smooth 0.0–1.0 weight inside the guaranteed dense Forest Biome
+      function sampleForestBiome(x, z) {
+        const d = Math.hypot(x - forestCenterX, z - forestCenterZ) / forestRadius;
+        if (d >= 1.18) return 0.0;
+        const warp = (forestNoise(x * 0.006 + 3.1, z * 0.006 - 7.2) - 0.5) * 0.34;
+        const w = 1.0 - Math.max(0.0, Math.min(1.0, (d + warp - 0.48) / 0.56));
+        return w * w * (3 - 2 * w);
+      }
+
       // Returns normalized decimal height h in [0.00, 1.00]
       function sampleNormHeight(x, z) {
-        const freq = 0.0085;
+        const freq = 0.0029; // Scaled down 3× to match 2160m × 2160m map
         const n1 = noiseA(x * freq,       z * freq);
         const n2 = noiseA(x * freq * 2.0, z * freq * 2.0);
         const n3 = noiseA(x * freq * 4.0, z * freq * 4.0);
@@ -4607,28 +4676,39 @@
 
         // Radial island falloff forces outer edges smoothly to 0.00 (surrounding dark ocean!)
         const d = Math.min(1.0, Math.hypot(x / TERRAIN_HALF, z / TERRAIN_HALF));
-        const t = Math.max(0.0, Math.min(1.0, (d - 0.32) / (0.92 - 0.32)));
+        const t = Math.max(0.0, Math.min(1.0, (d - 0.38) / (0.93 - 0.38)));
         const smoothT = t * t * (3 - 2 * t);
         const falloff = 1.0 - smoothT;
 
-        return Math.max(0.0, Math.min(1.0, nTotal * falloff * 1.28));
+        // Combine rolling island land + guaranteed Mountain Maze ridge boost
+        const mazeBoost = sampleMountainMaze(x, z);
+        let h = (nTotal * 1.24 + mazeBoost) * falloff;
+
+        // Guaranteed Forest Biome gently settles land into lush grass range [0.42, 0.63]
+        const fBio = sampleForestBiome(x, z);
+        if (fBio > 0.0 && mazeBoost < 0.28) {
+          const forestTarget = 0.46 + (n2 * 0.12 + n3 * 0.05);
+          h = h * (1.0 - fBio * 0.72) + forestTarget * (fBio * 0.72);
+        }
+
+        return Math.max(0.0, Math.min(1.0, h));
       }
 
       // Forest density noise in [0.0, 1.0]
       function sampleForestNoise(x, z) {
-        return forestNoise(x * 0.022 + 13.7, z * 0.022 - 9.4);
+        return forestNoise(x * 0.0078 + 13.7, z * 0.0078 - 9.4);
       }
 
       // Converts normalized decimal h in [0.0, 1.0] to 3D meters Y
       function normToMeters(h) {
         if (h < TERRAIN_BANDS.WATER) {
-          return (h - TERRAIN_BANDS.WATER) * 22.0; // Seabed drops below 0.0m
+          return (h - TERRAIN_BANDS.WATER) * 26.0; // Seabed drops below 0.0m
         }
         if (h < TERRAIN_BANDS.GRASS) {
-          return (h - TERRAIN_BANDS.WATER) * 16.0; // Gentle rolling green plains (0.0m → 6.08m)
+          return (h - TERRAIN_BANDS.WATER) * 18.0; // Rolling green plains (0.0m → 6.84m)
         }
         const m = (h - TERRAIN_BANDS.GRASS) / (1.0 - TERRAIN_BANDS.GRASS);
-        return 6.08 + Math.pow(m, 1.5) * 38.0; // Foothills & dramatic brown mountain peaks
+        return 6.84 + Math.pow(m, 1.42) * 88.0; // Towering mountain maze peaks (~95m tall!)
       }
 
       function rawHeight(x, z) {
@@ -4679,7 +4759,7 @@
 
       // 7A. Low-Poly 3D Island Terrain Driven Directly by 0.00–1.00 Heightmap
       const count = Math.round((TERRAIN_HALF * 2) / TERRAIN_STEP);
-      const uvPerQuad = 0.85;
+      const uvPerQuad = 1.65;
       for (let gz = 0; gz < count; gz++) {
         for (let gx = 0; gx < count; gx++) {
           const x0 = -TERRAIN_HALF + gx * TERRAIN_STEP;
@@ -4705,18 +4785,18 @@
           const u1 = (gx + 1) * uvPerQuad, v1 = (gz + 1) * uvPerQuad;
 
           if (avgN >= TERRAIN_BANDS.FOOTHILLS) {
-            // Rocky brown mountains (0.80 – 1.00)
+            // Rocky brown mountain maze peaks (0.80 – 1.00)
             const shade = (h) => {
-              const s = 0.86 + (h - TERRAIN_BANDS.FOOTHILLS) * 1.4;
-              return [s * 1.05, s * 0.96, s * 0.88];
+              const s = 0.84 + (h - TERRAIN_BANDS.FOOTHILLS) * 1.45;
+              return [s * 1.06, s * 0.96, s * 0.88];
             };
             batches.mountain.addTri(p00, p11, p10, [u0, v0], [u1, v1], [u1, v0], shade(h00), shade(h11), shade(h10));
             batches.mountain.addTri(p00, p01, p11, [u0, v0], [u0, v1], [u1, v1], shade(h00), shade(h01), shade(h11));
           } else if (avgN >= TERRAIN_BANDS.GRASS) {
-            // Darker green foothills leading up to mountain peaks (0.68 – 0.80)
+            // Darker green foothills leading up to mountain maze (0.68 – 0.80)
             const fh = (h) => {
-              const s = 0.78 + (h - TERRAIN_BANDS.GRASS) * 0.7;
-              return [s * 0.92, s * 1.02, s * 0.82];
+              const s = 0.76 + (h - TERRAIN_BANDS.GRASS) * 0.72;
+              return [s * 0.90, s * 1.02, s * 0.80];
             };
             batches.grass.addTri(p00, p11, p10, [u0, v0], [u1, v1], [u1, v0], fh(h00), fh(h11), fh(h10));
             batches.grass.addTri(p00, p01, p11, [u0, v0], [u0, v1], [u1, v1], fh(h00), fh(h01), fh(h11));
@@ -4729,12 +4809,13 @@
             batches.sand.addTri(p00, p11, p10, [u0, v0], [u1, v1], [u1, v0], sCol(h00), sCol(h11), sCol(h10));
             batches.sand.addTri(p00, p01, p11, [u0, v0], [u0, v1], [u1, v1], sCol(h00), sCol(h01), sCol(h11));
           } else {
-            // Sunlit rolling grass / forest land (0.38 – 0.68)
+            // Sunlit rolling grass & lush deeper-green dense forest biome (0.38 – 0.68)
             const fn = sampleForestNoise(mx, mz);
+            const fBio = sampleForestBiome(mx, mz);
             const gCol = (h) => {
-              const hTint = (h - 0.50) * 0.25;
-              const fTint = fn > 0.52 ? -0.07 : 0.02;
-              return [0.92 + fTint + hTint, 1.05 + fTint + hTint, 0.86 + fTint];
+              const hTint = (h - 0.50) * 0.24;
+              const fTint = (fn > 0.52 ? -0.07 : 0.02) - fBio * 0.11;
+              return [0.92 + fTint + hTint, 1.06 + fTint + hTint, 0.85 + fTint * 0.85];
             };
             batches.grass.addTri(p00, p11, p10, [u0, v0], [u1, v1], [u1, v0], gCol(h00), gCol(h11), gCol(h10));
             batches.grass.addTri(p00, p01, p11, [u0, v0], [u0, v1], [u1, v1], gCol(h00), gCol(h01), gCol(h11));
@@ -4760,42 +4841,47 @@
         }
       }
 
-      // 7B. Pick a Safe Dry Grass Spawn Point Near the Island Center
-      let spawnX = 0, spawnZ = 0, bestScore = -999;
-      for (let r = 0; r <= 120; r += 12) {
-        for (let a = 0; a < 12; a++) {
-          const ang = (a / 12) * Math.PI * 2;
+      // 7B. Pick a Safe Dry Grass Spawn Point Near the Edge of the Forest / Facing Mountain Maze
+      let spawnX = forestCenterX * 0.45, spawnZ = forestCenterZ * 0.45, bestScore = -999;
+      for (let r = 0; r <= 520; r += 28) {
+        for (let a = 0; a < 16; a++) {
+          const ang = (a / 16) * Math.PI * 2;
           const tx = Math.cos(ang) * r;
           const tz = Math.sin(ang) * r;
           const hn = sampleNormHeight(tx, tz);
-          if (hn >= 0.42 && hn <= 0.62) {
-            const score = 100 - r * 0.5 - Math.abs(hn - 0.50) * 80;
+          const fBio = sampleForestBiome(tx, tz);
+          if (hn >= 0.40 && hn <= 0.60 && fBio < 0.45) {
+            const distToCenter = Math.hypot(tx, tz);
+            const score = 200 - Math.abs(distToCenter - 320) * 0.35 - Math.abs(hn - 0.50) * 80;
             if (score > bestScore) { bestScore = score; spawnX = tx; spawnZ = tz; }
           }
         }
-        if (bestScore > 60) break;
+        if (bestScore > 165) break;
       }
+      // Aim player slightly toward the towering mountain maze on spawn
+      const spawnYaw = Math.atan2(-(0 - spawnX), -(0 - spawnZ));
 
-      // 7C. Scatter Low-Poly Pine Forests Guided by Height Band + Forest Noise
-      const treeDots = []; // Saved for crisp mini-map tree dots!
+      // 7C. Scatter Varied Low-Poly Pine Forests — Guaranteed Dense Forest Biome + Island Forests
+      const treeDots = [];
       const placedTrees = [];
-      function tryPlaceTree(x, z, scale) {
+      function tryPlaceTree(x, z, scale, minSpacing) {
         const hn = sampleNormHeight(x, z);
         if (hn < TERRAIN_BANDS.SAND + 0.02 || hn >= TERRAIN_BANDS.GRASS + 0.04) return false;
-        if (Math.hypot(x - spawnX, z - spawnZ) < 12.0) return false;
-        for (const [tx, tz] of placedTrees) {
-          if (Math.hypot(x - tx, z - tz) < 7.2) return false;
+        if (Math.hypot(x - spawnX, z - spawnZ) < 16.0) return false;
+        for (let i = placedTrees.length - 1; i >= 0; i--) {
+          const [tx, tz] = placedTrees[i];
+          if (Math.hypot(x - tx, z - tz) < minSpacing) return false;
         }
         placedTrees.push([x, z]);
         treeDots.push([x, z]);
         const gy = sampleGroundHeight(x, z);
-        const baseY = gy - 0.25;
+        const baseY = gy - 0.35;
         const trunkH = 2.2 * scale;
-        const shade = 0.85 + randWorld() * 0.26;
-        batches.bark.addCylinder(x, baseY, z, 0.42 * scale, 0.28 * scale, trunkH, 6, [0.82, 0.75, 0.70], [1.0, 0.95, 0.90]);
-        batches.foliage.addCone(x, baseY + trunkH * 0.72, z, 2.10 * scale, 2.6 * scale, 7, [0.68 * shade, 0.90 * shade, 0.66 * shade], [0.96 * shade, 1.12 * shade, 0.84 * shade]);
-        batches.foliage.addCone(x, baseY + trunkH * 1.45, z, 1.64 * scale, 2.4 * scale, 7, [0.74 * shade, 0.96 * shade, 0.70 * shade], [1.04 * shade, 1.18 * shade, 0.90 * shade]);
-        batches.foliage.addCone(x, baseY + trunkH * 2.10, z, 1.14 * scale, 2.0 * scale, 6, [0.82 * shade, 1.04 * shade, 0.76 * shade], [1.14 * shade, 1.24 * shade, 0.96 * shade]);
+        const shade = 0.78 + randWorld() * 0.32;
+        batches.bark.addCylinder(x, baseY, z, 0.44 * scale, 0.28 * scale, trunkH, 6, [0.82, 0.75, 0.70], [1.0, 0.95, 0.90]);
+        batches.foliage.addCone(x, baseY + trunkH * 0.72, z, 2.15 * scale, 2.65 * scale, 7, [0.64 * shade, 0.88 * shade, 0.62 * shade], [0.94 * shade, 1.12 * shade, 0.82 * shade]);
+        batches.foliage.addCone(x, baseY + trunkH * 1.45, z, 1.66 * scale, 2.45 * scale, 7, [0.70 * shade, 0.94 * shade, 0.68 * shade], [1.02 * shade, 1.18 * shade, 0.88 * shade]);
+        batches.foliage.addCone(x, baseY + trunkH * 2.10, z, 1.16 * scale, 2.05 * scale, 6, [0.80 * shade, 1.04 * shade, 0.74 * shade], [1.14 * shade, 1.24 * shade, 0.96 * shade]);
 
         const rad = 0.50 * scale;
         colliders.push({
@@ -4807,75 +4893,133 @@
         return true;
       }
 
-      for (let i = 0; i < 1600 && placedTrees.length < 340; i++) {
+      function pickVariedTreeScale() {
+        const r = randWorld();
+        if (r < 0.22) return 0.95 + randWorld() * 0.45;  // Young / small pines
+        if (r < 0.68) return 1.55 + randWorld() * 0.90;  // Medium pines
+        return 2.60 + randWorld() * 1.25;                // Towering ancient forest giants
+      }
+
+      // 1) Guaranteed DENSE Forest Biome (tight spacing, lots of mixed-size trees!)
+      let densePlaced = 0;
+      for (let i = 0; i < 2400 && densePlaced < 380; i++) {
+        const ang = randWorld() * Math.PI * 2;
+        const rad = Math.sqrt(randWorld()) * forestRadius * 1.04;
+        const tx = forestCenterX + Math.cos(ang) * rad;
+        const tz = forestCenterZ + Math.sin(ang) * rad;
+        if (sampleForestBiome(tx, tz) < 0.18) continue;
+        const scale = pickVariedTreeScale();
+        const spacing = 8.2 + scale * 1.8;
+        if (tryPlaceTree(tx, tz, scale, spacing)) densePlaced++;
+      }
+
+      // 2) Additional natural forest groves across the rest of the 2160×2160 island
+      for (let i = 0; i < 2200 && placedTrees.length < 700; i++) {
         const tx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.78);
         const tz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.78);
         const fn = sampleForestNoise(tx, tz);
-        if (fn < 0.52 && randWorld() > 0.10) continue;
-        tryPlaceTree(tx, tz, 1.15 + randWorld() * 0.95);
+        if (fn < 0.50 && randWorld() > 0.10) continue;
+        const scale = pickVariedTreeScale();
+        tryPlaceTree(tx, tz, scale, 11.5 + scale * 2.0);
       }
 
-      // 7D. Boulders & Wildflowers
-      for (let i = 0; i < 36; i++) {
-        const rx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.75);
-        const rz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.75);
+      // 7D. Abundant Rocks (small cobbles, medium boulders, large mountain outcrops)
+      for (let i = 0; i < 220; i++) {
+        const rx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.78);
+        const rz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.78);
         const hn = sampleNormHeight(rx, rz);
-        if (hn < TERRAIN_BANDS.WATER + 0.02 || hn > TERRAIN_BANDS.FOOTHILLS) continue;
-        if (Math.hypot(rx - spawnX, rz - spawnZ) < 10.0) continue;
+        if (hn < TERRAIN_BANDS.WATER + 0.015 || hn > 0.96) continue;
+        if (Math.hypot(rx - spawnX, rz - spawnZ) < 12.0) continue;
         const gy = sampleGroundHeight(rx, rz);
-        const sx = 1.4 + randWorld() * 1.4;
-        const sy = 0.9 + randWorld() * 0.9;
-        const sz = 1.3 + randWorld() * 1.3;
-        batches.stone.addRock(rx, gy + sy * 0.38, rz, sx, sy, sz, [0.94, 0.96, 1.00], randWorld);
-        colliders.push({
-          minX: rx - sx * 0.72, maxX: rx + sx * 0.72,
-          minY: gy - 0.2, maxY: gy + sy * 1.1,
-          minZ: rz - sz * 0.72, maxZ: rz + sz * 0.72,
-          material: 'stone'
-        });
+        const sizeRoll = randWorld();
+        const sx = sizeRoll < 0.45 ? (0.7 + randWorld() * 0.8) : (sizeRoll < 0.84 ? (1.6 + randWorld() * 1.8) : (3.2 + randWorld() * 2.6));
+        const sy = sx * (0.52 + randWorld() * 0.34);
+        const sz = sx * (0.78 + randWorld() * 0.44);
+        const tint = hn >= TERRAIN_BANDS.FOOTHILLS ? [0.92, 0.86, 0.80] : [0.90, 0.94, 1.00];
+        batches.stone.addRock(rx, gy + sy * 0.34, rz, sx, sy, sz, tint, randWorld);
+        if (sx >= 1.45) {
+          colliders.push({
+            minX: rx - sx * 0.70, maxX: rx + sx * 0.70,
+            minY: gy - 0.3, maxY: gy + sy * 1.05,
+            minZ: rz - sz * 0.70, maxZ: rz + sz * 0.70,
+            material: 'stone'
+          });
+        }
       }
 
-      for (let i = 0; i < 300; i++) {
-        const fx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
-        const fz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
+      // 7E. Walkthrough Leafy Bushes (NO colliders — step right through them!)
+      for (let i = 0; i < 260; i++) {
+        const bx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.76);
+        const bz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.76);
+        const hn = sampleNormHeight(bx, bz);
+        if (hn < TERRAIN_BANDS.SAND + 0.015 || hn >= TERRAIN_BANDS.GRASS + 0.06) continue;
+        const gy = sampleGroundHeight(bx, bz);
+        const s = 0.75 + randWorld() * 0.95;
+        const shade = 0.78 + randWorld() * 0.34;
+        const lobes = 2 + Math.floor(randWorld() * 2);
+        for (let l = 0; l < lobes; l++) {
+          const ox = (randWorld() - 0.5) * 0.95 * s;
+          const oz = (randWorld() - 0.5) * 0.95 * s;
+          const lr = (0.58 + randWorld() * 0.38) * s;
+          const lh = (0.68 + randWorld() * 0.52) * s;
+          batches.foliage.addCone(
+            bx + ox, gy - 0.08, bz + oz,
+            lr, lh, 5,
+            [0.54 * shade, 0.80 * shade, 0.50 * shade],
+            [0.86 * shade, 1.10 * shade, 0.72 * shade]
+          );
+        }
+      }
+
+      // 7F. Walkthrough Grass Tufts, Ferns & Wildflowers (NO colliders!)
+      for (let i = 0; i < 820; i++) {
+        const fx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.74);
+        const fz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.74);
         const hn = sampleNormHeight(fx, fz);
-        if (hn < TERRAIN_BANDS.SAND + 0.01 || hn >= TERRAIN_BANDS.GRASS) continue;
+        if (hn < TERRAIN_BANDS.SAND + 0.01 || hn >= TERRAIN_BANDS.GRASS + 0.02) continue;
         const gy = sampleGroundHeight(fx, fz);
-        const h = 0.26 + randWorld() * 0.28;
-        const w = 0.18 + randWorld() * 0.14;
-        const isFlower = randWorld() > 0.68;
-        const topCol = isFlower
-          ? (randWorld() > 0.5 ? [1.35, 1.25, 0.45] : [1.35, 0.65, 0.65])
-          : [0.95, 1.22, 0.68];
-        batches.foliage.addCone(fx, gy - 0.04, fz, w, h, 4, [0.65, 0.92, 0.55], topCol);
+        const isFlower = randWorld() > 0.76;
+        const blades = isFlower ? 1 : (2 + Math.floor(randWorld() * 2));
+        for (let b = 0; b < blades; b++) {
+          const ox = (randWorld() - 0.5) * 0.85;
+          const oz = (randWorld() - 0.5) * 0.85;
+          const h = isFlower ? (0.34 + randWorld() * 0.28) : (0.42 + randWorld() * 0.52);
+          const w = isFlower ? (0.20 + randWorld() * 0.14) : (0.16 + randWorld() * 0.18);
+          const topCol = isFlower
+            ? (randWorld() > 0.5 ? [1.35, 1.25, 0.45] : [1.35, 0.65, 0.65])
+            : [0.92 + randWorld() * 0.18, 1.18 + randWorld() * 0.16, 0.60 + randWorld() * 0.16];
+          batches.foliage.addCone(fx + ox, gy - 0.06, fz + oz, w, h, 4, [0.58, 0.88, 0.48], topCol);
+        }
       }
 
       const batchList = Object.values(batches);
       for (const b of batchList) b.upload();
 
-      const maxPos = TERRAIN_HALF - 8.0;
+      const maxPos = TERRAIN_HALF - 12.0;
       return {
         id: 'level1',
         seed,
         terrainHalf: TERRAIN_HALF,
+        forestBiome: { x: forestCenterX, z: forestCenterZ, radius: forestRadius },
         hudName: 'LEVEL 1: FERN ISLAND',
         pauseSub: 'Level 1: Fern Island (Seed ' + seed + ')<br />Mouse is free &mdash; camera is paused',
         hasSky: true,
         waterLevel: WATER_Y,
         sampleNormHeight,
         sampleForestNoise,
+        sampleForestBiome,
         treeDots,
         isDarkWater: isDarkWaterAt,
         megalodonMesh: sharedMegalodonMesh,
         clearColor: [0.45, 0.77, 0.98, 1.0],
         fogColor: new Float32Array([0.58, 0.83, 0.99]),
-        fogStart: 195.0,
-        fogRange: 340.0,
+        fogStart: 320.0,
+        fogRange: 620.0,
         sunDir: new Float32Array([0.48, 0.82, 0.34]),
         ambientLow: new Float32Array([0.42, 0.50, 0.62]),
         ambientHigh: new Float32Array([0.68, 0.78, 0.90]),
         bounds: { minX: -maxPos, maxX: maxPos, minZ: -maxPos, maxZ: maxPos },
-        spawn: { x: spawnX, z: spawnZ, yaw: 0.08, pitch: -0.04 },
+        spawn: { x: spawnX, z: spawnZ, yaw: spawnYaw, pitch: -0.02 },
         groundHeight: sampleGroundHeight,
         defaultGroundMat: 'grass',
         batches: batchList,
@@ -4934,6 +5078,9 @@
     const SPRINT_SPEED = 13.8;
     const SWIM_SPEED = 5.6;
     const SWIM_SPRINT_SPEED = 8.6;
+    const FLY_SPEED = 24.0;
+    const FLY_SPRINT_SPEED = 48.0;
+    const FLY_VERT_SPEED = 16.0;
     const STAMINA_DRAIN = 26.0;
     const STAMINA_REGEN = 19.0;
     const STAMINA_EXHAUST_REGEN = 15.0;
@@ -4949,6 +5096,8 @@
       vx: 0, vy: 0, vz: 0,
       yaw: 0.0, pitch: 0.0,
       onGround: true,
+      flying: false,
+      lastSpaceTap: 0,
       inWater: false,
       inDarkWater: false,
       groundMat: 'wood',
@@ -4990,6 +5139,8 @@
       player.yaw = scene.spawn.yaw;
       player.pitch = scene.spawn.pitch;
       player.onGround = true;
+      player.flying = false;
+      player.lastSpaceTap = 0;
       player.inWater = false;
       player.inDarkWater = false;
       player.groundMat = scene.defaultGroundMat;
@@ -5212,7 +5363,20 @@
       ctx.putImageData(img, 0, 0);
 
       // Draw tiny dark-green forest tree dots
-      ctx.fillStyle = '#1e5c24';
+      if (scene.forestBiome) {
+        const fx = ((scene.forestBiome.x + half) / (half * 2)) * size;
+        const fy = ((scene.forestBiome.z + half) / (half * 2)) * size;
+        const fr = (scene.forestBiome.radius / (half * 2)) * size;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(130, 255, 140, 0.48)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#144719';
       for (const [tx, tz] of (scene.treeDots || [])) {
         const mx = ((tx + half) / (half * 2)) * size;
         const my = ((tz + half) / (half * 2)) * size;
@@ -6051,8 +6215,24 @@
           }
         }
       }
-      if (e.code === 'Space' && !keys[e.code]) {
-        player.jumpBuffer = 0.12;
+      if (e.code === 'Space' && !e.repeat && !keys[e.code]) {
+        const now = performance.now();
+        if (now - player.lastSpaceTap < 320) {
+          player.flying = !player.flying;
+          player.vy = 0;
+          player.jumpBuffer = 0;
+          player.lastSpaceTap = 0;
+          if (player.flying) {
+            player.onGround = false;
+            player.inWater = false;
+            player.inDarkWater = false;
+          }
+        } else {
+          player.lastSpaceTap = now;
+          if (!player.flying) {
+            player.jumpBuffer = 0.12;
+          }
+        }
       }
       if (e.code === 'KeyR' && !keys[e.code]) {
         spawnPlayerInScene(currentScene);
@@ -6102,6 +6282,56 @@
       }
 
       const shiftHeld = !!(keys.ShiftLeft || keys.ShiftRight);
+
+      // Double-tap Spacebar Fly Cheat Mode
+      if (player.flying) {
+        player.sprinting = false;
+        const flySpd = shiftHeld ? FLY_SPRINT_SPEED : FLY_SPEED;
+        const blend = Math.min(1.0, 12.0 * dt);
+        player.vx += (dirX * flySpd - player.vx) * blend;
+        player.vz += (dirZ * flySpd - player.vz) * blend;
+
+        let vert = 0;
+        if (keys.Space) vert += 1;
+        if (keys.ControlLeft || keys.ControlRight) vert -= 1;
+        player.vy += (vert * FLY_VERT_SPEED - player.vy) * Math.min(1.0, 14.0 * dt);
+
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
+        player.z += player.vz * dt;
+
+        const b = currentScene.bounds;
+        if (player.x < b.minX) { player.x = b.minX; player.vx = 0; }
+        if (player.x > b.maxX) { player.x = b.maxX; player.vx = 0; }
+        if (player.z < b.minZ) { player.z = b.minZ; player.vz = 0; }
+        if (player.z > b.maxZ) { player.z = b.maxZ; player.vz = 0; }
+
+        const floorY = currentScene.groundHeight(player.x, player.z);
+        if (player.y < floorY) { player.y = floorY; if (player.vy < 0) player.vy = 0; }
+        if (!currentScene.hasSky) {
+          const ceilLimit = (currentScene.ceiling || 6.5) - 0.35;
+          if (player.y + PLAYER_EYE_HEIGHT > ceilLimit) {
+            player.y = ceilLimit - PLAYER_EYE_HEIGHT;
+            if (player.vy > 0) player.vy = 0;
+          }
+        }
+
+        player.onGround = false;
+        player.inWater = false;
+        player.inDarkWater = false;
+        player.bobAmount += (0 - player.bobAmount) * Math.min(1, 10 * dt);
+        player.landDip += (0 - player.landDip) * Math.min(1, 14 * dt);
+        const flyFov = (shiftHeld && dirLen > 0.001) ? 79.0 : 73.0;
+        player.fov += (flyFov - player.fov) * Math.min(1, 8 * dt);
+
+        // Allow stamina to regenerate peacefully while flying
+        player.stamina = Math.min(100, player.stamina + STAMINA_REGEN * dt);
+        if (player.exhausted && player.stamina >= STAMINA_RECOVER_MIN) player.exhausted = false;
+        sprintFill.style.width = player.stamina.toFixed(1) + '%';
+        sprintHud.classList.toggle('exhausted', player.exhausted);
+        return;
+      }
+
       const tryingSprint = shiftHeld && dirLen > 0.001 && !player.exhausted && player.stamina > 0;
       player.sprinting = tryingSprint;
 
@@ -6887,7 +7117,8 @@
       if (hudTimer > 0.1) {
         hudTimer = 0;
         coordsReadout.textContent =
-          `X ${player.x.toFixed(1)}  Y ${player.y.toFixed(1)}  Z ${player.z.toFixed(1)}`;
+          `X ${player.x.toFixed(1)}  Y ${player.y.toFixed(1)}  Z ${player.z.toFixed(1)}` +
+          (player.flying ? '  [FLY]' : '');
       }
 
       requestAnimationFrame(frame);
