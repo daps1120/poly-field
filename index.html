@@ -1555,21 +1555,25 @@
                 </button>
               </div>
 
+              <div style="font-size:12px;font-weight:800;letter-spacing:0.8px;color:#9ed4ff;text-transform:uppercase;margin-top:2px;">Select 1 Car</div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
+                <button type="button" id="btn-pick-jeep" style="padding:9px 12px;border-radius:10px;border:2px solid #5ee376;background:rgba(46,160,67,0.28);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:space-between;text-align:left;">
                   <div>
-                    <div style="font-size:12px;font-weight:700;color:#eaf4ff;">Safari Jeep</div>
+                    <div style="font-size:12px;font-weight:800;">Safari Jeep</div>
                     <div style="font-size:10px;font-weight:800;color:#7dff9a;">FREE</div>
                   </div>
-                  <button type="button" id="toggle-bring-car" style="min-width:52px;padding:4px 9px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
-                </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.48);border:1px dashed rgba(255,228,94,0.35);opacity:0.78;">
+                  <span style="padding:3px 9px;border-radius:999px;background:rgba(94,227,118,0.28);border:1px solid #5ee376;color:#caffd2;font-weight:800;font-size:10px;">SELECTED</span>
+                </button>
+                <div style="padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.48);border:1px dashed rgba(255,228,94,0.35);opacity:0.78;display:flex;align-items:center;justify-content:space-between;">
                   <div>
                     <div style="font-size:12px;font-weight:700;color:#cbd5df;">Armored Car</div>
                     <div style="font-size:10px;font-weight:800;color:#ffe45e;">Coming Soon</div>
                   </div>
                   <span style="padding:3px 8px;border-radius:999px;border:1px solid rgba(255,228,94,0.45);color:#ffe45e;font-weight:800;font-size:10px;">LOCKED</span>
                 </div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
                   <div>
                     <div style="font-size:12px;font-weight:700;color:#eaf4ff;">Helicopter</div>
@@ -1597,6 +1601,20 @@
             <span id="tablet-footer-hint">Select <strong>Level 1</strong> to choose a weapon &bull; <strong>Back</strong> or <strong>Esc</strong> to exit</span>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Dinosaur Trophy Case Modal (Lobby Trophy Pedestal) -->
+    <div id="trophy-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Dinosaur Trophy Case" style="position:fixed;inset:0;z-index:38;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(16,10,6,0.68);backdrop-filter:blur(5px);">
+      <div style="width:min(880px,94vw);max-height:86vh;display:flex;flex-direction:column;border-radius:18px;border:3px solid #d4a64a;background:linear-gradient(180deg,#2c1e14 0%,#1d130c 100%);box-shadow:0 24px 64px rgba(0,0,0,0.65),inset 0 1px 0 rgba(255,220,140,0.35);overflow:hidden;font-family:system-ui,sans-serif;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:2px solid rgba(212,166,74,0.38);background:linear-gradient(90deg,rgba(212,166,74,0.16),rgba(60,38,20,0.12));">
+          <div>
+            <div style="font-size:20px;font-weight:900;letter-spacing:0.6px;color:#ffd97d;text-shadow:0 2px 6px rgba(0,0,0,0.7);">&#127942; DINOSAUR TROPHY CASE</div>
+            <div id="trophy-summary" style="font-size:12px;color:#d8c19e;margin-top:2px;">0 / 14 species collected</div>
+          </div>
+          <button type="button" id="btn-trophy-close" style="padding:7px 16px;border-radius:10px;border:1.5px solid #d4a64a;background:rgba(212,166,74,0.18);color:#ffe9b0;font-weight:800;font-size:12px;cursor:pointer;">Close (Esc)</button>
+        </div>
+        <div id="trophy-grid" style="padding:18px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;"></div>
       </div>
     </div>
 
@@ -3300,6 +3318,33 @@
       // Decorative double cabin timber door on the back wall
       batches.wood.addBox(0, 1.8, HZ - 0.09, 2.8, 3.6, 0.18, [0.86, 0.76, 0.66], 0.45, 0.8);
 
+      // Golden Dinosaur Trophy Pedestal (matching warm walnut & brass cabin aesthetic!)
+      const tx = -5.6, tz = -3.8;
+      const walnut  = [0.46, 0.28, 0.16];
+      const gold    = [0.95, 0.78, 0.26];
+      const goldDk  = [0.76, 0.58, 0.16];
+      const goldHi  = [1.00, 0.90, 0.48];
+      addSolidBox(batches.wood, tx, 0.0, tz, 1.38, 0.24, 1.38, walnut, 0.72, 'wood');  // Wide base step
+      addSolidBox(batches.wood, tx, 0.24, tz, 1.02, 1.08, 1.02, [0.56, 0.35, 0.20], 0.68, 'wood'); // Pedestal column
+      batches.wood.addBox(tx, 1.34, tz, 1.24, 0.14, 1.24, walnut, 0.74, 0.88);          // Top cap
+      // Brass trim plaque on front face (+Z facing spawn)
+      batches.flatWhite.addBox(tx, 0.82, tz + 0.53, 0.66, 0.34, 0.06, gold, 1, 0.94);
+      batches.flatWhite.addBox(tx, 1.43, tz, 0.92, 0.08, 0.92, goldDk, 1, 0.90);        // Trophy plinth
+      // Golden trophy cup / riser stem + sculpted low-poly dinosaur silhouette statue!
+      batches.flatWhite.addBox(tx, 1.66, tz, 0.24, 0.40, 0.24, gold, 1, 0.96);
+      batches.flatWhite.addBox(tx, 1.88, tz, 0.52, 0.14, 0.38, goldHi, 1, 0.98);
+      // Dino torso + arched tail + upright neck & jaw silhouette (facing +Z toward spawn!)
+      batches.flatWhite.addBox(tx, 2.16, tz - 0.05, 0.42, 0.44, 0.68, gold, 1, 0.96);
+      batches.flatWhite.addBox(tx, 2.18, tz - 0.52, 0.26, 0.26, 0.44, goldDk, 1, 0.92);
+      batches.flatWhite.addBox(tx, 2.08, tz - 0.84, 0.16, 0.16, 0.34, goldDk, 1, 0.90);
+      batches.flatWhite.addBox(tx, 2.50, tz + 0.24, 0.26, 0.42, 0.28, gold, 1, 0.96);
+      batches.flatWhite.addBox(tx, 2.74, tz + 0.42, 0.34, 0.28, 0.46, goldHi, 1, 0.98); // Upper head
+      batches.flatWhite.addBox(tx, 2.55, tz + 0.44, 0.26, 0.12, 0.36, goldDk, 1, 0.92); // Lower jaw
+      // Tiny golden legs on plinth
+      batches.flatWhite.addBox(tx - 0.16, 1.98, tz - 0.08, 0.14, 0.24, 0.16, goldDk, 1, 0.92);
+      batches.flatWhite.addBox(tx + 0.16, 1.98, tz - 0.08, 0.14, 0.24, 0.16, goldDk, 1, 0.92);
+      const trophy = { x: tx, y: 1.8, z: tz, radius: 3.8 };
+
       const batchList = Object.values(batches);
       for (const b of batchList) b.upload();
 
@@ -3324,7 +3369,8 @@
         colliders,
         tablet,
         hoop,
-        mirror
+        mirror,
+        trophy
       };
     }
 
@@ -7319,6 +7365,8 @@
             // Any earnings/catches not saved by extracting via the boat wheel are discarded on exit
             window.__pendingMoney = 0;
             if (window.__pendingCaughtDinos) window.__pendingCaughtDinos.clear();
+            window.__pendingCaughtStats = {};
+            if (typeof trophyOpen !== 'undefined' && trophyOpen) closeTrophyCase(false);
             updateMoneyHUD();
             renderLevelDinoIcons();
           }
@@ -7831,6 +7879,10 @@
     window.addEventListener('keydown', (e) => {
       if (transitioning) return;
       if (e.code === 'Escape' || e.key === 'Escape') {
+        if (typeof trophyOpen !== 'undefined' && trophyOpen) {
+          closeTrophyCase(true);
+          return;
+        }
         e.preventDefault();
         if (minimapOpen) {
           closeMinimap();
@@ -7935,6 +7987,10 @@
         }
         if (canUseAmmoBox()) {
           reloadFromAmmoBox();
+          return;
+        }
+        if (canUseTrophy()) {
+          openTrophyCase();
           return;
         }
         if (checkAimingAtTablet()) {
@@ -9684,7 +9740,8 @@
       6:  1050  // Spinosaurus
     };
 
-    const SAVE_KEY = 'my_dino_collection_save_v1';
+    const SAVE_KEY = 'my_dino_collection_save_v2';
+    const START_TEST_MONEY = 1000000;
     const LEVEL1_DINO_LIST = [13, 14, 8, 3, 5];
     const DINO_ICON_SVGS = {
       13: `<svg viewBox="0 0 32 32" fill="none"><path d="M9 22l4-10 5-5 5 2-2 4-4 1-1 6 3 2v4h-2l-1-3-3 1-1 2H9l1-4h-1z" fill="#e89a4c"/><path d="M23 9l4 1-3 2-1-3z" fill="#ffe169"/><circle cx="20.5" cy="9.2" r="1.2" fill="#182028"/></svg>`,
@@ -9693,6 +9750,7 @@
       3:  `<svg viewBox="0 0 32 32" fill="none"><path d="M10 14l2-5 2 5zm5-1l2-6 2 6zm5 1l2-5 2 5z" fill="#e06b4f"/><path d="M4 21l4-3 3-4h9l4 3 4 1-1 3-3 1 1 4h-3l-1-3-6 1-1 2h-3l1-3-5-1-4-1z" fill="#63b56c"/><circle cx="25.5" cy="19.2" r="1" fill="#182028"/></svg>`,
       5:  `<svg viewBox="0 0 32 32" fill="none"><path d="M6 19l4-4 5-2h7l5 3 2 2-2 2-3 1 1 4h-3l-1-3-5 1-1 2h-3l1-3-3-1-2 2-2-2v-2z" fill="#9c8a72"/><circle cx="5" cy="20" r="2.2" fill="#d9c6a3"/><path d="M11 13l2-2 2 2 2-2 2 2 2-2 2 2" stroke="#d9c6a3" stroke-width="1.6" stroke-linejoin="round"/><circle cx="25.8" cy="17.8" r="1" fill="#182028"/></svg>`
     };
+    const GENERIC_DINO_ICON_SVG = `<svg viewBox="0 0 32 32" fill="none"><path d="M4 20l5-3 6-4 7-2 5-3 3 2-2 3-5 1-3 6 1 6h-3l-1-5-5 1-1 4H8l1-4-5-1v-1z" fill="#c9a86b"/><circle cx="26.5" cy="9.5" r="1.1" fill="#182028"/></svg>`;
 
     function loadSaveData() {
       try {
@@ -9700,12 +9758,13 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           return {
-            money: Math.max(0, Number(parsed.money) || 0),
-            caught: new Set(Array.isArray(parsed.caught) ? parsed.caught.map(Number) : [])
+            money: (parsed.money !== undefined) ? Math.max(0, Number(parsed.money) || 0) : START_TEST_MONEY,
+            caught: new Set(Array.isArray(parsed.caught) ? parsed.caught.map(Number) : []),
+            stats: (parsed.stats && typeof parsed.stats === 'object') ? parsed.stats : {}
           };
         }
       } catch (_) {}
-      return { money: 0, caught: new Set() };
+      return { money: START_TEST_MONEY, caught: new Set(), stats: {} };
     }
 
     const _initSave = loadSaveData();
@@ -9713,6 +9772,8 @@
     window.__pendingMoney = 0;
     window.__caughtDinos = _initSave.caught;
     window.__pendingCaughtDinos = new Set();
+    window.__caughtStats = _initSave.stats || {};
+    window.__pendingCaughtStats = {};
 
     const moneyValueEl = document.getElementById('money-value');
     const moneyBurstLayerEl = document.getElementById('money-burst-layer');
@@ -9720,7 +9781,7 @@
     function updateMoneyHUD() {
       const total = (window.__savedMoney || 0) + (window.__pendingMoney || 0);
       window.__playerMoney = total;
-      if (moneyValueEl) moneyValueEl.textContent = String(total);
+      if (moneyValueEl) moneyValueEl.textContent = total.toLocaleString();
     }
 
     function renderLevelDinoIcons() {
@@ -9732,9 +9793,19 @@
         const slot = document.createElement('div');
         slot.className = 'dino-icon-slot ' + (isCaught ? 'caught' : 'locked');
         slot.title = isCaught ? `#${num} Caught` : `#${num} Undiscovered`;
-        slot.innerHTML = DINO_ICON_SVGS[num] || '';
+        slot.innerHTML = DINO_ICON_SVGS[num] || GENERIC_DINO_ICON_SVG;
         el.appendChild(slot);
       }
+    }
+
+    function persistSaveData() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          money: window.__savedMoney,
+          caught: Array.from(window.__caughtDinos || []),
+          stats: window.__caughtStats || {}
+        }));
+      } catch (_) {}
     }
 
     function commitMissionSave() {
@@ -9746,18 +9817,122 @@
         }
         window.__pendingCaughtDinos.clear();
       }
-      try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify({
-          money: window.__savedMoney,
-          caught: Array.from(window.__caughtDinos)
-        }));
-      } catch (_) {}
+      if (window.__pendingCaughtStats) {
+        for (const k of Object.keys(window.__pendingCaughtStats)) {
+          const p = window.__pendingCaughtStats[k];
+          const cur = window.__caughtStats[k];
+          if (!cur) {
+            window.__caughtStats[k] = { min: p.min, max: p.max, count: p.count };
+          } else {
+            cur.min = Math.min(cur.min, p.min);
+            cur.max = Math.max(cur.max, p.max);
+            cur.count = (cur.count || 0) + p.count;
+          }
+        }
+        window.__pendingCaughtStats = {};
+      }
+      persistSaveData();
       updateMoneyHUD();
       renderLevelDinoIcons();
+      renderTrophyCase();
+    }
+
+    let trophyOpen = false;
+    const trophyOverlayEl = document.getElementById('trophy-overlay');
+    const trophyGridEl    = document.getElementById('trophy-grid');
+    const trophySummaryEl = document.getElementById('trophy-summary');
+    const btnTrophyClose  = document.getElementById('btn-trophy-close');
+
+    function renderTrophyCase() {
+      if (!trophyGridEl) return;
+      trophyGridEl.innerHTML = '';
+      const list = (typeof DINO_CATALOG !== 'undefined' && Array.isArray(DINO_CATALOG))
+        ? [...DINO_CATALOG].sort((a, b) => a.num - b.num)
+        : [];
+      let caughtCount = 0;
+      for (const spec of list) {
+        const num = spec.num;
+        const st = (window.__caughtStats && window.__caughtStats[num]) || null;
+        const isCaught = !!st || (window.__caughtDinos && window.__caughtDinos.has(num));
+        if (isCaught) caughtCount++;
+
+        const card = document.createElement('div');
+        card.style.cssText =
+          'border-radius:12px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;' +
+          (isCaught
+            ? 'background:linear-gradient(180deg,rgba(82,56,30,0.88),rgba(46,31,18,0.92));border:1.5px solid rgba(226,184,86,0.75);box-shadow:0 4px 12px rgba(0,0,0,0.35);'
+            : 'background:rgba(20,14,10,0.72);border:1.5px solid rgba(255,255,255,0.10);');
+
+        const iconWrap = document.createElement('div');
+        iconWrap.style.cssText =
+          'width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;' +
+          (isCaught
+            ? 'background:rgba(212,166,74,0.16);border:1px solid rgba(255,217,125,0.45);'
+            : 'background:rgba(0,0,0,0.42);border:1px solid rgba(255,255,255,0.08);');
+        iconWrap.innerHTML = (DINO_ICON_SVGS[num] || GENERIC_DINO_ICON_SVG)
+          .replace('<svg ', `<svg width="42" height="42" style="${isCaught ? '' : 'filter:brightness(0) saturate(0);opacity:0.78;'}" `);
+        card.appendChild(iconWrap);
+
+        const title = document.createElement('div');
+        title.style.cssText = `font-size:12px;font-weight:900;color:${isCaught ? '#ffe9b0' : '#7a6c5d'};`;
+        title.textContent = isCaught ? `#${num} ${spec.name}` : `#${num} ???`;
+        card.appendChild(title);
+
+        const statsBox = document.createElement('div');
+        statsBox.style.cssText = 'width:100%;font-size:11px;display:flex;justify-content:space-between;gap:6px;padding:5px 7px;border-radius:8px;background:rgba(0,0,0,0.32);';
+        const bigTxt = (isCaught && st && st.max !== undefined) ? `${Number(st.max).toFixed(2)}x` : '&mdash;';
+        const smTxt  = (isCaught && st && st.min !== undefined) ? `${Number(st.min).toFixed(2)}x` : '&mdash;';
+        statsBox.innerHTML =
+          `<div style="flex:1;text-align:left;"><div style="font-size:9px;color:#b89f78;text-transform:uppercase;">Biggest</div><div style="font-weight:800;color:${isCaught ? '#ffd97d' : '#5e5246'};">${bigTxt}</div></div>` +
+          `<div style="flex:1;text-align:right;"><div style="font-size:9px;color:#b89f78;text-transform:uppercase;">Smallest</div><div style="font-weight:800;color:${isCaught ? '#9bf2a9' : '#5e5246'};">${smTxt}</div></div>`;
+        card.appendChild(statsBox);
+
+        trophyGridEl.appendChild(card);
+      }
+      if (trophySummaryEl) {
+        trophySummaryEl.textContent = `${caughtCount} / ${list.length || 14} species collected`;
+      }
+    }
+
+    function openTrophyCase() {
+      if (!trophyOverlayEl) return;
+      trophyOpen = true;
+      isPlaying = false;
+      renderTrophyCase();
+      trophyOverlayEl.classList.remove('hidden');
+      crosshair.classList.remove('visible');
+      interactPrompt.classList.remove('visible');
+      try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
+    }
+
+    function closeTrophyCase(relock = true) {
+      if (!trophyOverlayEl) return;
+      trophyOpen = false;
+      trophyOverlayEl.classList.add('hidden');
+      if (relock) {
+        isPlaying = true;
+        crosshair.classList.add('visible');
+        requestLockSafe();
+      }
+    }
+
+    if (btnTrophyClose) {
+      btnTrophyClose.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeTrophyCase(true);
+      });
+    }
+
+    function canUseTrophy() {
+      if (!currentScene || currentScene.id !== 'lobby' || !currentScene.trophy || !isPlaying || tabletOpen || trophyOpen || transitioning) return false;
+      const t = currentScene.trophy;
+      const dist = Math.hypot(player.x - t.x, player.z - t.z);
+      return dist <= (t.radius || 3.8);
     }
 
     updateMoneyHUD();
     renderLevelDinoIcons();
+    renderTrophyCase();
 
     function spawnMoneyBurst(amount) {
       if (!moneyBurstLayerEl) return;
@@ -9801,15 +9976,28 @@
 
     function cashInCapturedDino(dino, idx) {
       const base = DINO_BASE_VALUES[dino.num] || 50;
-      const value = Math.round(base * (0.85 + Math.min(1.5, dino.scale || 1.0) * 0.25));
+      const sc = Number(dino.scale || 1.0);
+      const value = Math.round(base * (0.85 + Math.min(1.5, sc) * 0.25));
       window.__pendingMoney = (window.__pendingMoney || 0) + value;
       if (window.__pendingCaughtDinos && dino.num !== undefined) {
-        window.__pendingCaughtDinos.add(Number(dino.num));
+        const dNum = Number(dino.num);
+        window.__pendingCaughtDinos.add(dNum);
+        const cur = window.__pendingCaughtStats[dNum];
+        if (!cur) {
+          window.__pendingCaughtStats[dNum] = { min: sc, max: sc, count: 1 };
+        } else {
+          cur.min = Math.min(cur.min, sc);
+          cur.max = Math.max(cur.max, sc);
+          cur.count += 1;
+        }
       }
       updateMoneyHUD();
 
       if (currentScene.jeep && currentScene.jeep.ropeTarget === dino) {
         currentScene.jeep.ropeTarget = null;
+      }
+      if (currentScene.heli && currentScene.heli.ropeTarget === dino) {
+        currentScene.heli.ropeTarget = null;
       }
       if (dino.labelEl && dino.labelEl.parentNode) {
         dino.labelEl.parentNode.removeChild(dino.labelEl);
@@ -10339,6 +10527,8 @@
           nextPrompt = 'ammoBox';
         } else if (nearWheel) {
           nextPrompt = 'boatWheel';
+        } else if (canUseTrophy()) {
+          nextPrompt = 'trophy';
         } else if (tab && checkAimingAtTablet()) {
           nextPrompt = 'tablet';
         } else if (currentScene.hoop && canPressResetButton()) {
@@ -10350,7 +10540,11 @@
       if (nextPrompt !== promptMode) {
         promptMode = nextPrompt;
         aimingAtTablet = (nextPrompt === 'tablet');
-        if (nextPrompt === 'heliAttach') {
+        if (nextPrompt === 'trophy') {
+          interactPrompt.innerHTML = '<span class="keycap">E</span> View Trophies';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'heliAttach') {
           interactPrompt.innerHTML = '<span class="keycap">E</span> Attach Heli Rope';
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
