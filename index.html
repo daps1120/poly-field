@@ -6627,6 +6627,14 @@
       SFX.unlock();
       SFX.playWarp();
       if (bball.held) dropBasketball();
+      if (currentScene && currentScene.jeep) {
+        currentScene.jeep.seatIndex = -1;
+        currentScene.jeep.speed = 0;
+      }
+      const _mf = document.getElementById('jeep-mirror-frame');
+      if (_mf) _mf.style.display = 'none';
+      const _im = document.getElementById('ipad-map-overlay');
+      if (_im) _im.style.display = 'none';
       bball.charging = false;
       bball.charge = 0;
       tabletOpen = false;
@@ -8957,9 +8965,8 @@
         const mProj = Mat4.perspective((60 * Math.PI) / 180, mw / mh, 0.25, 420.0);
         // Horizontal mirror flip so left/right matches a real car side mirror!
         mProj[0] = -mProj[0];
-        const mView = Mat4.multiply(Mat4.rotX(0.05), Mat4.rotY(-mYaw));
-        const mTrans = Mat4.translation(-mCamX, -mCamY, -mCamZ);
-        const mVP = Mat4.multiply(mProj, Mat4.multiply(mView, mTrans));
+        const mView = Mat4.fpsView(mCamX, mCamY, mCamZ, mYaw, -0.04);
+        const mVP = Mat4.multiply(mProj, mView);
 
         gl.useProgram(worldProg);
         gl.uniformMatrix4fv(worldLoc.uViewProj, false, mVP);
