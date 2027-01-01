@@ -427,6 +427,10 @@
       grid-column: 4 / span 2;
     }
 
+    #tablet-weapons-view .level-card {
+      grid-column: auto !important;
+    }
+
     .level-card.playable {
       cursor: pointer;
       opacity: 1;
@@ -6387,7 +6391,7 @@
 
     window.addEventListener('keydown', (e) => {
       if (transitioning) return;
-      if (e.code === 'Escape') {
+      if (e.code === 'Escape' || e.key === 'Escape') {
         e.preventDefault();
         if (minimapOpen) {
           closeMinimap();
@@ -6413,7 +6417,7 @@
         return;
       }
 
-      if (e.code === 'KeyM' && !e.repeat && currentScene.id === 'level1' && !tabletOpen) {
+      if ((e.code === 'KeyM' || e.key === 'm' || e.key === 'M') && !e.repeat && currentScene.id === 'level1' && !tabletOpen) {
         e.preventDefault();
         if (minimapOpen) closeMinimap();
         else openMinimap();
