@@ -1052,6 +1052,52 @@
       z-index: 12;
     }
 
+    @keyframes dinoZzzFloat {
+      0%   { opacity: 0; transform: translate(-50%, 0px) scale(0.72) rotate(-10deg); }
+      20%  { opacity: 1; }
+      85%  { opacity: 0.9; }
+      100% { opacity: 0; transform: translate(-34%, -34px) scale(1.22) rotate(12deg); }
+    }
+    @keyframes dinoAngryPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1.0); opacity: 0.95; }
+      50%      { transform: translate(-50%, -50%) scale(1.18); opacity: 1; }
+    }
+    .dino-fx-zzz {
+      position: fixed;
+      pointer-events: none;
+      font-family: 'Trebuchet MS', system-ui, sans-serif;
+      font-weight: 900;
+      color: #cfe8ff;
+      text-shadow: 0 2px 6px rgba(10, 26, 52, 0.95), 0 0 10px rgba(130, 200, 255, 0.7);
+      line-height: 1;
+      animation: dinoZzzFloat 2.1s ease-in-out infinite;
+    }
+    .dino-fx-angry {
+      position: fixed;
+      pointer-events: none;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      filter: drop-shadow(0 0 6px rgba(255, 45, 25, 0.95));
+      animation: dinoAngryPulse 0.42s ease-in-out infinite;
+    }
+    .dino-fx-angry-eye {
+      width: 11px;
+      height: 5px;
+      background: linear-gradient(180deg, #fff176, #ff3d00);
+      border-radius: 2px;
+      border: 1px solid #2b0800;
+    }
+    .dino-fx-angry-eye.l { transform: rotate(24deg); }
+    .dino-fx-angry-eye.r { transform: rotate(-24deg); }
+    .dino-fx-eat {
+      position: fixed;
+      pointer-events: none;
+      font-size: 13px;
+      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.7));
+      transform: translate(-50%, -50%);
+    }
+
     #dark-water-bar.visible {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
@@ -1690,6 +1736,8 @@
 
     <!-- Floating Remote Player Name Tags (P1, P2, P3...) -->
     <div id="remote-labels-layer" style="position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden;"></div>
+    <!-- Floating Dinosaur Mood FX (Sleeping Zzz, Angry Charging Eyes, Eating Chomp) -->
+    <div id="dino-fx-layer" style="position:fixed;inset:0;pointer-events:none;z-index:11;overflow:hidden;"></div>
 
     <!-- Title Screen Overlay (full-bleed top-down island minimap background, zero dinosaurs, zero HUD!) -->
     <div id="title-screen" style="position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1f38;padding:24px;text-align:center;overflow:hidden;">
@@ -2005,6 +2053,26 @@
         out[1] = m01; out[5] = m11; out[9]  = m21; out[13] = ty;
         out[2] = m02; out[6] = m12; out[10] = m22; out[14] = tz;
         out[3] = 0;   out[7] = 0;   out[11] = 0;   out[15] = 1;
+        return out;
+      },
+      trs3(tx, ty, tz, rx, ry, rz, sxv, syv, szv) {
+        const cx = Math.cos(rx), sx = Math.sin(rx);
+        const cy = Math.cos(ry), sy = Math.sin(ry);
+        const cz = Math.cos(rz), sz = Math.sin(rz);
+        const out = new Float32Array(16);
+        out[0] = (cy * cz + sy * sx * sz) * sxv;
+        out[1] = (cx * sz) * sxv;
+        out[2] = (-sy * cz + cy * sx * sz) * sxv;
+        out[3] = 0;
+        out[4] = (-cy * sz + sy * sx * cz) * syv;
+        out[5] = (cx * cz) * syv;
+        out[6] = (sy * sz + cy * sx * cz) * syv;
+        out[7] = 0;
+        out[8]  = (sy * cx) * szv;
+        out[9]  = (-sx) * szv;
+        out[10] = (cy * cx) * szv;
+        out[11] = 0;
+        out[12] = tx; out[13] = ty; out[14] = tz; out[15] = 1;
         return out;
       },
       reflectZ(planeZ) {
@@ -7833,7 +7901,86 @@
       startPlaying(false);
     }
 
+    const dinoFxLayerEl = document.getElementById('dino-fx-layer');
+    function updateDinoMoodFX(viewProj, camX, camY, camZ) {
+      if (!dinoFxLayerEl) return;
+      const active = isPlaying && !tabletOpen && !minimapOpen && !transitioning && isMissionScene(currentScene) && currentScene.dinos && currentScene.dinos.length > 0;
+      if (!active) {
+        if (dinoFxLayerEl.innerHTML !== '') dinoFxLayerEl.innerHTML = '';
+        return;
+      }
+      const vw = canvas.clientWidth || window.innerWidth;
+      const vh = canvas.clientHeight || window.innerHeight;
+      const curSet = new Set(currentScene.dinos);
+      // Clean up FX nodes for removed dinosaurs
+      for (const el of Array.from(dinoFxLayerEl.children)) {
+        if (el._dinoRef && !curSet.has(el._dinoRef)) el.remove();
+      }
+      for (const d of currentScene.dinos) {
+        const isAngry = !d.asleep && (d.animState === 'charge' || d.animState === 'bite' || d.animState === 'tailSwing');
+        const isSleep = !!d.asleep;
+        const isEat   = !d.asleep && d.animState === 'eat';
+        const wantMode = isSleep ? 'sleep' : (isAngry ? 'angry' : (isEat ? 'eat' : 'none'));
+        if (wantMode === 'none') {
+          if (d._fxEl) { d._fxEl.style.display = 'none'; }
+          continue;
+        }
+        // Approximate face/head world position
+        const fwd = Math.max(0.6, (d.colR || 1.2) * 0.72);
+        const hy = (d.curY || d.y) + (isSleep ? Math.max(0.75, (d.colR || 1.0) * 0.55) : Math.max(1.2, (d.colH || 2.4) * 0.76));
+        const wx = (d.mouthX && d.num === 10) ? d.mouthX : ((d.curX || d.x) + Math.sin(d.yaw || 0) * fwd);
+        const wz = (d.mouthZ && d.num === 10) ? d.mouthZ : ((d.curZ || d.z) + Math.cos(d.yaw || 0) * fwd);
+        const dist = Math.hypot(wx - camX, hy - camY, wz - camZ);
+        if (dist > 85.0) {
+          if (d._fxEl) d._fxEl.style.display = 'none';
+          continue;
+        }
+        const cx = viewProj[0]*wx + viewProj[4]*hy + viewProj[8]*wz + viewProj[12];
+        const cy = viewProj[1]*wx + viewProj[5]*hy + viewProj[9]*wz + viewProj[13];
+        const cw = viewProj[3]*wx + viewProj[7]*hy + viewProj[11]*wz + viewProj[15];
+        if (cw <= 0.2) {
+          if (d._fxEl) d._fxEl.style.display = 'none';
+          continue;
+        }
+        const ndcX = cx / cw, ndcY = cy / cw;
+        if (Math.abs(ndcX) > 1.05 || Math.abs(ndcY) > 1.05) {
+          if (d._fxEl) d._fxEl.style.display = 'none';
+          continue;
+        }
+        const sx = (ndcX * 0.5 + 0.5) * vw;
+        const sy = (-ndcY * 0.5 + 0.5) * vh;
+
+        if (!d._fxEl || d._fxMode !== wantMode) {
+          if (d._fxEl) d._fxEl.remove();
+          const wrap = document.createElement('div');
+          wrap._dinoRef = d;
+          if (wantMode === 'sleep') {
+            wrap.style.cssText = 'position:fixed;pointer-events:none;width:0;height:0;';
+            wrap.innerHTML =
+              '<span class="dino-fx-zzz" style="font-size:15px;left:0px;top:0px;animation-delay:0s;">Z</span>' +
+              '<span class="dino-fx-zzz" style="font-size:12px;left:10px;top:-4px;animation-delay:0.7s;">z</span>' +
+              '<span class="dino-fx-zzz" style="font-size:10px;left:-6px;top:4px;animation-delay:1.4s;">z</span>';
+          } else if (wantMode === 'angry') {
+            wrap.className = 'dino-fx-angry';
+            wrap.innerHTML = '<span class="dino-fx-angry-eye l"></span><span class="dino-fx-angry-eye r"></span>';
+          } else if (wantMode === 'eat') {
+            wrap.className = 'dino-fx-eat';
+            wrap.textContent = '🌿';
+          }
+          dinoFxLayerEl.appendChild(wrap);
+          d._fxEl = wrap;
+          d._fxMode = wantMode;
+        }
+        const scaleDist = Math.max(0.65, Math.min(1.25, 18 / Math.max(8, dist)));
+        d._fxEl.style.left = `${sx.toFixed(1)}px`;
+        d._fxEl.style.top  = `${(wantMode === 'eat' ? sy + Math.sin(worldTime * 11.5 + (d.phase || 0)) * 5 : sy).toFixed(1)}px`;
+        d._fxEl.style.display = wantMode === 'angry' ? 'flex' : 'block';
+        if (wantMode === 'sleep') d._fxEl.style.transform = `scale(${scaleDist.toFixed(2)})`;
+      }
+    }
+
     function updateDinoLabels(viewProj, camX, camY, camZ) {
+      updateDinoMoodFX(viewProj, camX, camY, camZ);
       const isHostLocal = (typeof mpIsHost !== 'function') || mpIsHost();
       const show = isHostLocal && (window.__showDinoLabels !== false) && isPlaying && !tabletOpen && !minimapOpen && !transitioning && currentScene.dinos && currentScene.dinos.length > 0;
       const vw = canvas.clientWidth || window.innerWidth;
@@ -13493,14 +13640,26 @@
                 d.yaw = (d.yaw || 0) + dy * k;
                 if (!d.asleep && (d.animState === 'walk' || d.animState === 'flee' || d.animState === 'charge' || d.animState === 'bite' || moveDist > 0.08)) {
                   const fast = (d.animState === 'flee' || d.animState === 'charge' || d.animState === 'bite');
-                  d.gaitPhase = (d.gaitPhase || 0) + dt * (fast ? 10.5 : 5.6);
-                  const amp = fast ? 0.13 : 0.065;
+                  d.gaitPhase = (d.gaitPhase || 0) + dt * (fast ? 11.2 : 5.8);
+                  const amp = fast ? 0.16 : 0.08;
                   stepBob = Math.abs(Math.sin(d.gaitPhase)) * amp * Math.min(1.5, d.scale || 1.0);
-                  animRoll = Math.sin(d.gaitPhase) * (amp * 0.45);
-                  animYawOff = Math.sin(d.gaitPhase) * 0.055;
+                  animRoll = Math.sin(d.gaitPhase) * (amp * 0.55);
+                  animYawOff = Math.sin(d.gaitPhase) * (fast ? 0.14 : 0.09);
+                  animPitch = (d.animState === 'charge' ? 0.24 : (d.animState === 'flee' ? 0.14 : 0.02)) + Math.cos(d.gaitPhase * 2.0) * (fast ? 0.05 : 0.025);
+                } else if (!d.asleep && d.animState === 'eat') {
+                  const tEat = worldTime * 4.6 + (d.phase || 0);
+                  const chew = Math.sin(worldTime * 11.5 + (d.phase || 0));
+                  animPitch = (d.scale < 1.8 ? 0.28 : -0.18) + Math.sin(tEat) * 0.13 + chew * 0.04;
+                  stepBob = (d.scale < 1.8 ? -0.05 * d.scale : 0.04) * Math.abs(Math.sin(tEat));
+                  animYawOff = Math.sin(worldTime * 1.4 + (d.phase || 0)) * 0.08 + chew * 0.02;
+                } else if (!d.asleep && d.animState === 'tailSwing') {
+                  d.gaitPhase = (d.gaitPhase || 0) + dt * 7.2;
+                  animYawOff = Math.sin(d.gaitPhase) * 0.72;
+                  animRoll = Math.cos(d.gaitPhase) * 0.09;
                 } else {
-                  stepBob = Math.sin(worldTime * 2.1 + (d.phase || 0)) * 0.024;
-                  animYawOff = Math.sin(worldTime * 0.72 + (d.phase || 0)) * 0.045;
+                  stepBob = Math.sin(worldTime * 2.1 + (d.phase || 0)) * 0.028;
+                  animYawOff = Math.sin(worldTime * 0.72 + (d.phase || 0)) * 0.075;
+                  animPitch = Math.sin(worldTime * 1.35 + (d.phase || 0)) * 0.025;
                 }
               }
             } else if (!d.asleep && isPlaying && !tabletOpen && !transitioning) {
@@ -13984,24 +14143,27 @@
                 animYawOff = Math.cos(tDig) * 0.10;
                 stepBob = -0.10 * Math.min(1.5, sc) + Math.abs(Math.sin(tDig)) * 0.12;
               } else if (d.animState === 'eat') {
-                // Herbivore/omnivore grazing: small dinos dip down for grass; big dinos reach up for trees!
-                const tEat = worldTime * 4.4 + d.phase;
+                // Herbivore/omnivore grazing: clear rhythmic up-and-down chewing/grazing motion!
+                const tEat = worldTime * 4.6 + d.phase;
+                const chew = Math.sin(worldTime * 11.5 + d.phase);
                 const isSmall = (d.scale < 1.8);
                 if (isSmall) {
-                  animPitch = 0.22 + Math.sin(tEat) * 0.08;
-                  stepBob = -0.05 * sc + Math.abs(Math.sin(tEat)) * 0.04;
+                  // Dip down into the grass and bob up & down rapidly while chewing
+                  animPitch = 0.28 + Math.sin(tEat) * 0.14 + chew * 0.045;
+                  stepBob = -0.06 * sc + Math.abs(Math.sin(tEat)) * 0.05;
                 } else {
-                  animPitch = -0.14 + Math.sin(tEat * 0.85) * 0.07;
-                  stepBob = 0.03 * Math.sin(tEat * 0.85);
+                  // Reach up toward branches and chomp rhythmically
+                  animPitch = -0.18 + Math.sin(tEat * 0.85) * 0.11 + chew * 0.035;
+                  stepBob = 0.04 * Math.sin(tEat * 0.85);
                 }
-                animYawOff = Math.sin(worldTime * 1.2 + d.phase) * 0.05;
-                animRoll = Math.sin(tEat * 0.5) * 0.02;
+                animYawOff = Math.sin(worldTime * 1.4 + d.phase) * 0.09 + chew * 0.025;
+                animRoll = Math.sin(tEat * 0.5) * 0.035;
               } else {
-                // Gentle natural breathing idle
-                stepBob = Math.sin(worldTime * 2.1 + d.phase) * 0.028;
-                animYawOff = Math.sin(worldTime * 0.72 + d.phase) * 0.065;
-                animPitch = Math.sin(worldTime * 1.35 + d.phase) * 0.022;
-                animRoll = Math.cos(worldTime * 1.05 + d.phase) * 0.016;
+                // Gentle natural breathing idle with subtle look-around head/body drift
+                stepBob = Math.sin(worldTime * 2.1 + d.phase) * 0.032;
+                animYawOff = Math.sin(worldTime * 0.72 + d.phase) * 0.095;
+                animPitch = Math.sin(worldTime * 1.35 + d.phase) * 0.032;
+                animRoll = Math.cos(worldTime * 1.05 + d.phase) * 0.024;
               }
             } else {
               stepBob = Math.sin(worldTime * 2.1 + d.phase) * 0.022;
@@ -14024,9 +14186,35 @@
 
             d.curX = d.x; d.curY = d.y + (d.asleep ? sleepLift : stepBob); d.curZ = d.z;
 
+            // Organic squash & stretch + slow chest breathing while asleep!
+            let sx = d.scale, sy = d.scale, sz = d.scale;
+            if (d.asleep) {
+              const breathe = Math.sin(worldTime * 1.65 + (d.phase || 0));
+              sx = d.scale * (1.0 + breathe * 0.045);
+              sy = d.scale * (1.0 + breathe * 0.032);
+              sz = d.scale * (1.0 - breathe * 0.015);
+            } else if (d.animState === 'charge' || d.animState === 'flee' || d.animState === 'bite') {
+              const sq = Math.cos((d.gaitPhase || 0) * 2.0) * 0.055;
+              sy = d.scale * (1.0 + sq);
+              sx = d.scale * (1.0 - sq * 0.55);
+              sz = d.scale * (1.0 - sq * 0.35);
+            } else if (d.animState === 'walk') {
+              const sq = Math.cos((d.gaitPhase || 0) * 2.0) * 0.030;
+              sy = d.scale * (1.0 + sq);
+              sx = d.scale * (1.0 - sq * 0.45);
+            } else if (d.animState === 'eat') {
+              const ch = Math.sin(worldTime * 11.5 + (d.phase || 0)) * 0.038;
+              sy = d.scale * (1.0 + ch);
+              sz = d.scale * (1.0 - ch * 0.5);
+            } else {
+              const br = Math.sin(worldTime * 2.1 + (d.phase || 0)) * 0.018;
+              sy = d.scale * (1.0 + br);
+              sx = d.scale * (1.0 - br * 0.3);
+            }
+
             const drawPitch = d.asleep ? 0 : animPitch;
             const drawYaw = d.asleep ? d.yaw : ((d.yaw || 0) + animYawOff);
-            const mat = Mat4.trs(d.x, d.curY, d.z, drawPitch, drawYaw, d.sleepRoll, d.scale);
+            const mat = Mat4.trs3(d.x, d.curY, d.z, drawPitch, drawYaw, d.sleepRoll, sx, sy, sz);
             for (const p of d.mesh.parts) drawBatch(p.batch, mat, d.colorTint);
             if (d.mesh.neck) {
               const np = d.mesh.neckPivot || [0, 0.48, 0.90];
