@@ -14028,17 +14028,7 @@
         iceServers: [
           { urls: 'stun:stun.l.google.com:19302' },
           { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:openrelay.metered.ca:80' },
-          {
-            urls: 'turn:openrelay.metered.ca:80',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          },
-          {
-            urls: 'turn:openrelay.metered.ca:443',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          }
+          { urls: 'stun:stun.cloudflare.com:3478' }
         ]
       }
     };
@@ -14258,24 +14248,43 @@
       }
       mpRoomCode = code;
       mpRole = 'client';
-      if (titleStatusEl) titleStatusEl.textContent = `Connecting to ${code}...`;
+      if (titleStatusEl) titleStatusEl.textContent = `1/3 Connecting to server...`;
       if (window.__mpJoinTimeout) { clearTimeout(window.__mpJoinTimeout); window.__mpJoinTimeout = null; }
       try {
         if (mpPeer) { try { mpPeer.destroy(); } catch (_) {} mpPeer = null; }
         mpConns.clear();
         mpPeer = new Peer(MP_PEER_CONFIG);
         let joined = false;
+        let lastIce = 'new';
         window.__mpJoinTimeout = setTimeout(() => {
           if (!joined && titleStatusEl) {
-            titleStatusEl.textContent = `Could not reach room "${code}" — check that the Host badge is green (not OFFLINE/opening...).`;
+            titleStatusEl.textContent = `Timed out (ICE: ${lastIce}). Direct P2P is likely blocked by your Wi-Fi/firewall.`;
           }
         }, 12000);
         mpPeer.on('open', () => {
+          if (titleStatusEl) titleStatusEl.textContent = `2/3 Opening tunnel to ${code}...`;
           const conn = mpPeer.connect(MP_PREFIX + code, { reliable: true, serialization: 'json' });
           mpConns.set(MP_PREFIX + code, conn);
+          const watchIce = () => {
+            if (conn.peerConnection) {
+              conn.peerConnection.addEventListener('iceconnectionstatechange', () => {
+                lastIce = conn.peerConnection.iceConnectionState || lastIce;
+                if (!joined && titleStatusEl) {
+                  if (lastIce === 'failed') {
+                    titleStatusEl.textContent = `Direct P2P blocked by network/NAT (ICE: failed).`;
+                  } else if (lastIce !== 'connected' && lastIce !== 'completed') {
+                    titleStatusEl.textContent = `2/3 Opening tunnel to ${code} (ICE: ${lastIce})...`;
+                  }
+                }
+              });
+            }
+          };
+          watchIce();
+          setTimeout(watchIce, 300);
           const onConnOpen = () => {
             joined = true;
             if (window.__mpJoinTimeout) { clearTimeout(window.__mpJoinTimeout); window.__mpJoinTimeout = null; }
+            if (titleStatusEl) titleStatusEl.textContent = `3/3 Connected! Entering ${code}...`;
             try { conn.send({ type: 'hello' }); } catch (_) {}
             mpUpdateBadge();
           };
@@ -14287,7 +14296,7 @@
           });
           conn.on('error', () => {
             if (!joined && titleStatusEl) {
-              titleStatusEl.textContent = `Connection to "${code}" failed — try again.`;
+              titleStatusEl.textContent = `Connection to "${code}" failed (ICE: ${lastIce}).`;
             }
           });
         });
@@ -14295,6 +14304,8 @@
           if (err && err.type === 'peer-unavailable' && titleStatusEl) {
             if (window.__mpJoinTimeout) { clearTimeout(window.__mpJoinTimeout); window.__mpJoinTimeout = null; }
             titleStatusEl.textContent = `Room "${code}" not found — check the code.`;
+          } else if (err && titleStatusEl && !joined) {
+            titleStatusEl.textContent = `Network error: ${err.type || 'unknown'}`;
           }
         });
       } catch (_) {
