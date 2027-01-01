@@ -1418,11 +1418,53 @@
                 <div class="level-action">Coming Soon</div>
               </div>
             </div>
+
+            <div class="levels-grid hidden" id="tablet-weapons-view" style="grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;">
+              <div class="level-card playable weapon-card" data-weapon="1" role="button" tabindex="0">
+                <div class="level-card-top">
+                  <span class="level-num" style="background:#5c7a8a;">Lv. 1</span>
+                  <span class="level-ready-pill">Beginner</span>
+                </div>
+                <div class="level-name">Dart Pistol</div>
+                <div class="level-desc">Compact single-shot tranquilizer pistol with basic iron sights and mini CO&#8322; bulb.</div>
+                <div class="level-action">Equip &amp; Deploy &rarr;</div>
+              </div>
+
+              <div class="level-card playable weapon-card" data-weapon="2" role="button" tabindex="0">
+                <div class="level-card-top">
+                  <span class="level-num" style="background:#3e8a5c;">Lv. 2</span>
+                  <span class="level-ready-pill">Light</span>
+                </div>
+                <div class="level-name">Scout Carbine</div>
+                <div class="level-desc">Simple wooden-stock dart carbine with an under-barrel CO&#8322; tube and ring sight.</div>
+                <div class="level-action">Equip &amp; Deploy &rarr;</div>
+              </div>
+
+              <div class="level-card playable weapon-card" data-weapon="3" role="button" tabindex="0">
+                <div class="level-card-top">
+                  <span class="level-num" style="background:#c47e24;">Lv. 3</span>
+                  <span class="level-ready-pill">Standard</span>
+                </div>
+                <div class="level-name">Ranger Rifle</div>
+                <div class="level-desc">Scoped wildlife tranquilizer rifle with pressure gauge and twin side-clipped darts.</div>
+                <div class="level-action">Equip &amp; Deploy &rarr;</div>
+              </div>
+
+              <div class="level-card playable weapon-card" data-weapon="4" role="button" tabindex="0">
+                <div class="level-card-top">
+                  <span class="level-num" style="background:#1c9eb5;">Lv. 4</span>
+                  <span class="level-ready-pill" style="background:rgba(30,210,235,0.22);color:#7bf4ff;border-color:rgba(80,230,255,0.45);">Advanced</span>
+                </div>
+                <div class="level-name">Apex Tranq Cannon</div>
+                <div class="level-desc">Heavy tactical launcher with twin pressurized canisters, holo-optic, and 4-dart side drum.</div>
+                <div class="level-action">Equip &amp; Deploy &rarr;</div>
+              </div>
+            </div>
           </div>
 
           <div class="tablet-footer">
             <span id="tablet-toast"></span>
-            <span>Select <strong>Level 1</strong> to teleport &bull; <strong>Back</strong> or <strong>Esc</strong> to exit</span>
+            <span id="tablet-footer-hint">Select <strong>Level 1</strong> to choose a weapon &bull; <strong>Back</strong> or <strong>Esc</strong> to exit</span>
           </div>
         </div>
       </div>
@@ -1477,6 +1519,16 @@
           <label for="sens-slider">Mouse Sensitivity</label>
           <input id="sens-slider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
           <span id="sens-value">1.0x</span>
+        </div>
+        <div class="settings-row" style="margin-top:8px;">
+          <label for="fog-dist-slider">Fog Distance</label>
+          <input id="fog-dist-slider" type="range" min="15" max="500" step="5" value="220" />
+          <span id="fog-dist-value">220m</span>
+        </div>
+        <div class="settings-row" style="margin-top:8px;">
+          <label for="fog-dens-slider">Fog Density</label>
+          <input id="fog-dens-slider" type="range" min="0" max="100" step="2" value="35" />
+          <span id="fog-dens-value">35%</span>
         </div>
       </div>
     </div>
@@ -3278,15 +3330,13 @@
     // 6A-3. FIRST-PERSON LOW-POLY TRANQUILIZER GUN + SAFARI EXPLORER HANDS
     // =========================================================================
     const TranquilizerViewModel = (() => {
-      const batch = new MeshBatch(textures.flatWhite);
-
       // Exact Explorer palette matching PlayerModel
       const skin     = [0.92, 0.64, 0.46];
       const skinDk   = [0.82, 0.54, 0.37];
       const khaki    = [0.70, 0.64, 0.42];
       const watch    = [0.14, 0.14, 0.16];
 
-      // Authentic wildlife tranquilizer rifle palette (DANiNJECT / Pneu-Dart inspired)
+      // Shared tranquilizer weapon palettes
       const receiver = [0.23, 0.27, 0.30];
       const olive    = [0.36, 0.43, 0.31];
       const wood     = [0.46, 0.27, 0.14];
@@ -3302,216 +3352,319 @@
       const dartOrg  = [0.98, 0.42, 0.10];
       const gaugeGrn = [0.24, 0.82, 0.40];
       const gaugeRed = [0.92, 0.22, 0.18];
+      const gunmetal = [0.16, 0.19, 0.23];
+      const carbon   = [0.11, 0.13, 0.16];
+      const neonCyan = [0.14, 0.94, 0.98];
+      const neonMint = [0.26, 0.98, 0.68];
 
-      // Helper: oriented low-poly box using Mat4.trs
-      function addOBox(cx, cy, cz, sx, sy, sz, rx, ry, rz, col, bottomAO = 0.84) {
-        const m = Mat4.trs(cx, cy, cz, rx, ry, rz, 1.0);
-        const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
-        function xf(x, y, z) {
-          return [
-            m[0] * x + m[4] * y + m[8]  * z + m[12],
-            m[1] * x + m[5] * y + m[9]  * z + m[13],
-            m[2] * x + m[6] * y + m[10] * z + m[14]
-          ];
+      function makeBuilders(batch) {
+        function addOBox(cx, cy, cz, sx, sy, sz, rx, ry, rz, col, bottomAO = 0.84) {
+          const m = Mat4.trs(cx, cy, cz, rx, ry, rz, 1.0);
+          const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+          function xf(x, y, z) {
+            return [
+              m[0] * x + m[4] * y + m[8]  * z + m[12],
+              m[1] * x + m[5] * y + m[9]  * z + m[13],
+              m[2] * x + m[6] * y + m[10] * z + m[14]
+            ];
+          }
+          const p000 = xf(-hx, -hy, -hz), p100 = xf(hx, -hy, -hz);
+          const p010 = xf(-hx,  hy, -hz), p110 = xf(hx,  hy, -hz);
+          const p001 = xf(-hx, -hy,  hz), p101 = xf(hx, -hy,  hz);
+          const p011 = xf(-hx,  hy,  hz), p111 = xf(hx,  hy,  hz);
+          const cT = col;
+          const cB = [col[0] * bottomAO, col[1] * bottomAO, col[2] * bottomAO];
+          const uv = [[0, 1], [1, 1], [1, 0], [0, 0]];
+          batch.addQuad(p001, p101, p111, p011, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+          batch.addQuad(p100, p000, p010, p110, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+          batch.addQuad(p101, p100, p110, p111, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+          batch.addQuad(p000, p001, p011, p010, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+          batch.addQuad(p011, p111, p110, p010, uv[0], uv[1], uv[2], uv[3], cT, cT, cT, cT);
+          batch.addQuad(p000, p100, p101, p001, uv[0], uv[1], uv[2], uv[3], cB, cB, cB, cB);
         }
-        const p000 = xf(-hx, -hy, -hz), p100 = xf(hx, -hy, -hz);
-        const p010 = xf(-hx,  hy, -hz), p110 = xf(hx,  hy, -hz);
-        const p001 = xf(-hx, -hy,  hz), p101 = xf(hx, -hy,  hz);
-        const p011 = xf(-hx,  hy,  hz), p111 = xf(hx,  hy,  hz);
-        const cT = col;
-        const cB = [col[0] * bottomAO, col[1] * bottomAO, col[2] * bottomAO];
-        const uv = [[0, 1], [1, 1], [1, 0], [0, 0]];
-        batch.addQuad(p001, p101, p111, p011, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
-        batch.addQuad(p100, p000, p010, p110, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
-        batch.addQuad(p101, p100, p110, p111, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
-        batch.addQuad(p000, p001, p011, p010, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
-        batch.addQuad(p011, p111, p110, p010, uv[0], uv[1], uv[2], uv[3], cT, cT, cT, cT);
-        batch.addQuad(p000, p100, p101, p001, uv[0], uv[1], uv[2], uv[3], cB, cB, cB, cB);
-      }
 
-      // Helper: faceted Z-axis cylinder (z0 > z1 extending forward along -Z)
-      function addCylZ(cx, cy, z0, z1, r0, r1, sides, col, capFront = true, capBack = true) {
-        const cDk = [col[0] * 0.84, col[1] * 0.84, col[2] * 0.84];
-        for (let i = 0; i < sides; i++) {
-          const a0 = (i / sides) * Math.PI * 2 + Math.PI / sides;
-          const a1 = ((i + 1) / sides) * Math.PI * 2 + Math.PI / sides;
-          const ca0 = Math.cos(a0), sa0 = Math.sin(a0);
-          const ca1 = Math.cos(a1), sa1 = Math.sin(a1);
-          const b0 = [cx + ca0 * r0, cy + sa0 * r0, z0];
-          const b1 = [cx + ca1 * r0, cy + sa1 * r0, z0];
-          const f0 = [cx + ca0 * r1, cy + sa0 * r1, z1];
-          const f1 = [cx + ca1 * r1, cy + sa1 * r1, z1];
-          const c0 = sa0 < 0 ? cDk : col;
-          const c1 = sa1 < 0 ? cDk : col;
-          batch.addQuad(b1, b0, f0, f1, [0, 0], [1, 0], [1, 1], [0, 1], c1, c0, c0, c1);
-          if (capBack)  batch.addTri([cx, cy, z0], b0, b1, [0.5, 0.5], [0, 0], [1, 0], cDk, c0, c1);
-          if (capFront) batch.addTri([cx, cy, z1], f1, f0, [0.5, 0.5], [1, 0], [0, 0], col, c1, c0);
+        function addCylZ(cx, cy, z0, z1, r0, r1, sides, col, capFront = true, capBack = true) {
+          const cDk = [col[0] * 0.84, col[1] * 0.84, col[2] * 0.84];
+          for (let i = 0; i < sides; i++) {
+            const a0 = (i / sides) * Math.PI * 2 + Math.PI / sides;
+            const a1 = ((i + 1) / sides) * Math.PI * 2 + Math.PI / sides;
+            const ca0 = Math.cos(a0), sa0 = Math.sin(a0);
+            const ca1 = Math.cos(a1), sa1 = Math.sin(a1);
+            const b0 = [cx + ca0 * r0, cy + sa0 * r0, z0];
+            const b1 = [cx + ca1 * r0, cy + sa1 * r0, z0];
+            const f0 = [cx + ca0 * r1, cy + sa0 * r1, z1];
+            const f1 = [cx + ca1 * r1, cy + sa1 * r1, z1];
+            const c0 = sa0 < 0 ? cDk : col;
+            const c1 = sa1 < 0 ? cDk : col;
+            batch.addQuad(b1, b0, f0, f1, [0, 0], [1, 0], [1, 1], [0, 1], c1, c0, c0, c1);
+            if (capBack)  batch.addTri([cx, cy, z0], b0, b1, [0.5, 0.5], [0, 0], [1, 0], cDk, c0, c1);
+            if (capFront) batch.addTri([cx, cy, z1], f1, f0, [0.5, 0.5], [1, 0], [0, 0], col, c1, c0);
+          }
         }
-      }
 
-      // -----------------------------------------------------------------------
-      // 1. WALNUT STOCK, PISTOL GRIP & TRIGGER GUARD
-      // -----------------------------------------------------------------------
-      // Walnut buttstock extending back toward shoulder
-      addOBox(0, -0.022,  0.19, 0.048, 0.064, 0.22, -0.10, 0, 0, wood, 0.80);
-      addOBox(0, -0.036,  0.29, 0.046, 0.088, 0.05,  0.00, 0, 0, woodDk, 0.82);
-      // Angled walnut pistol grip
-      addOBox(0, -0.095,  0.055, 0.042, 0.125, 0.052, 0.34, 0, 0, wood, 0.78);
-      addOBox(0, -0.150,  0.075, 0.044, 0.022, 0.056, 0.34, 0, 0, woodDk, 0.85);
-      // Trigger guard & brushed steel trigger
-      addOBox(0, -0.074, -0.012, 0.018, 0.010, 0.068, 0, 0, 0, metalDk);
-      addOBox(0, -0.056, -0.044, 0.018, 0.040, 0.010, 0, 0, 0, metalDk);
-      addOBox(0, -0.052,  0.002, 0.008, 0.034, 0.012, 0.22, 0, 0, metal);
-
-      // -----------------------------------------------------------------------
-      // 2. ANODIZED RECEIVER BODY, SAFARI OLIVE PANELS & DART BREECH CAP
-      // -----------------------------------------------------------------------
-      addOBox(0,  0.000, -0.055, 0.064, 0.076, 0.31, 0, 0, 0, receiver, 0.82);
-      // Safari olive anodized side plates (gives warm low-poly outdoor character!)
-      addOBox(-0.034,  0.004, -0.055, 0.008, 0.052, 0.25, 0, 0, 0, olive, 0.86);
-      addOBox( 0.034,  0.004, -0.055, 0.008, 0.052, 0.25, 0, 0, 0, olive, 0.86);
-      // Rear dart-loading rotary breech cap & pressure dial knob (visible right in FPS view!)
-      addCylZ(0, 0.012, 0.116, 0.095, 0.020, 0.022, 8, metal);
-      addCylZ(0, 0.012, 0.124, 0.116, 0.011, 0.012, 6, brass);
-      // Top Picatinny optic rail
-      addOBox(0,  0.044, -0.055, 0.034, 0.014, 0.27, 0, 0, 0, metalDk, 0.88);
-      // Forward walnut handguard / forend
-      addOBox(0, -0.022, -0.255, 0.054, 0.046, 0.18, 0, 0, 0, wood, 0.80);
-
-      // -----------------------------------------------------------------------
-      // 3. LONG ALUMINUM DART BARREL + UNDER-BARREL CO2 PRESSURE CYLINDER
-      // -----------------------------------------------------------------------
-      // Long 13mm smoothbore aluminum dart projector barrel
-      addCylZ(0, 0.014, -0.20, -0.78, 0.017, 0.016, 8, metal);
-      // Dark barrel clamp bands + flared muzzle ring + bright orange front sight
-      addCylZ(0, 0.014, -0.35, -0.39, 0.022, 0.022, 8, receiver);
-      addCylZ(0, 0.014, -0.53, -0.57, 0.022, 0.022, 8, receiver);
-      addCylZ(0, 0.014, -0.74, -0.80, 0.023, 0.020, 8, metalDk);
-      addOBox(0, 0.040, -0.765, 0.009, 0.024, 0.016, 0, 0, 0, dartOrg, 0.92);
-
-      // Under-barrel CO2 Gas Cartridge + Brass Regulator Valve (signature tranquilizer rifle feature!)
-      addCylZ(0, -0.028, -0.24, -0.54, 0.021, 0.021, 8, co2Blue);
-      addCylZ(0, -0.028, -0.54, -0.585, 0.021, 0.010, 8, brass);
-      addCylZ(0, -0.028, -0.20, -0.245, 0.018, 0.018, 8, brass);
-      // Clamps connecting barrel & CO2 tank
-      addOBox(0, -0.007, -0.37, 0.020, 0.056, 0.024, 0, 0, 0, metalDk);
-      addOBox(0, -0.007, -0.52, 0.020, 0.056, 0.024, 0, 0, 0, metalDk);
-
-      // -----------------------------------------------------------------------
-      // 4. LEFT-SIDE SHROUDED PRESSURE MANOMETER GAUGE (DANiNJECT Signature!)
-      // -----------------------------------------------------------------------
-      // Angled cleanly toward the viewer's eye on the left side of the receiver
-      addOBox(-0.044, 0.020, -0.01, 0.026, 0.016, 0.026, 0, 0, 0, metalDk);
-      addCylZ(-0.056, 0.026,  0.008, -0.018, 0.022, 0.022, 8, receiver);
-      // White pressure dial face + green safe zone + red pressure needle
-      addCylZ(-0.056, 0.026,  0.010,  0.006, 0.017, 0.017, 8, white);
-      addOBox(-0.061, 0.031,  0.011, 0.009, 0.006, 0.003, 0, 0,  0.35, gaugeGrn, 0.98);
-      addOBox(-0.054, 0.029,  0.012, 0.012, 0.003, 0.003, 0, 0, -0.45, gaugeRed, 0.98);
-
-      // -----------------------------------------------------------------------
-      // 5. TOP WILDLIFE OPTIC SCOPE (Compact Safari Red-Dot / Telescopic Sight)
-      // -----------------------------------------------------------------------
-      // Twin mount rings
-      addOBox(0, 0.062, -0.025, 0.026, 0.028, 0.020, 0, 0, 0, metalDk);
-      addOBox(0, 0.062, -0.105, 0.026, 0.028, 0.020, 0, 0, 0, metalDk);
-      // Scope body (rear ocular bell -> khaki center tube -> front objective bell)
-      addCylZ(0, 0.088,  0.035, -0.015, 0.026, 0.021, 8, receiver);
-      addCylZ(0, 0.088, -0.015, -0.125, 0.021, 0.021, 8, scopeTan);
-      addCylZ(0, 0.088, -0.125, -0.185, 0.021, 0.027, 8, receiver);
-      // Top elevation turret knob
-      addOBox(0, 0.114, -0.070, 0.016, 0.014, 0.016, 0, 0, 0, brass, 0.92);
-      // Pale blue reflective glass ocular lens facing player
-      addCylZ(0, 0.088,  0.037,  0.033, 0.020, 0.020, 8, lensBlue);
-
-      // -----------------------------------------------------------------------
-      // 6. SIDE-CLIPPED SPARE TRANQUILIZER SYRINGE DARTS (Bright Cyan + Orange Tail!)
-      // -----------------------------------------------------------------------
-      addOBox(-0.044, -0.002, -0.125, 0.016, 0.042, 0.062, 0, 0, 0, metalDk);
-      for (const dy of [0.011, -0.011]) {
-        // Bright orange feathered stabilizer tail (at rear +Z, immediately visible!)
-        addCylZ(-0.056, dy, -0.068, -0.095, 0.009, 0.006, 6, dartOrg);
-        // Glowing cyan sedative syringe body
-        addCylZ(-0.056, dy, -0.095, -0.155, 0.007, 0.007, 6, dartCyan);
-        // Silver needle tip pointing forward
-        addCylZ(-0.056, dy, -0.155, -0.188, 0.003, 0.001, 5, metal);
-      }
-
-      // Helper: exact endpoint-to-endpoint oriented prism (guarantees zero gaps between sleeves, forearms, wrists & hands!)
-      function addSegmentBox(a, b, w, h, col, bottomAO = 0.85) {
-        const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
-        const len = Math.hypot(dx, dy, dz) || 1;
-        const tx = dx / len, ty = dy / len, tz = dz / len;
-        // R = normalize(T x Up)
-        let rx = -tz, ry = 0, rz = tx;
-        const rl = Math.hypot(rx, ry, rz) || 1;
-        rx /= rl; rz /= rl;
-        // U = R x T
-        const ux = ry * tz - rz * ty;
-        const uy = rz * tx - rx * tz;
-        const uz = rx * ty - ry * tx;
-        const hw = w * 0.5, hh = h * 0.5;
-        function pt(o, sr, su) {
-          return [
-            o[0] + rx * sr * hw + ux * su * hh,
-            o[1] + ry * sr * hw + uy * su * hh,
-            o[2] + rz * sr * hw + uz * su * hh
-          ];
+        function addSegmentBox(a, b, w, h, col, bottomAO = 0.85) {
+          const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+          const len = Math.hypot(dx, dy, dz) || 1;
+          const tx = dx / len, ty = dy / len, tz = dz / len;
+          let rx = -tz, ry = 0, rz = tx;
+          const rl = Math.hypot(rx, ry, rz) || 1;
+          rx /= rl; rz /= rl;
+          const ux = ry * tz - rz * ty;
+          const uy = rz * tx - rx * tz;
+          const uz = rx * ty - ry * tx;
+          const hw = w * 0.5, hh = h * 0.5;
+          function pt(o, sr, su) {
+            return [
+              o[0] + rx * sr * hw + ux * su * hh,
+              o[1] + ry * sr * hw + uy * su * hh,
+              o[2] + rz * sr * hw + uz * su * hh
+            ];
+          }
+          const a00 = pt(a, -1, -1), a10 = pt(a,  1, -1), a11 = pt(a,  1,  1), a01 = pt(a, -1,  1);
+          const b00 = pt(b, -1, -1), b10 = pt(b,  1, -1), b11 = pt(b,  1,  1), b01 = pt(b, -1,  1);
+          const cT = col;
+          const cB = [col[0] * bottomAO, col[1] * bottomAO, col[2] * bottomAO];
+          const uv = [[0, 1], [1, 1], [1, 0], [0, 0]];
+          batch.addQuad(a01, a11, b11, b01, uv[0], uv[1], uv[2], uv[3], cT, cT, cT, cT);
+          batch.addQuad(b00, b10, a10, a00, uv[0], uv[1], uv[2], uv[3], cB, cB, cB, cB);
+          batch.addQuad(a10, b10, b11, a11, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+          batch.addQuad(b00, a00, a01, b01, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+          batch.addQuad(a00, a10, a11, a01, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+          batch.addQuad(b10, b00, b01, b11, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
         }
-        const a00 = pt(a, -1, -1), a10 = pt(a,  1, -1), a11 = pt(a,  1,  1), a01 = pt(a, -1,  1);
-        const b00 = pt(b, -1, -1), b10 = pt(b,  1, -1), b11 = pt(b,  1,  1), b01 = pt(b, -1,  1);
-        const cT = col;
-        const cB = [col[0] * bottomAO, col[1] * bottomAO, col[2] * bottomAO];
-        const uv = [[0, 1], [1, 1], [1, 0], [0, 0]];
-        // Top, Bottom, Right, Left, Start cap, End cap (all outward CCW)
-        batch.addQuad(a01, a11, b11, b01, uv[0], uv[1], uv[2], uv[3], cT, cT, cT, cT);
-        batch.addQuad(b00, b10, a10, a00, uv[0], uv[1], uv[2], uv[3], cB, cB, cB, cB);
-        batch.addQuad(a10, b10, b11, a11, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
-        batch.addQuad(b00, a00, a01, b01, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
-        batch.addQuad(a00, a10, a11, a01, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
-        batch.addQuad(b10, b00, b01, b11, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+
+        function addRightHandGrip() {
+          addSegmentBox([ 0.21, -0.27,  0.34], [ 0.11, -0.19,  0.22], 0.088, 0.088, khaki, 0.85);
+          addSegmentBox([ 0.115, -0.195, 0.225], [ 0.028, -0.102, 0.082], 0.064, 0.064, skin, 0.86);
+          addSegmentBox([ 0.072, -0.148, 0.155], [ 0.052, -0.128, 0.122], 0.072, 0.072, watch, 0.90);
+          addOBox( 0.024, -0.098,  0.068, 0.036, 0.076, 0.078, 0.28, -0.08, -0.05, skin, 0.86);
+          addOBox( 0.000, -0.092,  0.028, 0.054, 0.022, 0.026, 0.18,  0.08,  0.00, skinDk, 0.86);
+          addOBox( 0.000, -0.114,  0.036, 0.052, 0.022, 0.026, 0.22,  0.08,  0.00, skin, 0.86);
+          addOBox( 0.000, -0.135,  0.044, 0.048, 0.020, 0.024, 0.24,  0.08,  0.00, skinDk, 0.86);
+          addOBox( 0.018, -0.058,  0.014, 0.018, 0.018, 0.056, 0.05,  0.20,  0.00, skin, 0.88);
+          addOBox(-0.020, -0.054,  0.066, 0.022, 0.022, 0.054, 0.18, -0.22,  0.14, skin, 0.88);
+        }
+
+        function addLeftHandForend(zTarget = -0.220) {
+          const dZ = zTarget + 0.220;
+          addSegmentBox([-0.28, -0.28,  0.10 + dZ * 0.4], [-0.165, -0.185, -0.035 + dZ * 0.6], 0.088, 0.088, khaki, 0.85);
+          addSegmentBox([-0.172, -0.190, -0.028 + dZ * 0.6], [-0.026, -0.060, -0.212 + dZ], 0.062, 0.062, skin, 0.86);
+          addSegmentBox([-0.088, -0.116, -0.134 + dZ * 0.85], [-0.064, -0.094, -0.164 + dZ * 0.9], 0.070, 0.070, watch, 0.90);
+          addOBox(-0.018, -0.056, zTarget, 0.068, 0.038, 0.084, 0.08,  0.18,  0.10, skin, 0.85);
+          addOBox( 0.024, -0.038, zTarget - 0.016, 0.024, 0.048, 0.062, 0.00,  0.06, -0.16, skinDk, 0.86);
+          addOBox(-0.038, -0.026, zTarget, 0.022, 0.024, 0.062, 0.04, -0.10,  0.10, skin, 0.88);
+        }
+
+        return { addOBox, addCylZ, addSegmentBox, addRightHandGrip, addLeftHandForend };
       }
 
       // -----------------------------------------------------------------------
-      // 7. SAFARI EXPLORER'S LOW-POLY HANDS, WRISTS, WATCH & KHAKI SLEEVES
+      // WEAPON 1: Lv. 1 Dart Pistol (Simple Beginner Tranquilizer Pistol)
       // -----------------------------------------------------------------------
-      // RIGHT HAND & FOREARM (seamlessly gripping the walnut pistol grip & trigger from lower-right!)
-      addSegmentBox([ 0.21, -0.27,  0.34], [ 0.11, -0.19,  0.22], 0.088, 0.088, khaki, 0.85);
-      addSegmentBox([ 0.115, -0.195, 0.225], [ 0.028, -0.102, 0.082], 0.064, 0.064, skin, 0.86);
-      addSegmentBox([ 0.072, -0.148, 0.155], [ 0.052, -0.128, 0.122], 0.072, 0.072, watch, 0.90);
-      // Right palm & knuckles wrapped cleanly around right side of pistol grip
-      addOBox( 0.024, -0.098,  0.068, 0.036, 0.076, 0.078, 0.28, -0.08, -0.05, skin, 0.86);
-      // Curled right fingers wrapping across front of grip
-      addOBox( 0.000, -0.092,  0.028, 0.054, 0.022, 0.026, 0.18,  0.08,  0.00, skinDk, 0.86);
-      addOBox( 0.000, -0.114,  0.036, 0.052, 0.022, 0.026, 0.22,  0.08,  0.00, skin, 0.86);
-      addOBox( 0.000, -0.135,  0.044, 0.048, 0.020, 0.024, 0.24,  0.08,  0.00, skinDk, 0.86);
-      // Right trigger finger resting cleanly near trigger
-      addOBox( 0.018, -0.058,  0.014, 0.018, 0.018, 0.056, 0.05,  0.20,  0.00, skin, 0.88);
-      // Right thumb resting naturally along left-top of grip
-      addOBox(-0.020, -0.054,  0.066, 0.022, 0.022, 0.054, 0.18, -0.22,  0.14, skin, 0.88);
+      function buildWeapon1() {
+        const b = new MeshBatch(textures.flatWhite);
+        const { addOBox, addCylZ, addRightHandGrip, addSegmentBox } = makeBuilders(b);
+        // Simple wooden grip & trigger guard
+        addOBox(0, -0.095, 0.055, 0.040, 0.125, 0.050, 0.34, 0, 0, wood, 0.78);
+        addOBox(0, -0.150, 0.075, 0.042, 0.020, 0.054, 0.34, 0, 0, woodDk, 0.85);
+        addOBox(0, -0.072, -0.010, 0.016, 0.009, 0.060, 0, 0, 0, metalDk);
+        addOBox(0, -0.052,  0.002, 0.008, 0.030, 0.010, 0.22, 0, 0, metal);
+        // Compact slide/frame
+        addOBox(0, 0.008, -0.075, 0.050, 0.056, 0.23, 0, 0, 0, receiver, 0.82);
+        // Short aluminum dart barrel + bright orange front sight
+        addCylZ(0, 0.016, -0.18, -0.38, 0.016, 0.015, 8, metal);
+        addCylZ(0, 0.016, -0.35, -0.39, 0.020, 0.018, 8, metalDk);
+        addOBox(0, 0.040, -0.365, 0.008, 0.020, 0.014, 0, 0, 0, dartOrg, 0.92);
+        // Simple rear notch iron sights
+        addOBox(-0.014, 0.044, 0.025, 0.010, 0.018, 0.014, 0, 0, 0, metalDk);
+        addOBox( 0.014, 0.044, 0.025, 0.010, 0.018, 0.014, 0, 0, 0, metalDk);
+        // Tiny exposed mini CO2 bulb underneath
+        addCylZ(0, -0.028, -0.10, -0.24, 0.015, 0.014, 7, co2Blue);
+        addCylZ(0, -0.028, -0.24, -0.265, 0.014, 0.008, 7, brass);
+        // Single spare dart clipped on side
+        addCylZ(-0.032, 0.004, -0.04, -0.068, 0.007, 0.005, 6, dartOrg);
+        addCylZ(-0.032, 0.004, -0.068, -0.120, 0.006, 0.006, 6, dartCyan);
+        // Right hand + left hand cupping wrist/bottom
+        addRightHandGrip();
+        addSegmentBox([-0.24, -0.27, 0.22], [-0.12, -0.19, 0.12], 0.084, 0.084, khaki, 0.85);
+        addSegmentBox([-0.125, -0.195, 0.125], [-0.025, -0.125, 0.052], 0.060, 0.060, skin, 0.86);
+        b.upload();
+        return b;
+      }
 
-      // LEFT HAND & FOREARM (seamlessly reaching from bottom-left straight into the palm under the walnut forend!)
-      addSegmentBox([-0.28, -0.28,  0.10], [-0.165, -0.185, -0.035], 0.088, 0.088, khaki, 0.85);
-      addSegmentBox([-0.172, -0.190, -0.028], [-0.026, -0.060, -0.212], 0.062, 0.062, skin, 0.86);
-      addSegmentBox([-0.088, -0.116, -0.134], [-0.064, -0.094, -0.164], 0.070, 0.070, watch, 0.90);
-      // Left palm cradling directly beneath the walnut forend
-      addOBox(-0.018, -0.056, -0.220, 0.068, 0.038, 0.084, 0.08,  0.18,  0.10, skin, 0.85);
-      // Left fingers curving up the right side of the forend
-      addOBox( 0.024, -0.038, -0.236, 0.024, 0.048, 0.062, 0.00,  0.06, -0.16, skinDk, 0.86);
-      // Left thumb resting along the left side of the forend
-      addOBox(-0.038, -0.026, -0.220, 0.022, 0.024, 0.062, 0.04, -0.10,  0.10, skin, 0.88);
+      // -----------------------------------------------------------------------
+      // WEAPON 2: Lv. 2 Scout Carbine (Light Intermediate Tranq Carbine)
+      // -----------------------------------------------------------------------
+      function buildWeapon2() {
+        const b = new MeshBatch(textures.flatWhite);
+        const { addOBox, addCylZ, addRightHandGrip, addLeftHandForend } = makeBuilders(b);
+        // Simple wood stock & grip
+        addOBox(0, -0.022,  0.19, 0.042, 0.056, 0.22, -0.10, 0, 0, wood, 0.80);
+        addOBox(0, -0.036,  0.29, 0.040, 0.080, 0.044, 0.00, 0, 0, woodDk, 0.82);
+        addOBox(0, -0.095,  0.055, 0.040, 0.122, 0.050, 0.34, 0, 0, wood, 0.78);
+        addOBox(0, -0.072, -0.012, 0.016, 0.009, 0.064, 0, 0, 0, metalDk);
+        addOBox(0, -0.052,  0.002, 0.008, 0.032, 0.010, 0.22, 0, 0, metal);
+        // Slim charcoal receiver & short wood forend
+        addOBox(0, 0.000, -0.045, 0.054, 0.064, 0.27, 0, 0, 0, receiver, 0.82);
+        addCylZ(0, 0.012, 0.100, 0.082, 0.016, 0.018, 7, metal);
+        addOBox(0, -0.022, -0.225, 0.048, 0.040, 0.15, 0, 0, 0, wood, 0.80);
+        // Medium barrel + iron ring sight
+        addCylZ(0, 0.014, -0.18, -0.60, 0.015, 0.014, 8, metal);
+        addCylZ(0, 0.014, -0.56, -0.62, 0.020, 0.018, 8, metalDk);
+        addOBox(0, 0.038, -0.59, 0.008, 0.022, 0.014, 0, 0, 0, dartOrg, 0.92);
+        // Compact rear ring sight (no heavy scope yet!)
+        addOBox(0, 0.044, -0.025, 0.024, 0.012, 0.024, 0, 0, 0, metalDk);
+        addCylZ(0, 0.064, -0.010, -0.040, 0.018, 0.018, 8, receiver, false, false);
+        // Small under-barrel CO2 tube
+        addCylZ(0, -0.026, -0.22, -0.42, 0.017, 0.017, 7, co2Blue);
+        addCylZ(0, -0.026, -0.42, -0.455, 0.016, 0.009, 7, brass);
+        addOBox(0, -0.006, -0.36, 0.018, 0.048, 0.020, 0, 0, 0, metalDk);
+        addRightHandGrip();
+        addLeftHandForend(-0.205);
+        b.upload();
+        return b;
+      }
 
-      batch.upload();
+      // -----------------------------------------------------------------------
+      // WEAPON 3: Lv. 3 Ranger Rifle (EXACT Existing Tranquilizer Rifle!)
+      // -----------------------------------------------------------------------
+      function buildWeapon3() {
+        const b = new MeshBatch(textures.flatWhite);
+        const { addOBox, addCylZ, addRightHandGrip, addLeftHandForend } = makeBuilders(b);
+        addOBox(0, -0.022,  0.19, 0.048, 0.064, 0.22, -0.10, 0, 0, wood, 0.80);
+        addOBox(0, -0.036,  0.29, 0.046, 0.088, 0.05,  0.00, 0, 0, woodDk, 0.82);
+        addOBox(0, -0.095,  0.055, 0.042, 0.125, 0.052, 0.34, 0, 0, wood, 0.78);
+        addOBox(0, -0.150,  0.075, 0.044, 0.022, 0.056, 0.34, 0, 0, woodDk, 0.85);
+        addOBox(0, -0.074, -0.012, 0.018, 0.010, 0.068, 0, 0, 0, metalDk);
+        addOBox(0, -0.056, -0.044, 0.018, 0.040, 0.010, 0, 0, 0, metalDk);
+        addOBox(0, -0.052,  0.002, 0.008, 0.034, 0.012, 0.22, 0, 0, metal);
+
+        addOBox(0,  0.000, -0.055, 0.064, 0.076, 0.31, 0, 0, 0, receiver, 0.82);
+        addOBox(-0.034,  0.004, -0.055, 0.008, 0.052, 0.25, 0, 0, 0, olive, 0.86);
+        addOBox( 0.034,  0.004, -0.055, 0.008, 0.052, 0.25, 0, 0, 0, olive, 0.86);
+        addCylZ(0, 0.012, 0.116, 0.095, 0.020, 0.022, 8, metal);
+        addCylZ(0, 0.012, 0.124, 0.116, 0.011, 0.012, 6, brass);
+        addOBox(0,  0.044, -0.055, 0.034, 0.014, 0.27, 0, 0, 0, metalDk, 0.88);
+        addOBox(0, -0.022, -0.255, 0.054, 0.046, 0.18, 0, 0, 0, wood, 0.80);
+
+        addCylZ(0, 0.014, -0.20, -0.78, 0.017, 0.016, 8, metal);
+        addCylZ(0, 0.014, -0.35, -0.39, 0.022, 0.022, 8, receiver);
+        addCylZ(0, 0.014, -0.53, -0.57, 0.022, 0.022, 8, receiver);
+        addCylZ(0, 0.014, -0.74, -0.80, 0.023, 0.020, 8, metalDk);
+        addOBox(0, 0.040, -0.765, 0.009, 0.024, 0.016, 0, 0, 0, dartOrg, 0.92);
+
+        addCylZ(0, -0.028, -0.24, -0.54, 0.021, 0.021, 8, co2Blue);
+        addCylZ(0, -0.028, -0.54, -0.585, 0.021, 0.010, 8, brass);
+        addCylZ(0, -0.028, -0.20, -0.245, 0.018, 0.018, 8, brass);
+        addOBox(0, -0.007, -0.37, 0.020, 0.056, 0.024, 0, 0, 0, metalDk);
+        addOBox(0, -0.007, -0.52, 0.020, 0.056, 0.024, 0, 0, 0, metalDk);
+
+        addOBox(-0.044, 0.020, -0.01, 0.026, 0.016, 0.026, 0, 0, 0, metalDk);
+        addCylZ(-0.056, 0.026,  0.008, -0.018, 0.022, 0.022, 8, receiver);
+        addCylZ(-0.056, 0.026,  0.010,  0.006, 0.017, 0.017, 8, white);
+        addOBox(-0.061, 0.031,  0.011, 0.009, 0.006, 0.003, 0, 0,  0.35, gaugeGrn, 0.98);
+        addOBox(-0.054, 0.029,  0.012, 0.012, 0.003, 0.003, 0, 0, -0.45, gaugeRed, 0.98);
+
+        addOBox(0, 0.062, -0.025, 0.026, 0.028, 0.020, 0, 0, 0, metalDk);
+        addOBox(0, 0.062, -0.105, 0.026, 0.028, 0.020, 0, 0, 0, metalDk);
+        addCylZ(0, 0.088,  0.035, -0.015, 0.026, 0.021, 8, receiver);
+        addCylZ(0, 0.088, -0.015, -0.125, 0.021, 0.021, 8, scopeTan);
+        addCylZ(0, 0.088, -0.125, -0.185, 0.021, 0.027, 8, receiver);
+        addOBox(0, 0.114, -0.070, 0.016, 0.014, 0.016, 0, 0, 0, brass, 0.92);
+        addCylZ(0, 0.088,  0.037,  0.033, 0.020, 0.020, 8, lensBlue);
+
+        addOBox(-0.044, -0.002, -0.125, 0.016, 0.042, 0.062, 0, 0, 0, metalDk);
+        for (const dy of [0.011, -0.011]) {
+          addCylZ(-0.056, dy, -0.068, -0.095, 0.009, 0.006, 6, dartOrg);
+          addCylZ(-0.056, dy, -0.095, -0.155, 0.007, 0.007, 6, dartCyan);
+          addCylZ(-0.056, dy, -0.155, -0.188, 0.003, 0.001, 5, metal);
+        }
+
+        addRightHandGrip();
+        addLeftHandForend(-0.220);
+        b.upload();
+        return b;
+      }
+
+      // -----------------------------------------------------------------------
+      // WEAPON 4: Lv. 4 Apex Tranq Cannon (Advanced Heavy Tactical Launcher)
+      // -----------------------------------------------------------------------
+      function buildWeapon4() {
+        const b = new MeshBatch(textures.flatWhite);
+        const { addOBox, addCylZ, addRightHandGrip, addLeftHandForend } = makeBuilders(b);
+        // Heavy tactical carbon stock & angled grip
+        addOBox(0, -0.020,  0.20, 0.056, 0.074, 0.24, -0.08, 0, 0, carbon, 0.80);
+        addOBox(0, -0.030,  0.31, 0.058, 0.104, 0.045, 0.00, 0, 0, gunmetal, 0.84);
+        addOBox(0, -0.095,  0.055, 0.046, 0.128, 0.056, 0.34, 0, 0, carbon, 0.78);
+        addOBox(0, -0.074, -0.012, 0.022, 0.012, 0.076, 0, 0, 0, gunmetal);
+        addOBox(0, -0.052,  0.002, 0.010, 0.034, 0.012, 0.22, 0, 0, neonCyan);
+
+        // Reinforced armored receiver with glowing cyan energy strips
+        addOBox(0,  0.004, -0.075, 0.082, 0.092, 0.36, 0, 0, 0, gunmetal, 0.82);
+        addOBox(-0.044, 0.010, -0.075, 0.010, 0.020, 0.28, 0, 0, 0, neonCyan, 0.96);
+        addOBox( 0.044, 0.010, -0.075, 0.010, 0.020, 0.28, 0, 0, 0, neonCyan, 0.96);
+        // Armored quad-rail shroud extending forward
+        addOBox(0,  0.006, -0.40, 0.074, 0.076, 0.34, 0, 0, 0, carbon, 0.80);
+        addOBox(0,  0.048, -0.26, 0.040, 0.016, 0.56, 0, 0, 0, gunmetal, 0.88);
+        // Heavy accelerator barrel with glowing cyan coil rings & wide muzzle brake
+        addCylZ(0, 0.016, -0.52, -0.88, 0.024, 0.022, 8, metal);
+        addCylZ(0, 0.016, -0.59, -0.62, 0.030, 0.030, 8, neonCyan);
+        addCylZ(0, 0.016, -0.69, -0.72, 0.030, 0.030, 8, neonCyan);
+        addOBox(0, 0.016, -0.86, 0.072, 0.056, 0.070, 0, 0, 0, gunmetal, 0.86);
+        addOBox(0, 0.016, -0.90, 0.058, 0.040, 0.014, 0, 0, 0, neonCyan, 0.96);
+
+        // Twin pressurized cyan canisters side-by-side underneath shroud!
+        for (const sx of [-0.026, 0.026]) {
+          addCylZ(sx, -0.042, -0.24, -0.62, 0.020, 0.020, 8, co2Blue);
+          addCylZ(sx, -0.042, -0.62, -0.67, 0.020, 0.010, 8, brass);
+          addCylZ(sx, -0.042, -0.40, -0.43, 0.023, 0.023, 8, neonCyan);
+        }
+
+        // Large futuristic dual-lens holographic optic + side rangefinder pod
+        addOBox(0, 0.068, -0.070, 0.048, 0.030, 0.14, 0, 0, 0, gunmetal);
+        addOBox(0, 0.104, -0.070, 0.066, 0.056, 0.18, 0, 0, 0, carbon, 0.86);
+        addCylZ(0, 0.104,  0.025,  0.018, 0.025, 0.025, 8, neonMint);
+        addOBox(0, 0.136, -0.070, 0.048, 0.012, 0.16, 0, 0, 0, gunmetal, 0.90);
+        // Side digital pressure gauge pod
+        addOBox(-0.064, 0.036, -0.015, 0.036, 0.040, 0.046, 0, 0, 0, gunmetal);
+        addOBox(-0.064, 0.036,  0.009, 0.026, 0.028, 0.006, 0, 0, 0, neonMint, 0.98);
+
+        // 4-Dart Rotary Side Drum / Clip
+        addCylZ(-0.066, -0.012, -0.10, -0.22, 0.034, 0.034, 8, gunmetal);
+        for (const [dx, dy] of [[-0.080, 0.004], [-0.052, 0.004], [-0.080, -0.028], [-0.052, -0.028]]) {
+          addCylZ(dx, dy, -0.085, -0.115, 0.008, 0.005, 6, dartOrg);
+          addCylZ(dx, dy, -0.115, -0.185, 0.007, 0.007, 6, neonCyan);
+        }
+
+        addRightHandGrip();
+        addLeftHandForend(-0.245);
+        b.upload();
+        return b;
+      }
+
+      const weaponBatches = {
+        1: buildWeapon1(),
+        2: buildWeapon2(),
+        3: buildWeapon3(),
+        4: buildWeapon4()
+      };
+      let activeWeaponId = 3;
+
+      function setWeapon(id) {
+        if (weaponBatches[id]) activeWeaponId = id;
+      }
+      function getWeapon() {
+        return activeWeaponId;
+      }
 
       function draw(camX, camY, camZ, camYaw, camPitch, bobPhase, bobAmount, sprintBlend, swimBlend, worldTime, swayX, swayY) {
         const camWorld = Mat4.trs(camX, camY, camZ, camPitch, camYaw, 0, 1.0);
 
-        // Natural subtle breathing + figure-8 walk/sprint bobbing + mouse look sway
         const idleX = Math.sin(worldTime * 1.6) * 0.003;
         const idleY = Math.cos(worldTime * 2.1) * 0.004;
         const walkX = Math.cos(bobPhase * 0.5) * 0.015 * bobAmount;
         const walkY = -Math.abs(Math.sin(bobPhase * 0.5)) * 0.016 * bobAmount;
 
-        // Smooth dynamic cant when sprinting or swimming
         const sprintTiltY = sprintBlend * 0.16;
         const sprintTiltX = sprintBlend * -0.07;
         const sprintDropY = sprintBlend * -0.024;
@@ -3529,12 +3682,11 @@
         const localMat = Mat4.trs(offX, offY, offZ, rotX, rotY, rotZ, 1.0);
         const vmMat = Mat4.multiply(camWorld, localMat);
 
-        // Clear depth buffer before viewmodel so tranquilizer gun & hands never clip into walls, trees, or dinos!
         gl.clear(gl.DEPTH_BUFFER_BIT);
-        drawBatch(batch, vmMat);
+        drawBatch(weaponBatches[activeWeaponId], vmMat);
       }
 
-      return { draw };
+      return { draw, setWeapon, getWeapon };
     })();
 
     // =========================================================================
@@ -4880,8 +5032,8 @@
         tryPlaceTree(tx, tz, scale, 11.5 + scale * 2.0);
       }
 
-      // 7D. Abundant Rocks (small cobbles, medium boulders, large mountain outcrops)
-      for (let i = 0; i < 220; i++) {
+      // 7D. Boulders: Gray rocks ONLY in grass/sand area, Brown rocks ONLY on mountains/foothills
+      for (let i = 0; i < 240; i++) {
         const rx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.78);
         const rz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.78);
         const hn = sampleNormHeight(rx, rz);
@@ -4892,8 +5044,13 @@
         const sx = sizeRoll < 0.45 ? (0.7 + randWorld() * 0.8) : (sizeRoll < 0.84 ? (1.6 + randWorld() * 1.8) : (3.2 + randWorld() * 2.6));
         const sy = sx * (0.52 + randWorld() * 0.34);
         const sz = sx * (0.78 + randWorld() * 0.44);
-        const tint = hn >= TERRAIN_BANDS.FOOTHILLS ? [0.92, 0.86, 0.80] : [0.90, 0.94, 1.00];
-        batches.stone.addRock(rx, gy + sy * 0.34, rz, sx, sy, sz, tint, randWorld);
+        const isMountain = hn >= TERRAIN_BANDS.GRASS;
+        const shade = 0.86 + randWorld() * 0.24;
+        const tint = isMountain
+          ? [1.04 * shade, 0.88 * shade, 0.74 * shade]
+          : [0.90 * shade, 0.94 * shade, 1.00 * shade];
+        const targetBatch = isMountain ? batches.mountain : batches.stone;
+        targetBatch.addRock(rx, gy + sy * 0.34, rz, sx, sy, sz, tint, randWorld);
         if (sx >= 1.45) {
           colliders.push({
             minX: rx - sx * 0.70, maxX: rx + sx * 0.70,
@@ -4904,9 +5061,9 @@
         }
       }
 
-      // 7D-2. Jagged Rock Outcrops Sticking Out of Mountains (so mountains aren't smooth!)
+      // 7D-2. Jagged Brown Rock Outcrops Sticking Out of Mountains (brown ONLY on mountains!)
       let mtnRocks = 0;
-      for (let i = 0; i < 3200 && mtnRocks < 340; i++) {
+      for (let i = 0; i < 3200 && mtnRocks < 360; i++) {
         const rx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.74);
         const rz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.74);
         const hn = sampleNormHeight(rx, rz);
@@ -4915,14 +5072,10 @@
         const sx = 4.2 + randWorld() * 7.2;
         const sy = 4.8 + randWorld() * 8.8;
         const sz = 3.8 + randWorld() * 6.8;
-        const shade = 0.78 + randWorld() * 0.34;
-        const useSlate = randWorld() > 0.42;
-        const col = useSlate
-          ? [0.82 * shade, 0.80 * shade, 0.82 * shade]
-          : [1.02 * shade, 0.88 * shade, 0.76 * shade];
-        const targetBatch = useSlate ? batches.stone : batches.mountain;
-        // Sink rock partially into the mountain so it juts out naturally from the slope
-        targetBatch.addRock(rx, gy + sy * 0.14, rz, sx, sy, sz, col, randWorld);
+        const shade = 0.72 + randWorld() * 0.38;
+        const col = [1.04 * shade, 0.86 * shade, 0.72 * shade];
+        // Brown mountain rock batch only — sink partially so it juts out naturally from slopes
+        batches.mountain.addRock(rx, gy + sy * 0.14, rz, sx, sy, sz, col, randWorld);
         mtnRocks++;
       }
 
@@ -4950,13 +5103,13 @@
         }
       }
 
-      // 7F. Over-the-Head Tall Arching Grass Meadows (NO colliders — walk straight through!)
-      // Double-sided curved ribbon blades rising 2.0m–3.1m tall (above player's 1.72m eye height)
+      // 7F. Lush Over-the-Head Tall Arching Grass Meadows (STRICTLY in grass area, NO colliders!)
+      // Double-sided curved ribbon blades rising 2.0m–3.2m tall (above player's 1.72m eye height)
       function addTallGrassBlade(bx, by, bz, angle, width, height, bend, baseCol, midCol, tipCol) {
         const dx = Math.cos(angle), dz = Math.sin(angle);   // Arch outward direction
         const px = -dz, pz = dx;                            // Sideways ribbon width axis
         const w0 = width * 0.5;
-        const w1 = width * 0.36;
+        const w1 = width * 0.38;
 
         const bL = [bx - px * w0, by - 0.14, bz - pz * w0];
         const bR = [bx + px * w0, by - 0.14, bz + pz * w0];
@@ -4981,12 +5134,13 @@
           const gx = cx + Math.cos(ang) * dist;
           const gz = cz + Math.sin(ang) * dist;
           const hn = sampleNormHeight(gx, gz);
-          if (hn < TERRAIN_BANDS.SAND + 0.015 || hn >= TERRAIN_BANDS.GRASS + 0.02) continue;
+          // STRICTLY inside the grass area (no sand beaches, no foothills, no mountains!)
+          if (hn < TERRAIN_BANDS.SAND || hn >= TERRAIN_BANDS.GRASS) continue;
           const gy = sampleGroundHeight(gx, gz);
-          const edgeFade = Math.max(0.58, 1.0 - (dist / radius) * 0.32);
-          const h = (1.95 + randWorld() * 1.15) * edgeFade; // Tall over-the-head grass!
-          const w = 0.22 + randWorld() * 0.16;
-          const bend = (0.55 + randWorld() * 0.85) * edgeFade;
+          const edgeFade = Math.max(0.62, 1.0 - (dist / radius) * 0.28);
+          const h = (2.05 + randWorld() * 1.15) * edgeFade; // Tall over-the-head grass!
+          const w = 0.28 + randWorld() * 0.18;              // Wider blades so grass really fills the view
+          const bend = (0.60 + randWorld() * 0.90) * edgeFade;
           const bladeAngle = randWorld() * Math.PI * 2;
           const sun = 0.78 + randWorld() * 0.36;
           const goldTip = randWorld() > 0.35 ? 1.18 : 0.96;
@@ -4997,20 +5151,21 @@
         }
       }
 
-      // 1) Guaranteed Tall Grass Meadow right ahead of Level 1 spawn so it's immediately unmistakable!
+      // 1) Guaranteed extra-dense Tall Grass Meadows right ahead of Level 1 spawn!
       const fwdX = -Math.sin(spawnYaw), fwdZ = -Math.cos(spawnYaw);
-      populateTallGrassMeadow(spawnX + fwdX * 14.0, spawnZ + fwdZ * 14.0, 26.0, 720);
-      populateTallGrassMeadow(spawnX + fwdX * 36.0 + fwdZ * 18.0, spawnZ + fwdZ * 36.0 - fwdX * 18.0, 24.0, 520);
+      populateTallGrassMeadow(spawnX + fwdX * 14.0, spawnZ + fwdZ * 14.0, 28.0, 1450);
+      populateTallGrassMeadow(spawnX + fwdX * 36.0 + fwdZ * 18.0, spawnZ + fwdZ * 36.0 - fwdX * 18.0, 28.0, 1100);
+      populateTallGrassMeadow(spawnX + fwdX * 34.0 - fwdZ * 20.0, spawnZ + fwdZ * 34.0 + fwdX * 20.0, 26.0, 950);
 
-      // 2) Sweep of 54 lush dense Tall Grass Meadows across the island's rolling hills & forest edges
+      // 2) Sweep of 92 lush dense Tall Grass Meadows strictly inside the island's grass area
       let meadowCount = 0;
-      for (let i = 0; i < 420 && meadowCount < 54; i++) {
-        const mx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.68);
-        const mz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.68);
+      for (let i = 0; i < 650 && meadowCount < 92; i++) {
+        const mx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.70);
+        const mz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.70);
         const hn = sampleNormHeight(mx, mz);
-        if (hn < TERRAIN_BANDS.SAND + 0.025 || hn >= TERRAIN_BANDS.GRASS - 0.01) continue;
-        const rad = 22.0 + randWorld() * 24.0;
-        const countBlades = Math.round(180 + randWorld() * 140);
+        if (hn < TERRAIN_BANDS.SAND + 0.01 || hn >= TERRAIN_BANDS.GRASS - 0.01) continue;
+        const rad = 24.0 + randWorld() * 28.0;
+        const countBlades = Math.round(320 + randWorld() * 240);
         populateTallGrassMeadow(mx, mz, rad, countBlades);
         meadowCount++;
       }
@@ -5228,6 +5383,12 @@
     const btnTabletBack = document.getElementById('btn-tablet-back');
     const sensSlider = document.getElementById('sens-slider');
     const sensValue = document.getElementById('sens-value');
+    const fogDistSlider = document.getElementById('fog-dist-slider');
+    const fogDistValue = document.getElementById('fog-dist-value');
+    const fogDensSlider = document.getElementById('fog-dens-slider');
+    const fogDensValue = document.getElementById('fog-dens-value');
+    let fogDistance = 220;
+    let fogDensity = 35;
     const hoopPill = document.getElementById('hoop-pill');
     const hoopScoreEl = document.getElementById('hoop-score');
     const throwMeter = document.getElementById('throw-meter');
@@ -5948,6 +6109,7 @@
         document.exitPointerLock();
       }
       tabletToast.classList.remove('visible');
+      if (typeof showTabletLevelsView === 'function') showTabletLevelsView();
       updateUIState();
     }
 
@@ -6032,17 +6194,52 @@
       renderMinimap();
     });
 
+    const tabletLevelsGrid = document.querySelector('#tablet-overlay .levels-grid');
+    const tabletWeaponsView = document.getElementById('tablet-weapons-view');
+    const tabletSubtitle = document.querySelector('#tablet-overlay .tablet-subtitle');
+    const tabletFooterHint = document.getElementById('tablet-footer-hint');
+    let pendingLevelTarget = null;
+
+    function showTabletLevelsView() {
+      pendingLevelTarget = null;
+      if (tabletLevelsGrid) tabletLevelsGrid.classList.remove('hidden');
+      if (tabletWeaponsView) tabletWeaponsView.classList.add('hidden');
+      if (tabletSubtitle) tabletSubtitle.textContent = 'Cabin Lobby \u2022 Level Select Tablet';
+      if (tabletFooterHint) tabletFooterHint.innerHTML = 'Select <strong>Level 1</strong> to choose a weapon &bull; <strong>Back</strong> or <strong>Esc</strong> to exit';
+    }
+
+    function showTabletWeaponsView(targetSceneId) {
+      pendingLevelTarget = targetSceneId;
+      if (tabletLevelsGrid) tabletLevelsGrid.classList.add('hidden');
+      if (tabletWeaponsView) tabletWeaponsView.classList.remove('hidden');
+      if (tabletSubtitle) tabletSubtitle.textContent = 'Level 1 \u2022 Choose Your Weapon';
+      if (tabletFooterHint) tabletFooterHint.innerHTML = 'Pick a weapon (<strong>Lv. 1 – Lv. 4</strong>) to deploy &bull; <strong>Back</strong> for levels';
+    }
+
     btnTabletBack.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (pendingLevelTarget) {
+        showTabletLevelsView();
+        return;
+      }
       closeTablet(true);
     });
 
     document.querySelectorAll('.level-card').forEach((card) => {
       card.addEventListener('click', (e) => {
         e.stopPropagation();
+        const weaponId = card.getAttribute('data-weapon');
+        if (weaponId) {
+          const wNum = parseInt(weaponId, 10) || 3;
+          TranquilizerViewModel.setWeapon(wNum);
+          const target = pendingLevelTarget || 'level1';
+          showTabletLevelsView();
+          teleportToScene(target, `EQUIPPING LV.${wNum} & ENTERING LEVEL 1...`, true);
+          return;
+        }
         const target = card.getAttribute('data-target');
         if (target && scenes[target]) {
-          teleportToScene(target, 'ENTERING LEVEL 1: FERN VALLEY...', true);
+          showTabletWeaponsView(target);
           return;
         }
         const lvlName = card.getAttribute('data-level') || 'This level';
@@ -6069,6 +6266,14 @@
     sensSlider.addEventListener('input', () => {
       sensitivity = parseFloat(sensSlider.value);
       sensValue.textContent = sensitivity.toFixed(1) + 'x';
+    });
+    fogDistSlider.addEventListener('input', () => {
+      fogDistance = parseFloat(fogDistSlider.value);
+      fogDistValue.textContent = Math.round(fogDistance) + 'm';
+    });
+    fogDensSlider.addEventListener('input', () => {
+      fogDensity = parseFloat(fogDensSlider.value);
+      fogDensValue.textContent = Math.round(fogDensity) + '%';
     });
 
     document.addEventListener('pointerlockchange', () => {
@@ -6966,8 +7171,15 @@
       gl.uniform3f(worldLoc.uCameraPos, camX, camY, camZ);
       gl.uniform3fv(worldLoc.uAmbientLow, currentScene.ambientLow);
       gl.uniform3fv(worldLoc.uAmbientHigh, currentScene.ambientHigh);
-      gl.uniform1f(worldLoc.uFogStart, currentScene.fogStart);
-      gl.uniform1f(worldLoc.uFogRange, currentScene.fogRange);
+      let activeFogStart = currentScene.fogStart;
+      let activeFogRange = currentScene.fogRange;
+      if (currentScene.id === 'level1') {
+        activeFogStart = fogDistance;
+        // 0% density -> very clear (long 950m fade), 100% density -> thick wall (22m fade)
+        activeFogRange = Math.max(22.0, 950.0 * Math.pow(1.0 - fogDensity / 100.0, 1.85));
+      }
+      gl.uniform1f(worldLoc.uFogStart, activeFogStart);
+      gl.uniform1f(worldLoc.uFogRange, activeFogRange);
       gl.uniform3fv(worldLoc.uFogColor, currentScene.fogColor);
       gl.uniform1i(worldLoc.uTex, 0);
 
