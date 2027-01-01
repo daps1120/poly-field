@@ -8982,24 +8982,25 @@
     // Translucent flat circular capture drop-off zone ring (radius 1.0, scaled dynamically)
     const captureRingMesh = (() => {
       const b = new MeshBatch(textures.flatWhite);
-      const segs = 28;
-      const rIn = 0.86, rOut = 1.0;
-      const ringCol = [0.28, 0.98, 0.48];
-      const fillCol = [0.24, 0.90, 0.42];
+      const segs = 32;
+      const rIn = 0.84, rOut = 1.0;
+      const ringCol = [0.24, 1.0, 0.45];
+      const fillCol = [0.20, 0.92, 0.42];
       for (let i = 0; i < segs; i++) {
         const a0 = (i / segs) * Math.PI * 2;
         const a1 = ((i + 1) / segs) * Math.PI * 2;
         const c0 = Math.cos(a0), s0 = Math.sin(a0);
         const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        // Counter-clockwise when viewed from +Y above so normals point UP (+Y)
         b.addQuad(
-          [c0 * rIn,  0.04, s0 * rIn],
-          [c0 * rOut, 0.04, s0 * rOut],
-          [c1 * rOut, 0.04, s1 * rOut],
-          [c1 * rIn,  0.04, s1 * rIn],
+          [c0 * rIn,  0.05, s0 * rIn],
+          [c1 * rIn,  0.05, s1 * rIn],
+          [c1 * rOut, 0.05, s1 * rOut],
+          [c0 * rOut, 0.05, s0 * rOut],
           [0, 0], [1, 0], [1, 1], [0, 1], ringCol, ringCol, ringCol, ringCol
         );
-        // Subtle inner disc
-        b.addTri([0, 0.02, 0], [c0 * rIn, 0.02, s0 * rIn], [c1 * rIn, 0.02, s1 * rIn], [0, 0], [1, 0], [0, 1], fillCol, fillCol, fillCol);
+        // Subtle inner disc (+Y normal)
+        b.addTri([0, 0.02, 0], [c1 * rIn, 0.02, s1 * rIn], [c0 * rIn, 0.02, s0 * rIn], [0, 0], [1, 0], [0, 1], fillCol, fillCol, fillCol);
       }
       b.upload();
       return b;
@@ -10259,8 +10260,17 @@
         const czX = currentScene.boat.x;
         const czZ = currentScene.boat.z - 20.0;
         const wLvl = (currentScene.waterLevel !== undefined) ? currentScene.waterLevel : 0;
-        const czY = Math.max(wLvl + 0.14, currentScene.groundHeight(czX, czZ) + 0.14);
+        const maxSandY = Math.max(
+          wLvl,
+          currentScene.groundHeight(czX, czZ),
+          currentScene.groundHeight(czX - 6, czZ),
+          currentScene.groundHeight(czX + 6, czZ),
+          currentScene.groundHeight(czX, czZ - 6),
+          currentScene.groundHeight(czX, czZ + 6)
+        );
+        const czY = maxSandY + 0.16;
         const pulse = 1.0 + Math.sin(worldTime * 2.6) * 0.025;
+        gl.disable(gl.CULL_FACE);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
         gl.blendColor(0, 0, 0, 0.36);
@@ -10268,6 +10278,7 @@
         drawBatch(captureRingMesh, Mat4.trs(czX, czY, czZ, 0, 0, 0, 12.0 * pulse));
         gl.depthMask(true);
         gl.disable(gl.BLEND);
+        gl.enable(gl.CULL_FACE);
       }
       // Pass 4D: Flying Tree Projectiles (real trees uprooted & launched toward player!)
       if (flyingTrees.length > 0 && currentScene.id === 'level1') {
