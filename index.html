@@ -4543,11 +4543,17 @@
       // -----------------------------------------------------------------------
       // 8. PACHYCEPHALOSAURUS (Warm Caramel-Orange Bipedal + Pale Domed Skull)
       // -----------------------------------------------------------------------
-      function buildPachycephalosaurus() {
+      function buildPachycephalosaurus(variantIdx = 0) {
         const b = new MeshBatch(textures.flatWhite);
-        const orange = [0.82, 0.48, 0.16];
-        const belly  = [0.92, 0.78, 0.56];
-        const dome   = [0.95, 0.89, 0.74];
+        const palettes = [
+          { body: [0.82, 0.48, 0.16], belly: [0.92, 0.78, 0.56], dome: [0.95, 0.89, 0.74] }, // Caramel-Orange
+          { body: [0.54, 0.52, 0.30], belly: [0.84, 0.80, 0.60], dome: [0.90, 0.86, 0.72] }, // Olive-Bronze
+          { body: [0.72, 0.34, 0.24], belly: [0.88, 0.70, 0.56], dome: [0.96, 0.86, 0.76] }  // Russet Terracotta
+        ];
+        const pal = palettes[variantIdx % palettes.length];
+        const orange = pal.body;
+        const belly  = pal.belly;
+        const dome   = pal.dome;
 
         addLoft(b, [
           [0, 1.15, -2.05, 0.04, 0.05, orange, orange],
@@ -5163,7 +5169,9 @@
             ankylosaurus: buildAnkylosaurus(),
             spinosaurus: buildSpinosaurus(),
             iguanodon: buildIguanodon(),
-            pachycephalosaurus: buildPachycephalosaurus(),
+            pachycephalosaurus: buildPachycephalosaurus(0),
+            pachycephalosaurus_1: buildPachycephalosaurus(1),
+            pachycephalosaurus_2: buildPachycephalosaurus(2),
             velociraptor: buildVelociraptor(),
             plesiosaurus: buildPlesiosaurus(),
             mosasaurus: buildMosasaurus(),
@@ -6338,6 +6346,86 @@
           placed++;
         }
       }
+
+      // Helper to pick a dry, walkable grass/forest spot away from the boat
+      function findDryGroupSpot(minDistFromBoat) {
+        for (let t = 0; t < 180; t++) {
+          const wx = (Math.random() * 2 - 1) * half;
+          const wz = (Math.random() * 2 - 1) * half;
+          if (Math.hypot(wx - boatX, wz - boatZ) < minDistFromBoat) continue;
+          const h = scene.sampleNormHeight(wx, wz);
+          if (h < TERRAIN_BANDS.SAND + 0.02 || h >= TERRAIN_BANDS.FOOTHILLS - 0.02) continue;
+          const e = 2.5;
+          const hL = scene.groundHeight(wx - e, wz), hR = scene.groundHeight(wx + e, wz);
+          const hB = scene.groundHeight(wx, wz - e), hF = scene.groundHeight(wx, wz + e);
+          const nLen = Math.hypot(hL - hR, 2 * e, hB - hF) || 1;
+          if ((2 * e) / nLen < 0.87) continue;
+          return { x: wx, z: wz };
+        }
+        return { x: boatX + 80, z: boatZ - 140 };
+      }
+
+      // 1) #8 Pachycephalosaurus: EXACTLY 3 together as a pack, each slightly differently colored!
+      const spec8 = DINO_CATALOG.find(s => s.num === 8);
+      if (spec8) {
+        const spot = findDryGroupSpot(75);
+        const pachyMeshes = ['pachycephalosaurus', 'pachycephalosaurus_1', 'pachycephalosaurus_2'];
+        const packMembers = [];
+        for (let i = 0; i < 3; i++) {
+          const ang = (i / 3) * Math.PI * 2;
+          const wx = spot.x + Math.cos(ang) * 5.2;
+          const wz = spot.z + Math.sin(ang) * 5.2;
+          spawnDinoInFrontOfPlayer(spec8, wx, wz, 'random');
+          const d = scene.dinos[scene.dinos.length - 1];
+          if (d) {
+            d.mesh = sharedDinoMeshes[pachyMeshes[i]] || d.mesh;
+            d.yaw = Math.random() * Math.PI * 2;
+            d.targetYaw = d.yaw;
+            d.animState = 'walk';
+            d.stateTimer = 2.5 + Math.random() * 3.5;
+            d.packId = 'pachyPack';
+            d.packMembers = packMembers;
+            d.hitsTaken = 0;
+            d.angryTime = 0;
+            d.attackCooldown = 0;
+            d.homeX = spot.x; d.homeZ = spot.z;
+            packMembers.push(d);
+          }
+        }
+      }
+
+      // 2) #3 Stegosaurus (family pair of 2) & #5 Ankylosaurus (family pair of 2)
+      const familyConfigs = [
+        { num: 3, packId: 'stegoPair', sep: 9.0 },
+        { num: 5, packId: 'ankyPair',  sep: 10.5 }
+      ];
+      for (const cfg of familyConfigs) {
+        const spec = DINO_CATALOG.find(s => s.num === cfg.num);
+        if (!spec) continue;
+        const spot = findDryGroupSpot(65);
+        const familyMembers = [];
+        for (let i = 0; i < 2; i++) {
+          const wx = spot.x + (i === 0 ? -cfg.sep * 0.5 : cfg.sep * 0.5);
+          const wz = spot.z + (i === 0 ? -1.5 : 1.5);
+          spawnDinoInFrontOfPlayer(spec, wx, wz, 'random');
+          const d = scene.dinos[scene.dinos.length - 1];
+          if (d) {
+            d.yaw = Math.random() * Math.PI * 2;
+            d.targetYaw = d.yaw;
+            d.animState = 'walk';
+            d.stateTimer = 2.8 + Math.random() * 4.0;
+            d.packId = cfg.packId;
+            d.packMembers = familyMembers;
+            d.hitsTaken = 0;
+            d.angryTime = 0;
+            d.attackCooldown = 0;
+            d.treeThrowCooldown = 0;
+            d.homeX = spot.x; d.homeZ = spot.z;
+            familyMembers.push(d);
+          }
+        }
+      }
+
       currentScene = prevScene;
     }
 
@@ -6926,6 +7014,7 @@
       aimingAtTablet = false;
       hasLastMouse = false;
       if (Array.isArray(firedDarts)) firedDarts.length = 0;
+      if (Array.isArray(flyingTrees)) flyingTrees.length = 0;
       adsHeld = false;
       wheelHoldTime = 0;
       for (const k in keys) keys[k] = false;
@@ -8620,6 +8709,72 @@
     })();
     const firedDarts = [];
 
+    // Shared low-poly uprooted tree projectile (launched toward player by #3 Stegosaurus & #5 Ankylosaurus tail swings!)
+    const flyingTreeMesh = (() => {
+      const b = new MeshBatch(textures.flatWhite);
+      b.addCylinder(0, 0.0, 0, 0.28, 0.34, 2.8, 6, [0.44, 0.28, 0.16], [0.34, 0.20, 0.12]);
+      b.addCylinder(0, 2.1, 0, 0.10, 1.45, 2.2, 6, [0.16, 0.56, 0.24], [0.12, 0.42, 0.18]);
+      b.addCylinder(0, 3.2, 0, 0.06, 1.05, 1.7, 6, [0.22, 0.68, 0.28], [0.14, 0.48, 0.20]);
+      b.upload();
+      return b;
+    })();
+    const flyingTrees = [];
+
+    function launchTreeProjectile(d) {
+      if (currentScene.id !== 'level1') return;
+      const dx = player.x - d.curX;
+      const dz = player.z - d.curZ;
+      const dist = Math.hypot(dx, dz) || 1;
+      const speed = Math.min(34.0, Math.max(16.0, dist * 1.15));
+      const sx = d.curX + (dx / dist) * (d.colR || 2.0) * 0.9;
+      const sz = d.curZ + (dz / dist) * (d.colR || 2.0) * 0.9;
+      const sy = d.curY + Math.max(1.8, (d.colH || 3.0) * 0.55);
+      flyingTrees.push({
+        x: sx, y: sy, z: sz,
+        vx: (dx / dist) * speed,
+        vy: 6.5 + Math.min(6.0, dist * 0.14),
+        vz: (dz / dist) * speed,
+        rx: 0, ry: Math.random() * Math.PI * 2, rz: 0,
+        vrx: 3.5 + Math.random() * 2.5,
+        vrz: (Math.random() - 0.5) * 4.5,
+        life: 6.0,
+        hitPlayer: false
+      });
+      if (flyingTrees.length > 10) flyingTrees.shift();
+    }
+
+    function updateFlyingTrees(dt) {
+      for (let i = flyingTrees.length - 1; i >= 0; i--) {
+        const tr = flyingTrees[i];
+        tr.life -= dt;
+        if (tr.life <= 0) { flyingTrees.splice(i, 1); continue; }
+        tr.vy -= 18.0 * dt;
+        tr.x += tr.vx * dt;
+        tr.y += tr.vy * dt;
+        tr.z += tr.vz * dt;
+        tr.rx += tr.vrx * dt;
+        tr.rz += tr.vrz * dt;
+        // Player hit check (15% HP damage + knockback!)
+        if (!tr.hitPlayer && (!currentScene.jeep || currentScene.jeep.seatIndex < 0)) {
+          const dP = Math.hypot(tr.x - player.x, tr.y - (player.y + 1.0), tr.z - player.z);
+          if (dP < 2.15) {
+            tr.hitPlayer = true;
+            applyPlayerDamage(15);
+            const kd = Math.hypot(tr.vx, tr.vz) || 1;
+            player.vx += (tr.vx / kd) * 14.0;
+            player.vz += (tr.vz / kd) * 14.0;
+            player.vy = Math.max(player.vy, 5.5);
+          }
+        }
+        const gy = currentScene.groundHeight(tr.x, tr.z);
+        if (tr.y <= gy + 0.6) {
+          tr.y = gy + 0.6;
+          tr.vx *= 0.65; tr.vz *= 0.65; tr.vy = 0;
+          tr.vrx *= 0.4; tr.vrz *= 0.4;
+        }
+      }
+    }
+
     function playDartShotSound() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -8749,6 +8904,29 @@
               hitDino = true;
               dino.wake = Math.max(0, (dino.wake !== undefined ? dino.wake : 100) - 20);
               dino.asleep = (dino.wake < 30);
+              dino.hitsTaken = (dino.hitsTaken || 0) + 1;
+              dino.provoked = true;
+              if (!dino.asleep && (dino.num === 8 || dino.num === 3 || dino.num === 5)) {
+                if (dino.hitsTaken >= 2 || dino.wake < 65) {
+                  dino.animState = 'flee';
+                  dino.stateTimer = 10.0;
+                } else {
+                  dino.animState = (dino.num === 8) ? 'charge' : 'tailSwing';
+                  dino.stateTimer = 3.2;
+                  dino.angryTime = 0;
+                }
+                // Alert pack/family mates!
+                if (dino.packMembers) {
+                  for (const mate of dino.packMembers) {
+                    if (mate === dino || mate.asleep) continue;
+                    mate.provoked = true;
+                    if (mate.animState !== 'flee') {
+                      mate.animState = (mate.num === 8) ? 'charge' : 'tailSwing';
+                      mate.stateTimer = 2.8;
+                    }
+                  }
+                }
+              }
               dino._uiWake = Math.round(dino.wake);
               updateDinoWakeUI(dino);
               break;
@@ -8833,6 +9011,7 @@
       const targetAds = (adsHeld && isPlaying && !tabletOpen && !transitioning && currentScene.id === 'level1' && !mega.active) ? 1.0 : 0.0;
       vmState.adsBlend += (targetAds - vmState.adsBlend) * Math.min(1, dt * 12.0);
       updateDarts(dt);
+      updateFlyingTrees(dt);
 
       if (damageFlashTimer > 0) {
         damageFlashTimer = Math.max(0, damageFlashTimer - dt);
@@ -9172,34 +9351,100 @@
             let animRoll = 0;
 
             if (!d.asleep && isPlaying && !tabletOpen && !transitioning) {
+              d.attackCooldown = Math.max(0, (d.attackCooldown || 0) - dt);
+              d.treeThrowCooldown = Math.max(0, (d.treeThrowCooldown || 0) - dt);
+              const dxP = player.x - d.x;
+              const dzP = player.z - d.z;
+              const distToPlayer = Math.hypot(dxP, dzP) || 0.001;
+              const isFighter = (d.num === 8 || d.num === 3 || d.num === 5);
+
+              // Proximity provocation for #8 Pachycephalosaurus (<14m) and #3 Stego / #5 Anky (<13m)
+              if (isFighter && d.animState !== 'flee' && d.animState !== 'charge' && d.animState !== 'tailSwing') {
+                const aggroDist = (d.num === 8) ? 14.0 : 13.0;
+                if (distToPlayer < aggroDist && !player.flying) {
+                  d.provoked = true;
+                  d.angryTime = 0;
+                  d.animState = (d.num === 8) ? 'charge' : 'tailSwing';
+                  d.stateTimer = 4.0;
+                }
+              }
+
               d.stateTimer -= dt;
               if (d.stateTimer <= 0) {
-                const isHerb = (d.diet === 'Herbivore');
-                const r = Math.random();
-                if (isHerb && r < 0.34) {
-                  d.animState = 'eat';
-                  d.stateTimer = 2.8 + Math.random() * 3.2;
-                } else if (r < 0.80) {
-                  d.animState = 'walk';
-                  d.stateTimer = 3.5 + Math.random() * 5.0;
-                  d.targetYaw = (d.yaw || 0) + (Math.random() - 0.5) * 2.2;
+                if (d.animState === 'flee') {
+                  if (distToPlayer > 75) {
+                    d.animState = 'walk';
+                    d.stateTimer = 4.0;
+                    d.provoked = false;
+                  } else {
+                    d.stateTimer = 4.0;
+                  }
+                } else if (d.animState === 'charge' || d.animState === 'tailSwing') {
+                  if ((d.angryTime || 0) > (d.num === 8 ? 11.5 : 13.5) || (d.hitsTaken || 0) >= 2 || distToPlayer > 36) {
+                    d.animState = 'flee';
+                    d.stateTimer = 9.0;
+                  } else {
+                    d.stateTimer = 3.0;
+                  }
                 } else {
-                  d.animState = 'idle';
-                  d.stateTimer = 1.6 + Math.random() * 2.6;
+                  const isHerbOrOmni = (d.diet === 'Herbivore' || d.diet === 'Omnivore');
+                  const r = Math.random();
+                  if (isHerbOrOmni && r < 0.34) {
+                    d.animState = 'eat';
+                    d.stateTimer = 2.8 + Math.random() * 3.2;
+                  } else if (r < 0.82) {
+                    d.animState = 'walk';
+                    d.stateTimer = 3.5 + Math.random() * 5.0;
+                    // Keep packs/families together!
+                    let steerToMate = false;
+                    if (d.packMembers && d.packMembers.length > 1) {
+                      let cx = 0, cz = 0, cnt = 0;
+                      for (const m of d.packMembers) {
+                        if (!m.asleep) { cx += m.x; cz += m.z; cnt++; }
+                      }
+                      if (cnt > 0) {
+                        cx /= cnt; cz /= cnt;
+                        const dMate = Math.hypot(cx - d.x, cz - d.z);
+                        if (dMate > 14.0) {
+                          d.targetYaw = Math.atan2(cx - d.x, cz - d.z) + (Math.random() - 0.5) * 0.45;
+                          steerToMate = true;
+                        }
+                      }
+                    }
+                    if (!steerToMate) {
+                      d.targetYaw = (d.yaw || 0) + (Math.random() - 0.5) * 2.2;
+                    }
+                  } else {
+                    d.animState = 'idle';
+                    d.stateTimer = 1.6 + Math.random() * 2.6;
+                  }
                 }
+              }
+
+              // Update targetYaw for active combat/flee states
+              if (d.animState === 'charge' || d.animState === 'tailSwing') {
+                d.angryTime = (d.angryTime || 0) + dt;
+                d.targetYaw = Math.atan2(dxP, dzP);
+                if (d.angryTime > (d.num === 8 ? 12.0 : 14.0)) {
+                  d.animState = 'flee';
+                  d.stateTimer = 9.0;
+                }
+              } else if (d.animState === 'flee') {
+                d.targetYaw = Math.atan2(-dxP, -dzP);
               }
 
               // Smooth yaw turn toward targetYaw
               let dyaw = (d.targetYaw !== undefined ? d.targetYaw : d.yaw) - (d.yaw || 0);
               while (dyaw >  Math.PI) dyaw -= Math.PI * 2;
               while (dyaw < -Math.PI) dyaw += Math.PI * 2;
-              d.yaw = (d.yaw || 0) + dyaw * Math.min(1, dt * (d.animState === 'run' ? 4.2 : 1.9));
+              const turnMult = (d.animState === 'charge' || d.animState === 'flee' || d.animState === 'run') ? 4.8 : (d.animState === 'tailSwing' ? 3.5 : 1.9);
+              d.yaw = (d.yaw || 0) + dyaw * Math.min(1, dt * turnMult);
 
               const sc = Math.max(0.5, Math.min(2.2, d.scale || 1.0));
-              if (d.animState === 'walk' || d.animState === 'run') {
-                const isRun = (d.animState === 'run');
-                const baseSpeed = (isRun ? 6.4 : 2.5) * (0.72 + sc * 0.28);
-                const gaitFreq = isRun ? 7.8 : 4.2;
+              if (d.animState === 'walk' || d.animState === 'run' || d.animState === 'charge' || d.animState === 'flee') {
+                const isFast = (d.animState === 'run' || d.animState === 'charge' || d.animState === 'flee');
+                const baseSpeed = (d.animState === 'charge' ? 8.8 : (isFast ? 7.2 : 2.5)) * (0.72 + sc * 0.28);
+                const gaitFreq = d.animState === 'charge' ? 9.2 : (isFast ? 7.8 : 4.2);
                 d.gaitPhase = (d.gaitPhase || 0) + dt * gaitFreq;
 
                 const fxD = Math.sin(d.yaw);
@@ -9207,31 +9452,76 @@
                 const nx = d.x + fxD * baseSpeed * dt;
                 const nz = d.z + fzD * baseSpeed * dt;
 
-                // Stay on walkable island land, off steep cliffs, and clear of the boat
                 const boatX = currentScene.boat ? currentScene.boat.x : 99999;
                 const boatZ = currentScene.boat ? currentScene.boat.z : 99999;
                 const nearBoat = Math.hypot(nx - boatX, nz - boatZ) < 22;
                 const hN = currentScene.sampleNormHeight ? currentScene.sampleNormHeight(nx, nz) : 0.5;
                 const gyN = currentScene.groundHeight(nx, nz);
-                const canStep = !nearBoat && hN >= TERRAIN_BANDS.SAND && hN < TERRAIN_BANDS.FOOTHILLS && Math.abs(gyN - d.y) < 1.3;
+                const canStep = !nearBoat && hN >= TERRAIN_BANDS.SAND && hN < TERRAIN_BANDS.FOOTHILLS && Math.abs(gyN - d.y) < 1.5;
 
                 if (canStep) {
                   d.x = nx;
                   d.z = nz;
                   d.y = d.y + (gyN - d.y) * Math.min(1, dt * 10.0);
                 } else {
-                  // Turn away naturally from water/steep cliff/boat
                   d.targetYaw = (d.yaw || 0) + Math.PI * (0.65 + Math.random() * 0.55);
                 }
 
+                // #8 Pachycephalosaurus charge collision damage (20% HP + knockback!)
+                if (d.animState === 'charge' && d.attackCooldown <= 0 && (!currentScene.jeep || currentScene.jeep.seatIndex < 0)) {
+                  const hitDist = (d.colR || 1.0) + 1.45;
+                  if (distToPlayer < hitDist && Math.abs(player.y - d.y) < 2.8) {
+                    applyPlayerDamage(20);
+                    d.attackCooldown = 1.6;
+                    player.vx += (dxP / distToPlayer) * 16.0;
+                    player.vz += (dzP / distToPlayer) * 16.0;
+                    player.vy = Math.max(player.vy, 5.2);
+                  }
+                }
+
                 // Natural lively body bounce, hip waddle roll, and body/tail swing!
-                const bobAmp = (isRun ? 0.20 : 0.095) * Math.min(1.6, sc);
+                const bobAmp = (isFast ? 0.20 : 0.095) * Math.min(1.6, sc);
                 stepBob = Math.abs(Math.sin(d.gaitPhase)) * bobAmp;
-                animRoll = Math.sin(d.gaitPhase) * (isRun ? 0.095 : 0.058);
-                animYawOff = Math.sin(d.gaitPhase) * (isRun ? 0.13 : 0.088);
-                animPitch = (isRun ? 0.10 : 0.015) + Math.cos(d.gaitPhase * 2.0) * (isRun ? 0.045 : 0.025);
+                animRoll = Math.sin(d.gaitPhase) * (isFast ? 0.10 : 0.058);
+                animYawOff = Math.sin(d.gaitPhase) * (isFast ? 0.14 : 0.088);
+                animPitch = (d.animState === 'charge' ? 0.26 : (isFast ? 0.10 : 0.015)) + Math.cos(d.gaitPhase * 2.0) * (isFast ? 0.045 : 0.025);
+              } else if (d.animState === 'tailSwing') {
+                // #3 Stegosaurus & #5 Ankylosaurus defensive tail swing!
+                const swingSpeed = 7.2;
+                d.gaitPhase = (d.gaitPhase || 0) + dt * swingSpeed;
+                animYawOff = Math.sin(d.gaitPhase) * 0.72; // Big dramatic sweeping tail whip!
+                animRoll = Math.cos(d.gaitPhase) * 0.09;
+                animPitch = -0.05 + Math.sin(d.gaitPhase * 0.5) * 0.05;
+                stepBob = Math.abs(Math.sin(d.gaitPhase)) * 0.08;
+
+                // Slowly stalk closer if player is mid-range
+                if (distToPlayer > (d.colR || 2.5) + 3.2 && distToPlayer < 26) {
+                  const sSpd = 2.8 * (0.7 + sc * 0.22);
+                  const nx = d.x + (dxP / distToPlayer) * sSpd * dt;
+                  const nz = d.z + (dzP / distToPlayer) * sSpd * dt;
+                  const hN = currentScene.sampleNormHeight ? currentScene.sampleNormHeight(nx, nz) : 0.5;
+                  if (hN >= TERRAIN_BANDS.SAND && hN < TERRAIN_BANDS.FOOTHILLS) {
+                    d.x = nx; d.z = nz;
+                    d.y = d.y + (currentScene.groundHeight(nx, nz) - d.y) * Math.min(1, dt * 8.0);
+                  }
+                }
+
+                // Close tail-whip collision damage (20% HP + knockback!)
+                if (d.attackCooldown <= 0 && distToPlayer < (d.colR || 2.5) + 4.4 && Math.abs(player.y - d.y) < 3.5 && (!currentScene.jeep || currentScene.jeep.seatIndex < 0)) {
+                  applyPlayerDamage(20);
+                  d.attackCooldown = 1.9;
+                  player.vx += (dxP / distToPlayer) * 18.0;
+                  player.vz += (dzP / distToPlayer) * 18.0;
+                  player.vy = Math.max(player.vy, 6.2);
+                }
+
+                // Periodically smash & launch an uprooted tree projectile toward the player!
+                if (d.treeThrowCooldown <= 0 && distToPlayer > 7.5 && distToPlayer < 48.0) {
+                  launchTreeProjectile(d);
+                  d.treeThrowCooldown = 4.2 + Math.random() * 2.0;
+                }
               } else if (d.animState === 'eat') {
-                // Herbivore grazing: small dinos dip down for grass; big dinos reach up for trees!
+                // Herbivore/omnivore grazing: small dinos dip down for grass; big dinos reach up for trees!
                 const tEat = worldTime * 4.4 + d.phase;
                 const isSmall = (d.scale < 1.8);
                 if (isSmall) {
@@ -9382,6 +9672,13 @@
         for (const d of firedDarts) {
           const dm = Mat4.trs(d.x, d.y, d.z, d.pitch, d.yaw, 0, 1.0);
           drawBatch(dartMesh, dm);
+        }
+      }
+      // Pass 4D: Flying Tree Projectiles launched by #3 Stegosaurus & #5 Ankylosaurus tail swings!
+      if (flyingTrees.length > 0 && currentScene.id === 'level1') {
+        for (const tr of flyingTrees) {
+          const tm = Mat4.trs(tr.x, tr.y, tr.z, tr.rx, tr.ry, tr.rz, 1.0);
+          drawBatch(flyingTreeMesh, tm);
         }
       }
 
