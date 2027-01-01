@@ -1618,6 +1618,26 @@
       </div>
     </div>
 
+    <!-- Mirror Character Customization Modal (Right-docked so mirror reflection stays visible!) -->
+    <div id="customize-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Customize Character" style="position:fixed;inset:0;z-index:38;display:flex;align-items:center;justify-content:flex-end;padding:24px 32px;background:rgba(10,8,6,0.22);pointer-events:auto;">
+      <div style="width:min(360px,92vw);max-height:88vh;display:flex;flex-direction:column;border-radius:16px;border:2.5px solid #d4a64a;background:linear-gradient(180deg,rgba(44,30,20,0.96) 0%,rgba(24,16,10,0.97) 100%);box-shadow:0 20px 52px rgba(0,0,0,0.62);overflow:hidden;font-family:system-ui,sans-serif;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1.5px solid rgba(212,166,74,0.35);">
+          <div style="font-size:16px;font-weight:900;color:#ffd97d;letter-spacing:0.4px;">CUSTOMIZE LOOK</div>
+          <button type="button" id="btn-customize-close" style="padding:5px 12px;border-radius:8px;border:1.5px solid #d4a64a;background:rgba(212,166,74,0.18);color:#ffe9b0;font-weight:800;font-size:11px;cursor:pointer;">Done (Esc)</button>
+        </div>
+        <div style="padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <div style="font-size:11px;font-weight:800;letter-spacing:0.8px;color:#e6c992;text-transform:uppercase;margin-bottom:8px;">Clothes Color</div>
+            <div id="custom-color-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;"></div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:800;letter-spacing:0.8px;color:#e6c992;text-transform:uppercase;margin-bottom:8px;">Headwear &amp; Masks</div>
+            <div id="custom-hat-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:7px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Pause Screen Overlay -->
     <div id="overlay" class="hidden">
       <div class="menu-card">
@@ -3381,8 +3401,6 @@
     const PlayerModel = (() => {
       // Built facing -Z (matching player.yaw = 0) with ground feet at y = 0
       const skin   = [0.92, 0.64, 0.46];
-      const khaki  = [0.70, 0.64, 0.42];
-      const shorts = [0.74, 0.68, 0.47];
       const hatCol = [0.68, 0.60, 0.39];
       const hatBnd = [0.32, 0.18, 0.10];
       const belt   = [0.36, 0.16, 0.09];
@@ -3394,119 +3412,298 @@
       const gold   = [0.94, 0.78, 0.22];
       const metal  = [0.75, 0.78, 0.82];
       const white  = [0.96, 0.96, 0.96];
+      const black  = [0.12, 0.13, 0.15];
 
-      // 1. Torso + Safari Shirt + Belt + Straps + Chest Compass + Expedition Backpack
-      const torso = new MeshBatch(textures.flatWhite);
-      // Hips / shorts waist
-      torso.addBox(0, 0.96, 0, 0.42, 0.18, 0.25, shorts, 1, 0.85);
-      // Dark brown belt + silver buckle
-      torso.addBox(0, 1.04, 0, 0.44, 0.065, 0.265, belt, 1, 0.85);
-      torso.addBox(0, 1.04, -0.138, 0.09, 0.075, 0.025, metal, 1, 0.9);
-      // Khaki safari shirt chest & upper torso
-      torso.addBox(0, 1.24, 0, 0.45, 0.35, 0.25, khaki, 1, 0.84);
-      // Open shirt collar V-neck & neck column
-      torso.addBox(0, 1.43, -0.02, 0.14, 0.10, 0.13, skin, 1, 0.86);
-      torso.addBox(-0.11, 1.42, -0.05, 0.10, 0.05, 0.16, khaki, 1, 0.9);
-      torso.addBox( 0.11, 1.42, -0.05, 0.10, 0.05, 0.16, khaki, 1, 0.9);
-      // Chest pocket (right side from viewer / character's right)
-      torso.addBox(-0.12, 1.29, -0.132, 0.11, 0.10, 0.02, [0.62, 0.56, 0.36], 1, 0.9);
-      // Yellow-gold compass + canteen pouch on left chest (matching reference!)
-      torso.addBox( 0.12, 1.24, -0.15, 0.09, 0.11, 0.07, [0.46, 0.48, 0.42], 1, 0.85);
-      torso.addBox( 0.12, 1.31, -0.155, 0.075, 0.075, 0.06, gold, 1, 0.92);
-      // Brown leather backpack shoulder straps
+      let curCloth = [0.70, 0.64, 0.42];
+      let curHeadwear = 'safari';
+
+      // Static torso details (belt, buckle, collar skin, compass, straps, backpack)
+      const torsoBase = new MeshBatch(textures.flatWhite);
+      torsoBase.addBox(0, 1.04, 0, 0.44, 0.065, 0.265, belt, 1, 0.85);
+      torsoBase.addBox(0, 1.04, -0.138, 0.09, 0.075, 0.025, metal, 1, 0.9);
+      torsoBase.addBox(0, 1.43, -0.02, 0.14, 0.10, 0.13, skin, 1, 0.86);
+      torsoBase.addBox( 0.12, 1.24, -0.15, 0.09, 0.11, 0.07, [0.46, 0.48, 0.42], 1, 0.85);
+      torsoBase.addBox( 0.12, 1.31, -0.155, 0.075, 0.075, 0.06, gold, 1, 0.92);
       for (const s of [-1, 1]) {
-        torso.addBox(s * 0.16, 1.24, -0.132, 0.048, 0.36, 0.025, belt, 1, 0.85);
-        torso.addBox(s * 0.16, 1.42,  0.00,  0.050, 0.03, 0.27,  belt, 1, 0.85);
+        torsoBase.addBox(s * 0.16, 1.24, -0.132, 0.048, 0.36, 0.025, belt, 1, 0.85);
+        torsoBase.addBox(s * 0.16, 1.42,  0.00,  0.050, 0.03, 0.27,  belt, 1, 0.85);
       }
-      // Olive-gray expedition backpack on back (+Z)
-      torso.addBox(0, 1.24, 0.21, 0.38, 0.44, 0.20, pack, 1, 0.80);
-      torso.addBox(0, 1.44, 0.21, 0.34, 0.09, 0.22, packDk, 1, 0.88);
-      torso.addBox(0, 1.12, 0.32, 0.24, 0.16, 0.07, packDk, 1, 0.82);
-      torso.upload();
+      torsoBase.addBox(0, 1.24, 0.21, 0.38, 0.44, 0.20, pack, 1, 0.80);
+      torsoBase.addBox(0, 1.44, 0.21, 0.34, 0.09, 0.22, packDk, 1, 0.88);
+      torsoBase.addBox(0, 1.12, 0.32, 0.24, 0.16, 0.07, packDk, 1, 0.82);
+      torsoBase.upload();
 
-      // 2. Articulated Head + Bushy Mustache/Goatee + Wide-Brim Khaki Explorer Hat (origin at neck pivot y=1.48)
-      const head = new MeshBatch(textures.flatWhite);
-      // Head skull
-      head.addBox(0, 0.13, 0, 0.25, 0.27, 0.25, skin, 1, 0.88);
-      // Ears
-      head.addBox(-0.14, 0.13, 0.01, 0.04, 0.08, 0.06, skin, 1, 0.85);
-      head.addBox( 0.14, 0.13, 0.01, 0.04, 0.08, 0.06, skin, 1, 0.85);
-      // Nose
-      head.addBox(0, 0.12, -0.14, 0.055, 0.075, 0.05, [0.88, 0.58, 0.41], 1, 0.88);
-      // Expressive eyes & dark eyebrows
+      // Dynamic cloth meshes (rebuilt cleanly whenever color changes)
+      let torsoCloth = null, armCloth = null, legCloth = null;
+      function rebuildCloth(col) {
+        const shade = (c, f) => [Math.min(1, c[0] * f), Math.min(1, c[1] * f), Math.min(1, c[2] * f)];
+        const shortsC = shade(col, 1.04);
+        const pocketC = shade(col, 0.86);
+
+        const tc = new MeshBatch(textures.flatWhite);
+        tc.addBox(0, 0.96, 0, 0.42, 0.18, 0.25, shortsC, 1, 0.85);
+        tc.addBox(0, 1.24, 0, 0.45, 0.35, 0.25, col, 1, 0.84);
+        tc.addBox(-0.11, 1.42, -0.05, 0.10, 0.05, 0.16, col, 1, 0.9);
+        tc.addBox( 0.11, 1.42, -0.05, 0.10, 0.05, 0.16, col, 1, 0.9);
+        tc.addBox(-0.12, 1.29, -0.132, 0.11, 0.10, 0.02, pocketC, 1, 0.9);
+        tc.upload();
+        torsoCloth = tc;
+
+        const ac = new MeshBatch(textures.flatWhite);
+        ac.addBox(0, -0.09, 0, 0.14, 0.20, 0.15, col, 1, 0.85);
+        ac.upload();
+        armCloth = ac;
+
+        const lc = new MeshBatch(textures.flatWhite);
+        lc.addBox(0, -0.18, 0, 0.18, 0.38, 0.20, shortsC, 1, 0.84);
+        lc.addBox(0, -0.22, 0.01, 0.20, 0.14, 0.12, pocketC, 1, 0.85);
+        lc.upload();
+        legCloth = lc;
+      }
+      rebuildCloth(curCloth);
+
+      // Static head base (skull, ears, nose, eyes, brows, mustache/goatee, hair)
+      const headBase = new MeshBatch(textures.flatWhite);
+      headBase.addBox(0, 0.13, 0, 0.25, 0.27, 0.25, skin, 1, 0.88);
+      headBase.addBox(-0.14, 0.13, 0.01, 0.04, 0.08, 0.06, skin, 1, 0.85);
+      headBase.addBox( 0.14, 0.13, 0.01, 0.04, 0.08, 0.06, skin, 1, 0.85);
+      headBase.addBox(0, 0.12, -0.14, 0.055, 0.075, 0.05, [0.88, 0.58, 0.41], 1, 0.88);
       for (const s of [-1, 1]) {
-        head.addBox(s * 0.062, 0.165, -0.126, 0.052, 0.042, 0.016, white, 1, 0.96);
-        head.addBox(s * 0.058, 0.165, -0.132, 0.026, 0.030, 0.016, hair, 1, 0.95);
-        head.addBox(s * 0.062, 0.205, -0.132, 0.065, 0.022, 0.02, hair, 1, 0.95);
+        headBase.addBox(s * 0.062, 0.165, -0.126, 0.052, 0.042, 0.016, white, 1, 0.96);
+        headBase.addBox(s * 0.058, 0.165, -0.132, 0.026, 0.030, 0.016, hair, 1, 0.95);
+        headBase.addBox(s * 0.062, 0.205, -0.132, 0.065, 0.022, 0.02, hair, 1, 0.95);
       }
-      // Iconic bushy dark mustache & goatee!
-      head.addBox(0, 0.072, -0.138, 0.15, 0.042, 0.036, hair, 1, 0.90);
-      head.addBox(-0.065, 0.055, -0.134, 0.042, 0.035, 0.03, hair, 1, 0.90);
-      head.addBox( 0.065, 0.055, -0.134, 0.042, 0.035, 0.03, hair, 1, 0.90);
-      head.addBox(0, 0.018, -0.128, 0.095, 0.048, 0.035, hair, 1, 0.88);
-      // Dark hair sides & back under hat
-      head.addBox(0, 0.19, 0.04, 0.265, 0.14, 0.20, hair, 1, 0.85);
-      // Wide-brim Khaki Explorer Hat!
-      head.addBox(0, 0.275, -0.01, 0.56, 0.04, 0.54, hatCol, 1, 0.85);
-      head.addBox(0, 0.305, -0.01, 0.30, 0.055, 0.31, hatBnd, 1, 0.88);
-      head.addBox(0, 0.375, -0.01, 0.27, 0.13, 0.28, hatCol, 1, 0.90);
-      head.addBox(0, 0.455, -0.01, 0.18, 0.05, 0.22, hatCol, 1, 0.94);
-      head.upload();
+      headBase.addBox(0, 0.072, -0.138, 0.15, 0.042, 0.036, hair, 1, 0.90);
+      headBase.addBox(-0.065, 0.055, -0.134, 0.042, 0.035, 0.03, hair, 1, 0.90);
+      headBase.addBox( 0.065, 0.055, -0.134, 0.042, 0.035, 0.03, hair, 1, 0.90);
+      headBase.addBox(0, 0.018, -0.128, 0.095, 0.048, 0.035, hair, 1, 0.88);
+      headBase.addBox(0, 0.19, 0.04, 0.265, 0.14, 0.20, hair, 1, 0.85);
+      headBase.upload();
 
-      // 3. Articulated Arms (origin at shoulder pivot, extending downward along -Y)
-      function buildArm() {
-        const a = new MeshBatch(textures.flatWhite);
-        // Short khaki safari sleeve
-        a.addBox(0, -0.09, 0, 0.14, 0.20, 0.15, khaki, 1, 0.85);
-        // Forearm
-        a.addBox(0, -0.28, -0.02, 0.105, 0.22, 0.105, skin, 1, 0.86);
-        // Dark watch/wristband
-        a.addBox(0, -0.38, -0.02, 0.115, 0.04, 0.115, hair, 1, 0.88);
-        // Hand
-        a.addBox(0, -0.45, -0.03, 0.10, 0.11, 0.09, skin, 1, 0.88);
-        a.upload();
-        return a;
-      }
-      const leftArm = buildArm();
-      const rightArm = buildArm();
+      // Static arms & legs base
+      const armBase = new MeshBatch(textures.flatWhite);
+      armBase.addBox(0, -0.28, -0.02, 0.105, 0.22, 0.105, skin, 1, 0.86);
+      armBase.addBox(0, -0.38, -0.02, 0.115, 0.04, 0.115, hair, 1, 0.88);
+      armBase.addBox(0, -0.45, -0.03, 0.10, 0.11, 0.09, skin, 1, 0.88);
+      armBase.upload();
 
-      // 4. Articulated Legs (origin at hip pivot y=0.90, extending to boot sole at y=-0.90)
-      function buildLeg() {
-        const l = new MeshBatch(textures.flatWhite);
-        // Khaki safari cargo shorts leg
-        l.addBox(0, -0.18, 0, 0.18, 0.38, 0.20, shorts, 1, 0.84);
-        // Side cargo pocket bump
-        l.addBox(0, -0.22, 0.01, 0.20, 0.14, 0.12, [0.66, 0.60, 0.40], 1, 0.85);
-        // Warm skin lower leg / calf
-        l.addBox(0, -0.50, 0.01, 0.125, 0.28, 0.13, skin, 1, 0.86);
-        // Brown leather explorer boot shaft & flared cuff
-        l.addBox(0, -0.68, 0.01, 0.155, 0.10, 0.16, [0.46, 0.25, 0.13], 1, 0.86);
-        l.addBox(0, -0.78, 0.00, 0.15, 0.16, 0.17, boot, 1, 0.82);
-        // Boot toe box & dark sole (bottom sits cleanly at -0.90!)
-        l.addBox(0, -0.845, -0.055, 0.155, 0.085, 0.24, boot, 1, 0.82);
-        l.addBox(0, -0.892, -0.05, 0.162, 0.024, 0.25, sole, 1, 0.85);
-        l.upload();
-        return l;
+      const legBase = new MeshBatch(textures.flatWhite);
+      legBase.addBox(0, -0.50, 0.01, 0.125, 0.28, 0.13, skin, 1, 0.86);
+      legBase.addBox(0, -0.68, 0.01, 0.155, 0.10, 0.16, [0.46, 0.25, 0.13], 1, 0.86);
+      legBase.addBox(0, -0.78, 0.00, 0.15, 0.16, 0.17, boot, 1, 0.82);
+      legBase.addBox(0, -0.845, -0.055, 0.155, 0.085, 0.24, boot, 1, 0.82);
+      legBase.addBox(0, -0.892, -0.05, 0.162, 0.024, 0.25, sole, 1, 0.85);
+      legBase.upload();
+
+      // Build all 10 custom low-poly headwear & mask meshes (origin at neck pivot y=1.48, front is -Z)
+      const headwearMeshes = (() => {
+        const make = (fn) => { const b = new MeshBatch(textures.flatWhite); fn(b); b.upload(); return b; };
+
+        // 1. Safari Hat (default)
+        const safari = make((b) => {
+          b.addBox(0, 0.275, -0.01, 0.56, 0.04, 0.54, hatCol, 1, 0.85);
+          b.addBox(0, 0.305, -0.01, 0.30, 0.055, 0.31, hatBnd, 1, 0.88);
+          b.addBox(0, 0.375, -0.01, 0.27, 0.13, 0.28, hatCol, 1, 0.90);
+          b.addBox(0, 0.455, -0.01, 0.18, 0.05, 0.22, hatCol, 1, 0.94);
+        });
+
+        // 2. Blue Surgical Face Mask (image_2)
+        const blue_surgical = make((b) => {
+          const ltBlue = [0.58, 0.86, 0.96], mdBlue = [0.38, 0.74, 0.90];
+          b.addBox(0, 0.068, -0.145, 0.24, 0.11, 0.045, ltBlue, 1, 0.94);
+          b.addBox(0, 0.088, -0.166, 0.22, 0.022, 0.014, mdBlue, 1, 0.90);
+          b.addBox(0, 0.052, -0.166, 0.22, 0.022, 0.014, mdBlue, 1, 0.90);
+          b.addBox(0, 0.116, -0.156, 0.16, 0.018, 0.025, white, 1, 0.96);
+          // Ear straps
+          for (const s of [-1, 1]) {
+            b.addBox(s * 0.138, 0.08, -0.06, 0.018, 0.022, 0.16, black, 1, 0.90);
+          }
+        });
+
+        // 3. Blue Crest Masquerade Mask (image_3)
+        const blue_masquerade = make((b) => {
+          const ice = [0.46, 0.82, 0.98], dBlue = [0.14, 0.44, 0.86], red = [0.92, 0.18, 0.18];
+          b.addBox(0, 0.17, -0.142, 0.29, 0.13, 0.036, ice, 1, 0.94);
+          b.addBox(0, 0.25, -0.144, 0.10, 0.065, 0.036, ice, 1, 0.96); // Center crest
+          b.addBox(0, 0.13, -0.146, 0.055, 0.095, 0.042, dBlue, 1, 0.90); // Nose ridge
+          for (const s of [-1, 1]) {
+            b.addBox(s * 0.155, 0.22, -0.142, 0.065, 0.065, 0.036, ice, 1, 0.94); // Winged tips
+            b.addBox(s * 0.068, 0.215, -0.162, 0.068, 0.020, 0.014, red, 1, 0.95); // Red brow accent
+            b.addBox(s * 0.068, 0.165, -0.162, 0.058, 0.042, 0.014, white, 1, 0.98); // Eye hole
+            b.addBox(s * 0.148, 0.17, -0.05, 0.016, 0.022, 0.18, dBlue, 1, 0.88); // Strap
+          }
+        });
+
+        // 4. Knight Great Helm (image_4)
+        const knight = make((b) => {
+          const steel = [0.68, 0.72, 0.75], steelDk = [0.46, 0.50, 0.54], red = [0.78, 0.12, 0.12];
+          b.addBox(0, 0.155, -0.005, 0.34, 0.37, 0.35, steel, 1, 0.88);
+          b.addBox(0, 0.345, -0.005, 0.30, 0.05, 0.31, steelDk, 1, 0.90);
+          // Bold red Crusader cross
+          b.addBox(0, 0.155, -0.185, 0.062, 0.32, 0.026, red, 1, 0.94);
+          b.addBox(0, 0.185, -0.185, 0.345, 0.062, 0.026, red, 1, 0.94);
+          // Dark visor eye slits
+          b.addBox(-0.085, 0.185, -0.194, 0.11, 0.026, 0.016, black, 1, 0.90);
+          b.addBox( 0.085, 0.185, -0.194, 0.11, 0.026, 0.016, black, 1, 0.90);
+        });
+
+        // 5. Cat Mask (image_5)
+        const cat = make((b) => {
+          const orange = [0.96, 0.58, 0.24];
+          b.addBox(0, 0.145, -0.144, 0.29, 0.17, 0.036, black, 1, 0.90);
+          for (const s of [-1, 1]) {
+            b.addBox(s * 0.10, 0.265, -0.142, 0.095, 0.095, 0.036, black, 1, 0.90);
+            b.addBox(s * 0.10, 0.262, -0.160, 0.055, 0.060, 0.016, orange, 1, 0.95);
+            b.addBox(s * 0.065, 0.162, -0.164, 0.062, 0.042, 0.014, white, 1, 0.98);
+            // Orange whiskers
+            b.addBox(s * 0.10, 0.108, -0.164, 0.075, 0.014, 0.014, orange, 1, 0.95);
+            b.addBox(s * 0.10, 0.082, -0.164, 0.070, 0.014, 0.014, orange, 1, 0.95);
+            b.addBox(s * 0.148, 0.145, -0.05, 0.016, 0.024, 0.18, black, 1, 0.88);
+          }
+          b.addBox(0, 0.112, -0.168, 0.048, 0.038, 0.022, orange, 1, 0.95); // Orange nose
+        });
+
+        // 6. White Swirl Mask with Blue & Red Lines (image_7)
+        const white_swirl = make((b) => {
+          const swBlue = [0.36, 0.44, 0.88], swRed = [0.92, 0.24, 0.36];
+          b.addBox(0, 0.135, -0.148, 0.28, 0.30, 0.044, white, 1, 0.96);
+          // Blue left crescent swirl
+          b.addBox(-0.078, 0.175, -0.172, 0.048, 0.16, 0.016, swBlue, 1, 0.94);
+          b.addBox(-0.055, 0.225, -0.172, 0.055, 0.045, 0.016, swBlue, 1, 0.94);
+          b.addBox(-0.068, 0.095, -0.172, 0.036, 0.06, 0.016, swBlue, 1, 0.94);
+          // Coral-red right crescent swirl
+          b.addBox(0.076, 0.115, -0.172, 0.048, 0.15, 0.016, swRed, 1, 0.94);
+          b.addBox(0.042, 0.045, -0.172, 0.095, 0.036, 0.016, swRed, 1, 0.94);
+          b.addBox(0.058, 0.175, -0.172, 0.052, 0.036, 0.016, swRed, 1, 0.94);
+        });
+
+        // 7. Fire Breathing Respirator Mask (image_8)
+        const respirator = make((b) => {
+          const slate = [0.22, 0.28, 0.35], steel = [0.58, 0.68, 0.78], red = [0.88, 0.20, 0.22], visor = [0.76, 0.88, 0.96];
+          b.addBox(0, 0.125, -0.135, 0.29, 0.26, 0.08, slate, 1, 0.88);
+          // Wide protective visor goggles
+          b.addBox(0, 0.185, -0.178, 0.26, 0.105, 0.032, steel, 1, 0.92);
+          b.addBox(0, 0.185, -0.194, 0.22, 0.075, 0.018, visor, 1, 0.96);
+          // Center front breather grille
+          b.addBox(0, 0.052, -0.188, 0.11, 0.095, 0.065, steel, 1, 0.90);
+          b.addBox(0, 0.052, -0.222, 0.082, 0.068, 0.016, black, 1, 0.88);
+          // Twin side filter canisters with red valve accents
+          for (const s of [-1, 1]) {
+            b.addBox(s * 0.148, 0.062, -0.162, 0.095, 0.115, 0.095, steel, 1, 0.90);
+            b.addBox(s * 0.196, 0.062, -0.162, 0.022, 0.055, 0.055, red, 1, 0.95);
+          }
+        });
+
+        // 8. Dinosaur Mask / Giganotosaurus ("dancer mask", image_9)
+        const dino_mask = make((b) => {
+          const sage = [0.68, 0.78, 0.70], sageDk = [0.42, 0.50, 0.44], eyeBlue = [0.32, 0.72, 0.86];
+          // Snout & brow ridge
+          b.addBox(0, 0.175, -0.20, 0.26, 0.16, 0.22, sage, 1, 0.90);
+          b.addBox(0, 0.155, -0.34, 0.18, 0.11, 0.14, sage, 1, 0.90);
+          // Lower jaw + open mouth gap
+          b.addBox(0, 0.042, -0.22, 0.21, 0.075, 0.20, sageDk, 1, 0.86);
+          // White teeth along upper snout
+          for (let tx = -0.07; tx <= 0.071; tx += 0.035) {
+            b.addBox(tx, 0.095, -0.32, 0.018, 0.038, 0.018, white, 1, 0.98);
+          }
+          // Wide expressive dino eyes with blue iris
+          for (const s of [-1, 1]) {
+            b.addBox(s * 0.125, 0.192, -0.195, 0.032, 0.085, 0.085, white, 1, 0.98);
+            b.addBox(s * 0.140, 0.192, -0.205, 0.016, 0.052, 0.042, eyeBlue, 1, 0.96);
+            b.addBox(s * 0.142, 0.245, -0.195, 0.038, 0.032, 0.11, sageDk, 1, 0.88);
+            // Head strap
+            b.addBox(s * 0.138, 0.175, -0.02, 0.018, 0.030, 0.22, hatCol, 1, 0.86);
+          }
+        });
+
+        // 9. Green Adventurer Cap (image_10)
+        const green_cap = make((b) => {
+          const grn = [0.22, 0.56, 0.16], grnDk = [0.15, 0.40, 0.11], blonde = [0.94, 0.78, 0.24];
+          b.addBox(0, 0.255, -0.01, 0.30, 0.09, 0.30, grnDk, 1, 0.88); // Folded brim band
+          b.addBox(0, 0.335, 0.02, 0.27, 0.13, 0.28, grn, 1, 0.90);
+          // Trailing pointed tail drooping behind (+Z)
+          b.addBox(0, 0.315, 0.20, 0.20, 0.12, 0.20, grn, 1, 0.88);
+          b.addBox(0, 0.215, 0.31, 0.14, 0.18, 0.14, grn, 1, 0.86);
+          b.addBox(0, 0.115, 0.37, 0.09, 0.12, 0.09, grnDk, 1, 0.84);
+          // Blonde side tufts peeking out
+          for (const s of [-1, 1]) {
+            b.addBox(s * 0.145, 0.175, -0.08, 0.045, 0.11, 0.065, blonde, 1, 0.94);
+          }
+        });
+
+        // 10. COMBINED Cowboy Hat with Gold Star + Skeleton Skull Mask (image.png + image_6.png!)
+        const cowboy_skull = make((b) => {
+          const leather = [0.54, 0.30, 0.14], leatherDk = [0.28, 0.14, 0.07], bone = [0.95, 0.94, 0.88];
+          // White Skeleton Skull Mask covering face
+          b.addBox(0, 0.145, -0.146, 0.275, 0.24, 0.052, bone, 1, 0.96);
+          b.addBox(0, 0.015, -0.146, 0.18, 0.075, 0.052, bone, 1, 0.94); // Blocky teeth jaw
+          // Dark jaw tooth gaps
+          for (const tx of [-0.045, 0.0, 0.045]) {
+            b.addBox(tx, 0.010, -0.174, 0.018, 0.052, 0.014, black, 1, 0.90);
+          }
+          // Big dark skull eye sockets & nose holes
+          for (const s of [-1, 1]) {
+            b.addBox(s * 0.065, 0.165, -0.174, 0.072, 0.075, 0.016, black, 1, 0.90);
+            b.addBox(s * 0.024, 0.095, -0.174, 0.024, 0.036, 0.016, black, 1, 0.90);
+          }
+          // Brown Leather Cowboy Hat on top!
+          b.addBox(0, 0.285, -0.01, 0.56, 0.038, 0.52, leather, 1, 0.88);
+          // Upturned cowboy side brims
+          b.addBox(-0.27, 0.335, -0.01, 0.05, 0.09, 0.44, leather, 1, 0.90);
+          b.addBox( 0.27, 0.335, -0.01, 0.05, 0.09, 0.44, leather, 1, 0.90);
+          b.addBox(0, 0.318, -0.01, 0.31, 0.055, 0.32, leatherDk, 1, 0.86); // Hat band
+          b.addBox(0, 0.405, -0.01, 0.28, 0.15, 0.30, leather, 1, 0.90);
+          b.addBox(0, 0.485, -0.01, 0.22, 0.04, 0.24, leatherDk, 1, 0.86);
+          // Bright Golden Sheriff Star badge on front crown!
+          b.addBox(0, 0.402, -0.172, 0.115, 0.048, 0.028, gold, 1, 0.98);
+          b.addBox(0, 0.402, -0.172, 0.048, 0.115, 0.028, gold, 1, 0.98);
+          b.addBox(0, 0.402, -0.180, 0.072, 0.072, 0.022, [1.0, 0.90, 0.38], 1, 0.99);
+        });
+
+        return {
+          safari, blue_surgical, blue_masquerade, knight, cat,
+          white_swirl, respirator, dino_mask, green_cap, cowboy_skull
+        };
+      })();
+
+      function setAppearance(colorRgb, headwearId) {
+        if (Array.isArray(colorRgb) && colorRgb.length === 3) {
+          curCloth = colorRgb;
+          rebuildCloth(curCloth);
+        }
+        if (headwearId && headwearMeshes[headwearId]) {
+          curHeadwear = headwearId;
+        }
       }
-      const leftLeg = buildLeg();
-      const rightLeg = buildLeg();
 
       function draw(px, py, pz, yaw, pitch, bobPhase, bobAmount, onGround, holdingBall) {
         const root = Mat4.trs(px, py, pz, 0, yaw, 0, 1.0);
         const swing = onGround ? Math.sin(bobPhase) * 0.52 * Math.min(1.2, bobAmount) : 0.28;
         const armSwing = onGround ? Math.sin(bobPhase) * 0.45 * Math.min(1.2, bobAmount) : -0.45;
         const headPitch = Math.max(-0.55, Math.min(0.55, pitch * 0.72));
-
-        drawBatch(torso, root);
-        drawBatch(head, Mat4.multiply(root, Mat4.trs(0, 1.48, 0, headPitch, 0, 0, 1)));
-        drawBatch(leftArm, Mat4.multiply(root, Mat4.trs(-0.30, 1.38, 0, -armSwing, 0, 0.10, 1)));
+        const headMat = Mat4.multiply(root, Mat4.trs(0, 1.48, 0, headPitch, 0, 0, 1));
+        const lArmMat = Mat4.multiply(root, Mat4.trs(-0.30, 1.38, 0, -armSwing, 0, 0.10, 1));
         const rArmPitch = holdingBall ? 0.95 : armSwing;
-        drawBatch(rightArm, Mat4.multiply(root, Mat4.trs( 0.30, 1.38, 0, rArmPitch, 0, -0.10, 1)));
-        drawBatch(leftLeg, Mat4.multiply(root, Mat4.trs(-0.125, 0.90, 0, swing, 0, 0, 1)));
-        drawBatch(rightLeg, Mat4.multiply(root, Mat4.trs( 0.125, 0.90, 0, -swing, 0, 0, 1)));
+        const rArmMat = Mat4.multiply(root, Mat4.trs( 0.30, 1.38, 0, rArmPitch, 0, -0.10, 1));
+        const lLegMat = Mat4.multiply(root, Mat4.trs(-0.125, 0.90, 0, swing, 0, 0, 1));
+        const rLegMat = Mat4.multiply(root, Mat4.trs( 0.125, 0.90, 0, -swing, 0, 0, 1));
+
+        drawBatch(torsoBase, root);
+        if (torsoCloth) drawBatch(torsoCloth, root);
+        drawBatch(headBase, headMat);
+        const hw = headwearMeshes[curHeadwear] || headwearMeshes.safari;
+        if (hw) drawBatch(hw, headMat);
+        drawBatch(armBase, lArmMat);
+        if (armCloth) drawBatch(armCloth, lArmMat);
+        drawBatch(armBase, rArmMat);
+        if (armCloth) drawBatch(armCloth, rArmMat);
+        drawBatch(legBase, lLegMat);
+        if (legCloth) drawBatch(legCloth, lLegMat);
+        drawBatch(legBase, rLegMat);
+        if (legCloth) drawBatch(legCloth, rLegMat);
       }
 
-      return { draw };
+      return { draw, setAppearance };
     })();
 
     // =========================================================================
@@ -7368,6 +7565,7 @@
             if (window.__pendingCaughtDinos) window.__pendingCaughtDinos.clear();
             window.__pendingCaughtStats = {};
             if (typeof trophyOpen !== 'undefined' && trophyOpen) closeTrophyCase(false);
+            if (typeof customizeOpen !== 'undefined' && customizeOpen) closeCustomize(false);
             updateMoneyHUD();
             renderLevelDinoIcons();
           }
@@ -7884,6 +8082,10 @@
           closeTrophyCase(true);
           return;
         }
+        if (typeof customizeOpen !== 'undefined' && customizeOpen) {
+          closeCustomize(true);
+          return;
+        }
         e.preventDefault();
         if (minimapOpen) {
           closeMinimap();
@@ -7992,6 +8194,10 @@
         }
         if (canUseTrophy()) {
           openTrophyCase();
+          return;
+        }
+        if (canUseMirror()) {
+          openCustomize();
           return;
         }
         if (checkAimingAtTablet()) {
@@ -9931,6 +10137,144 @@
       return dist <= (t.radius || 3.8);
     }
 
+    // =========================================================================
+    // MIRROR CHARACTER CUSTOMIZATION (8 Clothes Colors + 10 Headwear/Masks)
+    // =========================================================================
+    const APPEAR_KEY = 'my_dino_appearance_v1';
+    const OUTFIT_COLORS = [
+      { id: 'khaki',  name: 'Khaki',  hex: '#b3a36b', rgb: [0.70, 0.64, 0.42] },
+      { id: 'green',  name: 'Forest', hex: '#3f8a4c', rgb: [0.25, 0.54, 0.30] },
+      { id: 'red',    name: 'Crimson',hex: '#c43e3b', rgb: [0.77, 0.24, 0.23] },
+      { id: 'blue',   name: 'Ocean',  hex: '#3874b8', rgb: [0.22, 0.45, 0.72] },
+      { id: 'gold',   name: 'Gold',   hex: '#d9a82b', rgb: [0.85, 0.66, 0.17] },
+      { id: 'purple', name: 'Purple', hex: '#7b4ab5', rgb: [0.48, 0.29, 0.71] },
+      { id: 'black',  name: 'Dark',   hex: '#2f343b', rgb: [0.18, 0.20, 0.23] },
+      { id: 'white',  name: 'Sand',   hex: '#ddd8cc', rgb: [0.87, 0.85, 0.80] }
+    ];
+    const HEADWEAR_OPTIONS = [
+      { id: 'safari',          name: 'Safari Hat' },
+      { id: 'blue_surgical',   name: 'Blue Face Mask' },
+      { id: 'blue_masquerade', name: 'Blue Crest Mask' },
+      { id: 'knight',          name: 'Knight Helmet' },
+      { id: 'cat',             name: 'Cat Mask' },
+      { id: 'white_swirl',     name: 'Swirl Mask' },
+      { id: 'respirator',      name: 'Fire Respirator' },
+      { id: 'dino_mask',       name: 'Dinosaur Mask' },
+      { id: 'green_cap',       name: 'Green Hat' },
+      { id: 'cowboy_skull',    name: 'Cowboy + Skull' }
+    ];
+
+    function loadAppearance() {
+      try {
+        const raw = localStorage.getItem(APPEAR_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          return {
+            colorId: OUTFIT_COLORS.some(c => c.id === p.colorId) ? p.colorId : 'khaki',
+            headwearId: HEADWEAR_OPTIONS.some(h => h.id === p.headwearId) ? p.headwearId : 'safari'
+          };
+        }
+      } catch (_) {}
+      return { colorId: 'khaki', headwearId: 'safari' };
+    }
+
+    window.__playerAppearance = loadAppearance();
+    function applyPlayerAppearance() {
+      const colObj = OUTFIT_COLORS.find(c => c.id === window.__playerAppearance.colorId) || OUTFIT_COLORS[0];
+      if (typeof PlayerModel !== 'undefined' && PlayerModel.setAppearance) {
+        PlayerModel.setAppearance(colObj.rgb, window.__playerAppearance.headwearId);
+      }
+      try { localStorage.setItem(APPEAR_KEY, JSON.stringify(window.__playerAppearance)); } catch (_) {}
+    }
+    applyPlayerAppearance();
+
+    let customizeOpen = false;
+    const customizeOverlayEl = document.getElementById('customize-overlay');
+    const customColorGridEl  = document.getElementById('custom-color-grid');
+    const customHatGridEl    = document.getElementById('custom-hat-grid');
+    const btnCustomizeClose  = document.getElementById('btn-customize-close');
+
+    function renderCustomizeUI() {
+      if (customColorGridEl) {
+        customColorGridEl.innerHTML = '';
+        for (const c of OUTFIT_COLORS) {
+          const active = (window.__playerAppearance.colorId === c.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = c.name;
+          btn.style.cssText =
+            `height:36px;border-radius:9px;background:${c.hex};cursor:pointer;` +
+            `border:${active ? '3px solid #ffe46b' : '1.5px solid rgba(255,255,255,0.28)'};` +
+            `box-shadow:${active ? '0 0 10px rgba(255,228,107,0.55)' : 'none'};`;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            window.__playerAppearance.colorId = c.id;
+            applyPlayerAppearance();
+            renderCustomizeUI();
+          });
+          customColorGridEl.appendChild(btn);
+        }
+      }
+      if (customHatGridEl) {
+        customHatGridEl.innerHTML = '';
+        for (const h of HEADWEAR_OPTIONS) {
+          const active = (window.__playerAppearance.headwearId === h.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = h.name;
+          btn.style.cssText =
+            `padding:8px 8px;border-radius:9px;font-size:11px;font-weight:800;cursor:pointer;text-align:center;` +
+            `border:${active ? '2px solid #ffe46b' : '1px solid rgba(255,255,255,0.18)'};` +
+            `background:${active ? 'rgba(212,166,74,0.34)' : 'rgba(255,255,255,0.06)'};` +
+            `color:${active ? '#fff0bd' : '#e6d8c3'};`;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            window.__playerAppearance.headwearId = h.id;
+            applyPlayerAppearance();
+            renderCustomizeUI();
+          });
+          customHatGridEl.appendChild(btn);
+        }
+      }
+    }
+
+    function openCustomize() {
+      if (!customizeOverlayEl) return;
+      customizeOpen = true;
+      isPlaying = false;
+      renderCustomizeUI();
+      customizeOverlayEl.classList.remove('hidden');
+      crosshair.classList.remove('visible');
+      interactPrompt.classList.remove('visible');
+      try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
+    }
+
+    function closeCustomize(relock = true) {
+      if (!customizeOverlayEl) return;
+      customizeOpen = false;
+      customizeOverlayEl.classList.add('hidden');
+      if (relock) {
+        isPlaying = true;
+        crosshair.classList.add('visible');
+        requestLockSafe();
+      }
+    }
+
+    if (btnCustomizeClose) {
+      btnCustomizeClose.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeCustomize(true);
+      });
+    }
+
+    function canUseMirror() {
+      if (!currentScene || currentScene.id !== 'lobby' || !currentScene.mirror || !isPlaying || tabletOpen || trophyOpen || customizeOpen || transitioning) return false;
+      const m = currentScene.mirror;
+      return Math.hypot(player.x - m.x, player.z - m.z) <= 4.4;
+    }
+
+    renderCustomizeUI();
+
     updateMoneyHUD();
     renderLevelDinoIcons();
     renderTrophyCase();
@@ -10530,6 +10874,8 @@
           nextPrompt = 'boatWheel';
         } else if (canUseTrophy()) {
           nextPrompt = 'trophy';
+        } else if (canUseMirror()) {
+          nextPrompt = 'mirror';
         } else if (tab && checkAimingAtTablet()) {
           nextPrompt = 'tablet';
         } else if (currentScene.hoop && canPressResetButton()) {
@@ -10543,6 +10889,10 @@
         aimingAtTablet = (nextPrompt === 'tablet');
         if (nextPrompt === 'trophy') {
           interactPrompt.innerHTML = '<span class="keycap">E</span> View Trophies';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'mirror') {
+          interactPrompt.innerHTML = '<span class="keycap">E</span> Customize';
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
         } else if (nextPrompt === 'heliAttach') {
