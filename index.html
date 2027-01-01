@@ -134,10 +134,10 @@
 
     #interact-prompt {
       position: absolute;
-      bottom: 58px;
+      bottom: 112px;
       left: 50%;
       transform: translateX(-50%) translateY(6px);
-      background: rgba(12, 26, 40, 0.88);
+      background: rgba(12, 26, 40, 0.90);
       border: 2px solid #52ff7a;
       border-radius: 10px;
       padding: 8px 16px;
@@ -149,7 +149,7 @@
       opacity: 0;
       transition: opacity 0.14s ease, transform 0.14s ease;
       white-space: nowrap;
-      z-index: 8;
+      z-index: 22;
     }
 
     #interact-prompt.visible {
@@ -1496,13 +1496,14 @@
                 <div class="level-action">Start Level 1 &rarr;</div>
               </div>
 
-              <div class="level-card" data-level="Level 2 — Amber Canyon" aria-disabled="true">
+              <div class="level-card playable" id="btn-level-2" data-level="Level 2 — Amber Canyon" data-target="level2" role="button" tabindex="0">
                 <div class="level-card-top">
                   <span class="level-num" style="background:#c96c22;">Level 2</span>
-                  <span class="level-soon-pill">Coming Soon</span>
+                  <span class="level-ready-pill">Ready</span>
                 </div>
                 <div class="level-name">Amber Canyon</div>
-                <div class="level-action">Coming Soon</div>
+                <div class="level-dino-icons" id="level2-dino-icons" aria-label="Level 2 dinosaurs"></div>
+                <div class="level-action">Start Level 2 &rarr;</div>
               </div>
 
               <div class="level-card" data-level="Level 3 — Mossy Swamp" aria-disabled="true">
@@ -1716,8 +1717,9 @@
           <span id="fog-dens-value">100%</span>
         </div>
         <div style="margin-top:8px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
-          <button class="spawner-small-btn" id="btn-fog-toggle" style="min-width:110px;padding:6px 14px;font-size:12px;">Fog: ON</button>
-          <button class="spawner-small-btn" id="btn-dino-info-toggle" style="min-width:128px;padding:6px 14px;font-size:12px;">Dino Info: ON</button>
+          <button class="spawner-small-btn" id="btn-fog-toggle" style="min-width:100px;padding:6px 12px;font-size:12px;">Fog: ON</button>
+          <button class="spawner-small-btn" id="btn-dino-info-toggle" style="min-width:116px;padding:6px 12px;font-size:12px;">Dino Info: ON</button>
+          <button class="spawner-small-btn" id="btn-instant-sleep-toggle" style="min-width:126px;padding:6px 12px;font-size:12px;opacity:0.72;">1-Hit Sleep: OFF</button>
         </div>
       </div>
     </div>
@@ -5805,14 +5807,24 @@
       };
     }
 
-    function buildGrassWorldScene(seed = Math.floor(Math.random() * 900000) + 100000) {
-      const TERRAIN_HALF = 1080.0; // 2160m × 2160m (3× previous 720m × 720m) surrounded by dark Megalodon ocean
+    function buildGrassWorldScene(seed = Math.floor(Math.random() * 900000) + 100000, theme = 'fern') {
+      const isCanyon = (theme === 'canyon');
+      const TERRAIN_HALF = 1080.0; // 2160m × 2160m (same size for Level 1 & Level 2!)
       const TERRAIN_STEP = 15.0;   // 144 × 144 grid = 20,736 quads (fast & crisp WebGL1 performance)
       const WATER_Y = 0.0;
 
       const noiseA = makeNoise2D(seed);
       const forestNoise = makeNoise2D(seed ^ 0x5f3759df);
       const randWorld = mulberry32(seed);
+
+      // Level 2 Amber Canyon: guaranteed winding shallow river meandering across the island!
+      const riverPhase = randWorld() * Math.PI * 2;
+      function riverCenterX(z) {
+        return Math.sin(z * 0.0038 + riverPhase) * 210.0 + Math.cos(z * 0.0021 - riverPhase * 0.6) * 85.0;
+      }
+      function riverDist(x, z) {
+        return Math.abs(x - riverCenterX(z));
+      }
 
       // Guaranteed Dense Forest Biome parameters: placed randomly in the island interior
       const forestAngle = randWorld() * Math.PI * 2;
@@ -5823,6 +5835,7 @@
 
       // Smooth 0.0–1.0 weight inside the guaranteed dense Forest Biome
       function sampleForestBiome(x, z) {
+        if (isCanyon) return 0.0;
         const d = Math.hypot(x - forestCenterX, z - forestCenterZ) / forestRadius;
         if (d >= 1.18) return 0.0;
         const warp = (forestNoise(x * 0.006 + 3.1, z * 0.006 - 7.2) - 0.5) * 0.34;
@@ -5854,11 +5867,28 @@
           h += ((n3 - 0.5) * 0.08 + (n4 - 0.5) * 0.035) * landBlend * falloff;
         }
 
-        // Guaranteed Forest Biome blends land gently into undulating grass hills [0.42, 0.65]
-        const fBio = sampleForestBiome(x, z);
-        if (fBio > 0.0) {
-          const forestTarget = 0.44 + (n2 * 0.14 + n3 * 0.10);
-          h = h * (1.0 - fBio * 0.58) + forestTarget * (fBio * 0.58);
+        if (isCanyon) {
+          // Terraced canyon mesas & ridges (matching reference canyon map!)
+          if (h > TERRAIN_BANDS.SAND + 0.06 && d < 0.85) {
+            const steps = 6.0;
+            const terr = Math.round(h * steps) / steps;
+            h = h * 0.48 + terr * 0.52;
+          }
+          // Guaranteed winding shallow river carved across the island interior!
+          const rd = riverDist(x, z);
+          if (rd < 78.0 && d < 0.88) {
+            const rt = Math.max(0.0, Math.min(1.0, (rd - 28.0) / 50.0));
+            const rSmooth = rt * rt * (3 - 2 * rt);
+            const riverBedH = TERRAIN_BANDS.WATER - 0.022; // Shallow ~-0.53m bed so cars drive right through!
+            h = riverBedH * (1.0 - rSmooth) + h * rSmooth;
+          }
+        } else {
+          // Guaranteed Forest Biome blends land gently into undulating grass hills [0.42, 0.65]
+          const fBio = sampleForestBiome(x, z);
+          if (fBio > 0.0) {
+            const forestTarget = 0.44 + (n2 * 0.14 + n3 * 0.10);
+            h = h * (1.0 - fBio * 0.58) + forestTarget * (fBio * 0.58);
+          }
         }
 
         return Math.max(0.0, Math.min(1.0, h));
@@ -5911,6 +5941,8 @@
       }
 
       function isDarkWaterAt(x, z) {
+        // Deep Megalodon ocean is ONLY around the outside of the island, never inside the shallow canyon river!
+        if (isCanyon && Math.hypot(x / TERRAIN_HALF, z / TERRAIN_HALF) < 0.80 && riverDist(x, z) < 88.0) return false;
         return sampleNormHeight(x, z) < TERRAIN_BANDS.DARK_WATER;
       }
 
@@ -5960,7 +5992,28 @@
           const u1 = (gx + 1) * uvPerQuad, v1 = (gz + 1) * uvPerQuad;
 
           const isRockySlope = (maxN >= TERRAIN_BANDS.FOOTHILLS) || (maxN >= TERRAIN_BANDS.GRASS - 0.02 && (maxN - minN) >= 0.085);
-          if (avgN >= TERRAIN_BANDS.FOOTHILLS || isRockySlope) {
+          if (isCanyon) {
+            const canyonCliff = (maxN - minN) >= 0.055 || avgN >= TERRAIN_BANDS.FOOTHILLS;
+            const cCol = (h) => {
+              const stepBand = Math.sin(h * 26.0) * 0.06;
+              if (h < TERRAIN_BANDS.WATER + 0.012) {
+                return [0.76, 0.56, 0.36]; // Warm sandy river bed / seabed
+              }
+              if (canyonCliff) {
+                const s = 0.80 + Math.max(0, h - 0.30) * 0.55 + stepBand;
+                return [Math.min(1.18, s * 1.18), Math.min(1.00, s * 0.68), Math.min(0.80, s * 0.40)]; // Terracotta sandstone cliff
+              }
+              if (h >= TERRAIN_BANDS.GRASS) {
+                const s = 0.86 + (h - TERRAIN_BANDS.GRASS) * 0.45 + stepBand;
+                return [Math.min(1.18, s * 1.22), Math.min(1.05, s * 0.82), Math.min(0.82, s * 0.46)]; // High amber mesa rock
+              }
+              const s = 0.90 + (h - 0.35) * 0.42 + stepBand;
+              return [Math.min(1.20, s * 1.16), Math.min(1.06, s * 0.86), Math.min(0.80, s * 0.50)]; // Warm ochre canyon floor
+            };
+            const targetBatch = (canyonCliff || avgN >= TERRAIN_BANDS.GRASS) ? batches.mountain : batches.sand;
+            targetBatch.addTri(p00, p11, p10, [u0, v0], [u1, v1], [u1, v0], cCol(h00), cCol(h11), cCol(h10));
+            targetBatch.addTri(p00, p01, p11, [u0, v0], [u0, v1], [u1, v1], cCol(h00), cCol(h01), cCol(h11));
+          } else if (avgN >= TERRAIN_BANDS.FOOTHILLS || isRockySlope) {
             // Rocky brown mountains & steep cliff faces (never green!)
             const shade = (h) => {
               const s = 0.84 + Math.max(0, h - TERRAIN_BANDS.GRASS) * 1.15;
@@ -6003,13 +6056,16 @@
             const w10 = [x1, WATER_Y, z0];
             const w01 = [x0, WATER_Y, z1];
             const w11 = [x1, WATER_Y, z1];
-            if (avgN < TERRAIN_BANDS.DARK_WATER) {
+            const isInRiver = isCanyon && Math.hypot(mx / TERRAIN_HALF, mz / TERRAIN_HALF) < 0.80 && riverDist(mx, mz) < 88.0;
+            if (!isInRiver && avgN < TERRAIN_BANDS.DARK_WATER) {
               const dc = [0.96, 1.00, 1.10];
               batches.deepWater.addTri(w00, w11, w10, [u0, v0], [u1, v1], [u1, v0], dc, dc, dc);
               batches.deepWater.addTri(w00, w01, w11, [u0, v0], [u0, v1], [u1, v1], dc, dc, dc);
             } else {
               const nearEdge = Math.max(0, Math.min(1, (TERRAIN_BANDS.WATER - avgN) / (TERRAIN_BANDS.WATER - TERRAIN_BANDS.DARK_WATER)));
-              const sc = [1.08 - nearEdge * 0.24, 1.16 - nearEdge * 0.16, 1.22 - nearEdge * 0.08];
+              const sc = isInRiver
+                ? [0.68, 1.14, 1.24] // Bright clear shallow canyon river!
+                : [1.08 - nearEdge * 0.24, 1.16 - nearEdge * 0.16, 1.22 - nearEdge * 0.08];
               batches.water.addTri(w00, w11, w10, [u0, v0], [u1, v1], [u1, v0], sc, sc, sc);
               batches.water.addTri(w00, w01, w11, [u0, v0], [u0, v1], [u1, v1], sc, sc, sc);
             }
@@ -6263,27 +6319,29 @@
         return 2.60 + randWorld() * 1.25;                // Towering ancient forest giants
       }
 
-      // 1) Guaranteed DENSE Forest Biome (tight spacing, lots of mixed-size trees!)
-      let densePlaced = 0;
-      for (let i = 0; i < 2400 && densePlaced < 380; i++) {
-        const ang = randWorld() * Math.PI * 2;
-        const rad = Math.sqrt(randWorld()) * forestRadius * 1.04;
-        const tx = forestCenterX + Math.cos(ang) * rad;
-        const tz = forestCenterZ + Math.sin(ang) * rad;
-        if (sampleForestBiome(tx, tz) < 0.18) continue;
-        const scale = pickVariedTreeScale();
-        const spacing = 8.2 + scale * 1.8;
-        if (tryPlaceTree(tx, tz, scale, spacing)) densePlaced++;
-      }
+      // 1) Guaranteed DENSE Forest Biome (tight spacing, lots of mixed-size trees!) — Level 1 only
+      if (!isCanyon) {
+        let densePlaced = 0;
+        for (let i = 0; i < 2400 && densePlaced < 380; i++) {
+          const ang = randWorld() * Math.PI * 2;
+          const rad = Math.sqrt(randWorld()) * forestRadius * 1.04;
+          const tx = forestCenterX + Math.cos(ang) * rad;
+          const tz = forestCenterZ + Math.sin(ang) * rad;
+          if (sampleForestBiome(tx, tz) < 0.18) continue;
+          const scale = pickVariedTreeScale();
+          const spacing = 8.2 + scale * 1.8;
+          if (tryPlaceTree(tx, tz, scale, spacing)) densePlaced++;
+        }
 
-      // 2) Additional natural forest groves across the rest of the 2160×2160 island
-      for (let i = 0; i < 2200 && placedTrees.length < 700; i++) {
-        const tx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.78);
-        const tz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.78);
-        const fn = sampleForestNoise(tx, tz);
-        if (fn < 0.50 && randWorld() > 0.10) continue;
-        const scale = pickVariedTreeScale();
-        tryPlaceTree(tx, tz, scale, 11.5 + scale * 2.0);
+        // 2) Additional natural forest groves across the rest of the 2160×2160 island
+        for (let i = 0; i < 2200 && placedTrees.length < 700; i++) {
+          const tx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.78);
+          const tz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.78);
+          const fn = sampleForestNoise(tx, tz);
+          if (fn < 0.50 && randWorld() > 0.10) continue;
+          const scale = pickVariedTreeScale();
+          tryPlaceTree(tx, tz, scale, 11.5 + scale * 2.0);
+        }
       }
 
       // 7D. Boulders: Gray rocks ONLY in grass/sand area, Brown rocks ONLY on mountains/foothills
@@ -6293,16 +6351,19 @@
         const hn = sampleNormHeight(rx, rz);
         if (hn < TERRAIN_BANDS.WATER + 0.015 || hn > 0.96) continue;
         if (Math.hypot(rx - spawnX, rz - spawnZ) < 12.0) continue;
+        if (isCanyon && riverDist(rx, rz) < 42.0) continue;
         const gy = sampleGroundHeight(rx, rz);
         const sizeRoll = randWorld();
         const sx = sizeRoll < 0.45 ? (0.7 + randWorld() * 0.8) : (sizeRoll < 0.84 ? (1.6 + randWorld() * 1.8) : (3.2 + randWorld() * 2.6));
         const sy = sx * (0.52 + randWorld() * 0.34);
         const sz = sx * (0.78 + randWorld() * 0.44);
-        const isMountain = hn >= TERRAIN_BANDS.GRASS;
+        const isMountain = isCanyon ? true : (hn >= TERRAIN_BANDS.GRASS);
         const shade = 0.86 + randWorld() * 0.24;
-        const tint = isMountain
-          ? [1.04 * shade, 0.88 * shade, 0.74 * shade]
-          : [0.90 * shade, 0.94 * shade, 1.00 * shade];
+        const tint = isCanyon
+          ? [1.14 * shade, 0.76 * shade, 0.46 * shade]
+          : (isMountain
+              ? [1.04 * shade, 0.88 * shade, 0.74 * shade]
+              : [0.90 * shade, 0.94 * shade, 1.00 * shade]);
         const targetBatch = isMountain ? batches.mountain : batches.stone;
         targetBatch.addRock(rx, gy + sy * 0.34, rz, sx, sy, sz, tint, randWorld);
         colliders.push({
@@ -6313,7 +6374,7 @@
         });
       }
 
-      // 7D-2. Jagged Brown Rock Outcrops Sticking Out of Mountains (brown ONLY on mountains!)
+      // 7D-2. Jagged Brown/Amber Rock Outcrops Sticking Out of Mountains & Canyon Mesas
       let mtnRocks = 0;
       for (let i = 0; i < 3200 && mtnRocks < 360; i++) {
         const rx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.74);
@@ -6325,7 +6386,9 @@
         const sy = 4.8 + randWorld() * 8.8;
         const sz = 3.8 + randWorld() * 6.8;
         const shade = 0.72 + randWorld() * 0.38;
-        const col = [1.04 * shade, 0.86 * shade, 0.72 * shade];
+        const col = isCanyon
+          ? [1.16 * shade, 0.70 * shade, 0.40 * shade]
+          : [1.04 * shade, 0.86 * shade, 0.72 * shade];
         // Brown mountain rock batch only — sink partially so it juts out naturally from slopes
         batches.mountain.addRock(rx, gy + sy * 0.14, rz, sx, sy, sz, col, randWorld);
         colliders.push({
@@ -6337,106 +6400,173 @@
         mtnRocks++;
       }
 
-      // 7E. Walkthrough Leafy Bushes (NO colliders — step right through them!)
-      for (let i = 0; i < 260; i++) {
-        const bx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.76);
-        const bz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.76);
-        const hn = sampleNormHeight(bx, bz);
-        if (hn < TERRAIN_BANDS.SAND + 0.015 || hn >= TERRAIN_BANDS.GRASS + 0.06) continue;
-        const gy = sampleGroundHeight(bx, bz);
-        const s = 0.75 + randWorld() * 0.95;
-        const shade = 0.78 + randWorld() * 0.34;
-        const lobes = 2 + Math.floor(randWorld() * 2);
-        for (let l = 0; l < lobes; l++) {
-          const ox = (randWorld() - 0.5) * 0.95 * s;
-          const oz = (randWorld() - 0.5) * 0.95 * s;
-          const lr = (0.58 + randWorld() * 0.38) * s;
-          const lh = (0.68 + randWorld() * 0.52) * s;
-          batches.foliage.addCone(
-            bx + ox, gy - 0.08, bz + oz,
-            lr, lh, 5,
-            [0.54 * shade, 0.80 * shade, 0.50 * shade],
-            [0.86 * shade, 1.10 * shade, 0.72 * shade]
-          );
+      // 7E. Walkthrough Leafy Bushes (NO colliders) + Level 2 Amber Canyon Berry Bushes!
+      const canyonBerries = [];
+      if (isCanyon) {
+        const targetBushes = 380;
+        let placedBushes = 0;
+        for (let i = 0; i < 2400 && placedBushes < targetBushes; i++) {
+          const bx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.76);
+          const bz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.76);
+          const hn = sampleNormHeight(bx, bz);
+          if (hn < TERRAIN_BANDS.WATER + 0.018 || hn >= TERRAIN_BANDS.GRASS + 0.08) continue;
+          if (Math.hypot(bx - spawnX, bz - spawnZ) < 16.0) continue;
+          if (riverDist(bx, bz) < 34.0) continue;
+          const gy = sampleGroundHeight(bx, bz);
+          const s = 1.05 + randWorld() * 1.15;
+          const shade = 0.84 + randWorld() * 0.28;
+          // Bright yellow-green multi-lobe low-poly canyon bush matching reference image
+          const lobes = 4 + Math.floor(randWorld() * 3);
+          for (let l = 0; l < lobes; l++) {
+            const ang = (l / lobes) * Math.PI * 2 + randWorld() * 0.5;
+            const dist = (l === 0 ? 0 : (0.55 + randWorld() * 0.45) * s);
+            const ox = Math.cos(ang) * dist;
+            const oz = Math.sin(ang) * dist;
+            const lr = (0.72 + randWorld() * 0.42) * s * (l === 0 ? 1.15 : 0.90);
+            const lh = (0.85 + randWorld() * 0.55) * s * (l === 0 ? 1.18 : 0.88);
+            const bCol = [0.58 * shade, 0.88 * shade, 0.20 * shade];
+            const tCol = [0.84 * shade, 1.08 * shade, 0.30 * shade];
+            batches.foliage.addCone(bx + ox, gy - 0.10, bz + oz, lr, lh, 6, bCol, tCol);
+          }
+          // Spawn 1–3 blueberries on the bush (~38% are subtle poison berries with greenish bottom!)
+          if (randWorld() < 0.78) {
+            const bCount = 1 + Math.floor(randWorld() * 3);
+            for (let bi = 0; bi < bCount; bi++) {
+              const bang = randWorld() * Math.PI * 2;
+              const br = (0.68 + randWorld() * 0.48) * s;
+              const berryX = bx + Math.cos(bang) * br;
+              const berryZ = bz + Math.sin(bang) * br;
+              const berryY = gy + (0.42 + randWorld() * 0.62) * s;
+              canyonBerries.push({
+                x: berryX,
+                y: berryY,
+                z: berryZ,
+                poison: randWorld() < 0.38,
+                picked: false
+              });
+            }
+          }
+          placedBushes++;
+        }
+        // Guarantee a cluster of berry bushes right ahead of the southern boat ramp for easy discovery!
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI - Math.PI * 0.5;
+          const bx = spawnX + Math.sin(ang) * (24 + (i % 2) * 14);
+          const bz = spawnZ - 58 - (i % 3) * 12;
+          const hn = sampleNormHeight(bx, bz);
+          if (hn < TERRAIN_BANDS.WATER + 0.015) continue;
+          const gy = sampleGroundHeight(bx, bz);
+          const s = 1.25;
+          for (let l = 0; l < 5; l++) {
+            const la = (l / 5) * Math.PI * 2;
+            const ld = l === 0 ? 0 : 0.72 * s;
+            batches.foliage.addCone(bx + Math.cos(la) * ld, gy - 0.10, bz + Math.sin(la) * ld, 0.9 * s, 1.15 * s, 6, [0.58, 0.88, 0.20], [0.84, 1.08, 0.30]);
+          }
+          canyonBerries.push({ x: bx + 0.85, y: gy + 0.85, z: bz - 0.65, poison: false, picked: false });
+          canyonBerries.push({ x: bx - 0.85, y: gy + 0.78, z: bz + 0.65, poison: true, picked: false });
+        }
+      } else {
+        for (let i = 0; i < 260; i++) {
+          const bx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.76);
+          const bz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.76);
+          const hn = sampleNormHeight(bx, bz);
+          if (hn < TERRAIN_BANDS.SAND + 0.015 || hn >= TERRAIN_BANDS.GRASS + 0.06) continue;
+          const gy = sampleGroundHeight(bx, bz);
+          const s = 0.75 + randWorld() * 0.95;
+          const shade = 0.78 + randWorld() * 0.34;
+          const lobes = 2 + Math.floor(randWorld() * 2);
+          for (let l = 0; l < lobes; l++) {
+            const ox = (randWorld() - 0.5) * 0.95 * s;
+            const oz = (randWorld() - 0.5) * 0.95 * s;
+            const lr = (0.58 + randWorld() * 0.38) * s;
+            const lh = (0.68 + randWorld() * 0.52) * s;
+            batches.foliage.addCone(
+              bx + ox, gy - 0.08, bz + oz,
+              lr, lh, 5,
+              [0.54 * shade, 0.80 * shade, 0.50 * shade],
+              [0.86 * shade, 1.10 * shade, 0.72 * shade]
+            );
+          }
         }
       }
 
-      // 7F. Lush Over-the-Head Tall Arching Grass Meadows (STRICTLY in grass area, NO colliders!)
-      // Double-sided curved ribbon blades rising 2.0m–3.2m tall (above player's 1.72m eye height)
-      function addTallGrassBlade(bx, by, bz, angle, width, height, bend, baseCol, midCol, tipCol) {
-        const dx = Math.cos(angle), dz = Math.sin(angle);   // Arch outward direction
-        const px = -dz, pz = dx;                            // Sideways ribbon width axis
-        const w0 = width * 0.5;
-        const w1 = width * 0.38;
+      // 7F. Lush Over-the-Head Tall Arching Grass Meadows (Level 1 only — Amber Canyon uses bushes!)
+      if (!isCanyon) {
+        function addTallGrassBlade(bx, by, bz, angle, width, height, bend, baseCol, midCol, tipCol) {
+          const dx = Math.cos(angle), dz = Math.sin(angle);   // Arch outward direction
+          const px = -dz, pz = dx;                            // Sideways ribbon width axis
+          const w0 = width * 0.5;
+          const w1 = width * 0.38;
 
-        const bL = [bx - px * w0, by - 0.14, bz - pz * w0];
-        const bR = [bx + px * w0, by - 0.14, bz + pz * w0];
+          const bL = [bx - px * w0, by - 0.14, bz - pz * w0];
+          const bR = [bx + px * w0, by - 0.14, bz + pz * w0];
 
-        const mx = bx + dx * (bend * 0.34);
-        const my = by + height * 0.54;
-        const mz = bz + dz * (bend * 0.34);
-        const mL = [mx - px * w1, my, mz - pz * w1];
-        const mR = [mx + px * w1, my, mz + pz * w1];
+          const mx = bx + dx * (bend * 0.34);
+          const my = by + height * 0.54;
+          const mz = bz + dz * (bend * 0.34);
+          const mL = [mx - px * w1, my, mz - pz * w1];
+          const mR = [mx + px * w1, my, mz + pz * w1];
 
-        const tip = [bx + dx * bend, by + height, bz + dz * bend];
+          const tip = [bx + dx * bend, by + height, bz + dz * bend];
 
-        tallGrassBatch.addTri(bL, bR, mR, [0, 1], [1, 1], [1, 0.45], baseCol, baseCol, midCol);
-        tallGrassBatch.addTri(bL, mR, mL, [0, 1], [1, 0.45], [0, 0.45], baseCol, midCol, midCol);
-        tallGrassBatch.addTri(mL, mR, tip, [0, 0.45], [1, 0.45], [0.5, 0], midCol, midCol, tipCol);
-      }
-
-      function populateTallGrassMeadow(cx, cz, radius, bladeCount) {
-        for (let i = 0; i < bladeCount; i++) {
-          const ang = randWorld() * Math.PI * 2;
-          const dist = Math.sqrt(randWorld()) * radius;
-          const gx = cx + Math.cos(ang) * dist;
-          const gz = cz + Math.sin(ang) * dist;
-          const hn = sampleNormHeight(gx, gz);
-          // STRICTLY inside the grass area (no sand beaches, no foothills, no mountains!)
-          if (hn < TERRAIN_BANDS.SAND || hn >= TERRAIN_BANDS.GRASS) continue;
-          const gy = sampleGroundHeight(gx, gz);
-          const edgeFade = Math.max(0.65, 1.0 - (dist / radius) * 0.24);
-          const h = (2.0 + randWorld() * 1.15) * edgeFade;  // Half-height lush tall grass!
-          const w = 0.54 + randWorld() * 0.36;
-          const bend = (0.55 + randWorld() * 0.80) * edgeFade;
-          const bladeAngle = randWorld() * Math.PI * 2;
-          const sun = 0.78 + randWorld() * 0.36;
-          const goldTip = randWorld() > 0.35 ? 1.18 : 0.96;
-          const baseCol = [0.22 * sun, 0.42 * sun, 0.16 * sun];
-          const midCol  = [0.46 * sun, 0.72 * sun, 0.22 * sun];
-          const tipCol  = [0.82 * sun * goldTip, 0.96 * sun * goldTip, 0.30 * sun];
-          addTallGrassBlade(gx, gy, gz, bladeAngle, w, h, bend, baseCol, midCol, tipCol);
+          tallGrassBatch.addTri(bL, bR, mR, [0, 1], [1, 1], [1, 0.45], baseCol, baseCol, midCol);
+          tallGrassBatch.addTri(bL, mR, mL, [0, 1], [1, 0.45], [0, 0.45], baseCol, midCol, midCol);
+          tallGrassBatch.addTri(mL, mR, tip, [0, 0.45], [1, 0.45], [0.5, 0], midCol, midCol, tipCol);
         }
-      }
 
-      // 1) Guaranteed extra-dense Tall Grass Meadows right ahead of the southern beach!
-      const fwdX = -Math.sin(spawnYaw), fwdZ = -Math.cos(spawnYaw);
-      populateTallGrassMeadow(spawnX + fwdX * 48.0, spawnZ + fwdZ * 48.0, 36.0, 1400);
-      populateTallGrassMeadow(spawnX + fwdX * 72.0 + fwdZ * 26.0, spawnZ + fwdZ * 72.0 - fwdX * 26.0, 36.0, 1100);
-      populateTallGrassMeadow(spawnX + fwdX * 70.0 - fwdZ * 26.0, spawnZ + fwdZ * 70.0 + fwdX * 26.0, 34.0, 1100);
+        function populateTallGrassMeadow(cx, cz, radius, bladeCount) {
+          for (let i = 0; i < bladeCount; i++) {
+            const ang = randWorld() * Math.PI * 2;
+            const dist = Math.sqrt(randWorld()) * radius;
+            const gx = cx + Math.cos(ang) * dist;
+            const gz = cz + Math.sin(ang) * dist;
+            const hn = sampleNormHeight(gx, gz);
+            // STRICTLY inside the grass area (no sand beaches, no foothills, no mountains!)
+            if (hn < TERRAIN_BANDS.SAND || hn >= TERRAIN_BANDS.GRASS) continue;
+            const gy = sampleGroundHeight(gx, gz);
+            const edgeFade = Math.max(0.65, 1.0 - (dist / radius) * 0.24);
+            const h = (2.0 + randWorld() * 1.15) * edgeFade;  // Half-height lush tall grass!
+            const w = 0.54 + randWorld() * 0.36;
+            const bend = (0.55 + randWorld() * 0.80) * edgeFade;
+            const bladeAngle = randWorld() * Math.PI * 2;
+            const sun = 0.78 + randWorld() * 0.36;
+            const goldTip = randWorld() > 0.35 ? 1.18 : 0.96;
+            const baseCol = [0.22 * sun, 0.42 * sun, 0.16 * sun];
+            const midCol  = [0.46 * sun, 0.72 * sun, 0.22 * sun];
+            const tipCol  = [0.82 * sun * goldTip, 0.96 * sun * goldTip, 0.30 * sun];
+            addTallGrassBlade(gx, gy, gz, bladeAngle, w, h, bend, baseCol, midCol, tipCol);
+          }
+        }
 
-      // 2) Sweep of 240 lush dense Tall Grass Meadows (~3× coverage!) strictly inside grass area
-      let meadowCount = 0;
-      for (let i = 0; i < 1100 && meadowCount < 240; i++) {
-        const mx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
-        const mz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
-        const hn = sampleNormHeight(mx, mz);
-        if (hn < TERRAIN_BANDS.SAND + 0.01 || hn >= TERRAIN_BANDS.GRASS - 0.01) continue;
-        const rad = 26.0 + randWorld() * 32.0;
-        const countBlades = Math.round(190 + randWorld() * 140);
-        populateTallGrassMeadow(mx, mz, rad, countBlades);
-        meadowCount++;
-      }
+        // 1) Guaranteed extra-dense Tall Grass Meadows right ahead of the southern beach!
+        const fwdX = -Math.sin(spawnYaw), fwdZ = -Math.cos(spawnYaw);
+        populateTallGrassMeadow(spawnX + fwdX * 48.0, spawnZ + fwdZ * 48.0, 36.0, 1400);
+        populateTallGrassMeadow(spawnX + fwdX * 72.0 + fwdZ * 26.0, spawnZ + fwdZ * 72.0 - fwdX * 26.0, 36.0, 1100);
+        populateTallGrassMeadow(spawnX + fwdX * 70.0 - fwdZ * 26.0, spawnZ + fwdZ * 70.0 + fwdX * 26.0, 34.0, 1100);
 
-      // 3) Subtle wildflowers scattered lightly outside tall grass meadows
-      for (let i = 0; i < 240; i++) {
-        const fx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
-        const fz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
-        const hn = sampleNormHeight(fx, fz);
-        if (hn < TERRAIN_BANDS.SAND + 0.015 || hn >= TERRAIN_BANDS.GRASS) continue;
-        const gy = sampleGroundHeight(fx, fz);
-        const topCol = randWorld() > 0.5 ? [1.35, 1.25, 0.45] : [1.35, 0.65, 0.65];
-        batches.foliage.addCone(fx, gy - 0.06, fz, 0.28, 0.52, 4, [0.58, 0.88, 0.48], topCol);
+        // 2) Sweep of 240 lush dense Tall Grass Meadows (~3× coverage!) strictly inside grass area
+        let meadowCount = 0;
+        for (let i = 0; i < 1100 && meadowCount < 240; i++) {
+          const mx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
+          const mz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
+          const hn = sampleNormHeight(mx, mz);
+          if (hn < TERRAIN_BANDS.SAND + 0.01 || hn >= TERRAIN_BANDS.GRASS - 0.01) continue;
+          const rad = 26.0 + randWorld() * 32.0;
+          const countBlades = Math.round(190 + randWorld() * 140);
+          populateTallGrassMeadow(mx, mz, rad, countBlades);
+          meadowCount++;
+        }
+
+        // 3) Subtle wildflowers scattered lightly outside tall grass meadows
+        for (let i = 0; i < 240; i++) {
+          const fx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
+          const fz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
+          const hn = sampleNormHeight(fx, fz);
+          if (hn < TERRAIN_BANDS.SAND + 0.015 || hn >= TERRAIN_BANDS.GRASS) continue;
+          const gy = sampleGroundHeight(fx, fz);
+          const topCol = randWorld() > 0.5 ? [1.35, 1.25, 0.45] : [1.35, 0.65, 0.65];
+          batches.foliage.addCone(fx, gy - 0.06, fz, 0.28, 0.52, 4, [0.58, 0.88, 0.48], topCol);
+        }
       }
 
       const batchList = Object.values(batches);
@@ -6444,12 +6574,13 @@
 
       const maxPos = TERRAIN_HALF - 12.0;
       return {
-        id: 'level1',
+        id: isCanyon ? 'level2' : 'level1',
+        theme: isCanyon ? 'canyon' : 'fern',
         seed,
         terrainHalf: TERRAIN_HALF,
-        forestBiome: { x: forestCenterX, z: forestCenterZ, radius: forestRadius },
-        hudName: 'LEVEL 1: FERN ISLAND',
-        pauseSub: 'Level 1: Fern Island (Seed ' + seed + ')<br />Mouse is free &mdash; camera is paused',
+        forestBiome: isCanyon ? null : { x: forestCenterX, z: forestCenterZ, radius: forestRadius },
+        hudName: isCanyon ? 'LEVEL 2: AMBER CANYON' : 'LEVEL 1: FERN ISLAND',
+        pauseSub: (isCanyon ? 'Level 2: Amber Canyon (Seed ' : 'Level 1: Fern Island (Seed ') + seed + ')<br />Mouse is free &mdash; camera is paused',
         hasSky: true,
         waterLevel: WATER_Y,
         sampleNormHeight,
@@ -6457,6 +6588,7 @@
         sampleForestBiome,
         treeDots,
         worldTrees,
+        berries: canyonBerries,
         isDarkWater: (x, z) => boatObj.isOnBoat(x, z) ? false : isDarkWaterAt(x, z),
         boat: boatObj,
         jeep: (!window.__missionLoadout || window.__missionLoadout.bringCar) ? {
@@ -6518,22 +6650,26 @@
           return arr;
         })(),
         megalodonMesh: sharedMegalodonMesh,
-        clearColor: [0.45, 0.77, 0.98, 1.0],
-        fogColor: new Float32Array([0.58, 0.83, 0.99]),
+        clearColor: isCanyon ? [0.68, 0.80, 0.94, 1.0] : [0.45, 0.77, 0.98, 1.0],
+        fogColor: new Float32Array(isCanyon ? [0.84, 0.76, 0.66] : [0.58, 0.83, 0.99]),
         fogStart: 140.0,
         fogRange: 22.0,
         sunDir: new Float32Array([0.48, 0.82, 0.34]),
-        ambientLow: new Float32Array([0.42, 0.50, 0.62]),
-        ambientHigh: new Float32Array([0.68, 0.78, 0.90]),
+        ambientLow: new Float32Array(isCanyon ? [0.56, 0.44, 0.34] : [0.42, 0.50, 0.62]),
+        ambientHigh: new Float32Array(isCanyon ? [0.86, 0.76, 0.62] : [0.68, 0.78, 0.90]),
         bounds: { minX: -maxPos, maxX: maxPos, minZ: -maxPos, maxZ: maxPos },
         spawn: { x: spawnX, z: spawnZ, yaw: spawnYaw, pitch: -0.02 },
         groundHeight: (x, z) => Math.max(sampleGroundHeight(x, z), boatObj.sampleDeckHeight(x, z)),
-        defaultGroundMat: 'grass',
+        defaultGroundMat: isCanyon ? 'sand' : 'grass',
         batches: batchList,
         colliders,
         dinos: [], // No auto-spawned dinosaurs — spawn any dinosaur via Pause → Dinosaurs!
         tablet: null
       };
+    }
+
+    function isMissionScene(s) {
+      return !!(s && (s.id === 'level1' || s.id === 'level2'));
     }
 
     function disposeSceneBuffers(scene) {
@@ -6556,10 +6692,11 @@
       }
     }
 
-    // Build both scenes up-front for instant seamless teleporting!
+    // Build scenes up-front for instant seamless teleporting!
     const scenes = {
       lobby: buildCabinLobbyScene(),
-      level1: buildGrassWorldScene()
+      level1: buildGrassWorldScene(undefined, 'fern'),
+      level2: buildGrassWorldScene(undefined, 'canyon')
     };
     let currentScene = scenes.lobby;
 
@@ -6567,10 +6704,24 @@
       const old = scenes.level1;
       clearSpawnedDinos(old);
       disposeSceneBuffers(old);
-      scenes.level1 = buildGrassWorldScene();
+      scenes.level1 = buildGrassWorldScene(undefined, 'fern');
       populateWildDinosaurs(scenes.level1);
       if (currentScene === old) {
         currentScene = scenes.level1;
+        spawnPlayerInScene(currentScene);
+      }
+      minimapCacheCanvas = null;
+      updateUIState();
+    }
+
+    function regenerateLevel2() {
+      const old = scenes.level2;
+      clearSpawnedDinos(old);
+      disposeSceneBuffers(old);
+      scenes.level2 = buildGrassWorldScene(undefined, 'canyon');
+      populateWildDinosaurs(scenes.level2);
+      if (currentScene === old) {
+        currentScene = scenes.level2;
         spawnPlayerInScene(currentScene);
       }
       minimapCacheCanvas = null;
@@ -6796,7 +6947,7 @@
     }
 
     function spawnDinoInFrontOfPlayer(spec, overrideX = null, overrideZ = null, scaleMode = 'min') {
-      if (currentScene.id !== 'level1') return;
+      if (!isMissionScene(currentScene)) return;
       let effScale;
       if (scaleMode === true || scaleMode === 'max') {
         effScale = spec.maxScale;
@@ -6886,7 +7037,7 @@
     }
 
     function spawnAllDinosSpacedOut(useMax = false) {
-      if (currentScene.id !== 'level1') return;
+      if (!isMissionScene(currentScene)) return;
       const fx = -Math.sin(player.yaw);
       const fz = -Math.cos(player.yaw);
       const rx =  Math.cos(player.yaw);
@@ -6907,7 +7058,7 @@
     }
 
     function populateWildDinosaurs(scene) {
-      if (!scene || scene.id !== 'level1') return;
+      if (!isMissionScene(scene)) return;
       const prevScene = currentScene;
       currentScene = scene;
       const spec13 = DINO_CATALOG.find(s => s.num === 13);
@@ -6976,6 +7127,11 @@
           return { x: wx, z: wz };
         }
         return { x: boatX + 160, z: boatZ - 240 };
+      }
+
+      if (scene.id !== 'level1') {
+        currentScene = prevScene;
+        return;
       }
 
       // 1) #8 Pachycephalosaurus: EXACTLY 3 together as a pack, each slightly differently colored!
@@ -7134,7 +7290,7 @@
     }
 
     function renderMinimap() {
-      if (!minimapOpen || currentScene.id !== 'level1') return;
+      if (!minimapOpen || !isMissionScene(currentScene)) return;
       if (!minimapCacheCanvas) buildMinimapCache(currentScene);
       const size = minimapCanvas.width;
       const half = currentScene.terrainHalf;
@@ -7184,7 +7340,7 @@
     }
 
     function openMinimap() {
-      if (currentScene.id !== 'level1' || transitioning || tabletOpen) return;
+      if (!isMissionScene(currentScene) || transitioning || tabletOpen) return;
       minimapOpen = true;
       isPlaying = false;
       spawnerOpen = false;
@@ -7207,12 +7363,15 @@
       const show = (window.__showDinoLabels !== false) && isPlaying && !tabletOpen && !minimapOpen && !transitioning && currentScene.dinos && currentScene.dinos.length > 0;
       const vw = canvas.clientWidth || window.innerWidth;
       const vh = canvas.clientHeight || window.innerHeight;
-      const allDinos = scenes.level1.dinos || [];
+      const allDinos = []
+        .concat((scenes.level1 && scenes.level1.dinos) ? scenes.level1.dinos : [])
+        .concat((scenes.level2 && scenes.level2.dinos) ? scenes.level2.dinos : []);
+      const curSet = new Set(currentScene.dinos || []);
 
       for (const d of allDinos) {
         const el = d.labelEl;
         if (!el) continue;
-        if (!show || currentScene !== scenes.level1) {
+        if (!show || !isMissionScene(currentScene) || !curSet.has(d)) {
           if (el.style.display !== 'none') el.style.display = 'none';
           continue;
         }
@@ -7581,8 +7740,8 @@
         overlay.classList.remove('hidden');
         tabletOverlay.classList.add('hidden');
         minimapOverlay.classList.add('hidden');
-        dinoSpawnerPanel.classList.toggle('open', spawnerOpen && currentScene.id === 'level1');
-        pauseControlsGrid.style.display = (spawnerOpen && currentScene.id === 'level1') ? 'none' : '';
+        dinoSpawnerPanel.classList.toggle('open', spawnerOpen && isMissionScene(currentScene));
+        pauseControlsGrid.style.display = (spawnerOpen && isMissionScene(currentScene)) ? 'none' : '';
         crosshair.classList.remove('visible');
         interactPrompt.classList.remove('visible');
         lockBanner.classList.remove('visible');
@@ -7657,6 +7816,9 @@
           if (sceneId === 'level1') {
             // Generate a fresh random 0.00–1.00 heightmap island every time the player enters Level 1!
             regenerateLevel1();
+          } else if (sceneId === 'level2') {
+            // Generate a fresh random Amber Canyon island with guaranteed shallow river every time!
+            regenerateLevel2();
           } else if (sceneId === 'lobby') {
             // Any earnings/catches not saved by extracting via the boat wheel are discarded on exit
             window.__pendingMoney = 0;
@@ -7669,7 +7831,7 @@
           }
           currentScene = scenes[sceneId];
           spawnPlayerInScene(currentScene);
-          if (sceneId === 'level1' && typeof syncAmmoForWeapon === 'function') syncAmmoForWeapon();
+          if ((sceneId === 'level1' || sceneId === 'level2') && typeof syncAmmoForWeapon === 'function') syncAmmoForWeapon();
           isPlaying = true;
           updateUIState();
           canvas.focus();
@@ -7992,8 +8154,9 @@
         const wNum = window.__missionLoadout.weapon || 1;
         TranquilizerViewModel.setWeapon(wNum);
         const target = pendingLevelTarget || 'level1';
+        const lvlLabel = target === 'level2' ? 'LEVEL 2' : 'LEVEL 1';
         showTabletLevelsView();
-        teleportToScene(target, `DEPLOYING TO LEVEL 1 (LV.${wNum})...`, true);
+        teleportToScene(target, `DEPLOYING TO ${lvlLabel} (LV.${wNum})...`, true);
       });
     }
 
@@ -8065,6 +8228,19 @@
       });
     }
 
+    window.__instantSleepCheat = false;
+    const btnInstantSleepToggle = document.getElementById('btn-instant-sleep-toggle');
+    if (btnInstantSleepToggle) {
+      btnInstantSleepToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.__instantSleepCheat = !window.__instantSleepCheat;
+        btnInstantSleepToggle.textContent = window.__instantSleepCheat ? '1-Hit Sleep: ON' : '1-Hit Sleep: OFF';
+        btnInstantSleepToggle.style.opacity = window.__instantSleepCheat ? '1' : '0.72';
+        btnInstantSleepToggle.style.borderColor = window.__instantSleepCheat ? '#5ee376' : '';
+        btnInstantSleepToggle.style.color = window.__instantSleepCheat ? '#caffd2' : '';
+      });
+    }
+
     document.addEventListener('pointerlockchange', () => {
       const nowLocked = (document.pointerLockElement === canvas);
       if (nowLocked) {
@@ -8090,7 +8266,7 @@
 
     function handleCanvasActivate(e) {
       if (e.button === 2) {
-        if (isPlaying && !tabletOpen && !transitioning && currentScene.id === 'level1' && window.__activeHotbarSlot === 0) {
+        if (isPlaying && !tabletOpen && !transitioning && isMissionScene(currentScene) && window.__activeHotbarSlot === 0) {
           adsHeld = true;
         }
         return;
@@ -8121,18 +8297,22 @@
         requestLockSafe();
       }
       // If seated in Jeep Rope Turret (seat 3), left-click fires/releases the towing rope!
-      if (currentScene.jeep && currentScene.jeep.seatIndex === 3 && currentScene.id === 'level1') {
+      if (currentScene.jeep && currentScene.jeep.seatIndex === 3 && isMissionScene(currentScene)) {
         launchOrToggleJeepRope();
         return;
       }
       // If holding Apple hotbar slot, hold left-click to eat and heal +20% HP!
       const curSlotItem = (window.__hotbarItems || [])[window.__activeHotbarSlot || 0];
-      if (curSlotItem === 'apple' && (window.__appleCount || 0) > 0 && currentScene.id === 'level1') {
+      if (isMissionScene(currentScene) && (
+        (curSlotItem === 'apple' && (window.__appleCount || 0) > 0) ||
+        (curSlotItem === 'berry' && (window.__berryCount || 0) > 0) ||
+        (curSlotItem === 'poisonBerry' && (window.__poisonBerryCount || 0) > 0)
+      )) {
         window.__eatHeld = true;
         return;
       }
       // Fire tranquilizer dart in Level 1!
-      if (currentScene.id === 'level1' && !mega.active) {
+      if (isMissionScene(currentScene) && !mega.active) {
         fireDart();
       }
     }
@@ -8231,7 +8411,7 @@
         return;
       }
 
-      if ((e.code === 'KeyM' || e.key === 'm' || e.key === 'M') && !e.repeat && currentScene.id === 'level1' && !tabletOpen) {
+      if ((e.code === 'KeyM' || e.key === 'm' || e.key === 'M') && !e.repeat && isMissionScene(currentScene) && !tabletOpen) {
         e.preventDefault();
         if (minimapOpen) closeMinimap();
         else openMinimap();
@@ -8393,13 +8573,13 @@
         }
       }
       if (e.code === 'KeyR' && !keys[e.code]) {
-        if (currentScene.id === 'level1') {
+        if (isMissionScene(currentScene)) {
           startReload();
         } else {
           spawnPlayerInScene(currentScene);
         }
       }
-      if (currentScene.id === 'level1' && isPlaying && !tabletOpen && !minimapOpen) {
+      if (isMissionScene(currentScene) && isPlaying && !tabletOpen && !minimapOpen) {
         if (e.code === 'Digit1') setHotbarSlot(0);
         else if (e.code === 'Digit2') setHotbarSlot(1);
         else if (e.code === 'Digit3') setHotbarSlot(2);
@@ -8409,7 +8589,7 @@
     });
 
     window.addEventListener('wheel', (e) => {
-      if (currentScene.id !== 'level1' || !isPlaying || tabletOpen || minimapOpen || transitioning) return;
+      if (!isMissionScene(currentScene) || !isPlaying || tabletOpen || minimapOpen || transitioning) return;
       const dir = e.deltaY > 0 ? 1 : -1;
       const cur = (window.__activeHotbarSlot || 0);
       setHotbarSlot((cur + dir + 4) % 4);
@@ -8754,7 +8934,7 @@
           player.landDip = Math.min(0.22, -player.vy * 0.016);
           SFX.playLand();
           const fallDrop = (player.peakAirY !== undefined ? player.peakAirY : player.y) - effectiveFloorY;
-          if (currentScene.id === 'level1' && fallDrop > 7.5 && !player.flying) {
+          if (isMissionScene(currentScene) && fallDrop > 7.5 && !player.flying) {
             const dmg = Math.round((fallDrop - 7.5) * 6.5);
             if (dmg > 0) applyPlayerDamage(dmg);
           }
@@ -9064,7 +9244,7 @@
     const vmState = { swayX: 0, swayY: 0, sprintBlend: 0, swimBlend: 0, adsBlend: 0, recoil: 0, fireCooldown: 0, reloading: false, reloadTimer: 0, reloadDuration: 1.05 };
 
     function startReload() {
-      if (currentScene.id !== 'level1' || vmState.reloading || ammoCur >= ammoMax) return;
+      if (!isMissionScene(currentScene) || vmState.reloading || ammoCur >= ammoMax) return;
       vmState.reloading = true;
       vmState.reloadTimer = 0;
       adsHeld = false;
@@ -9087,6 +9267,8 @@
       while (items.length < 4) items.push(null);
       window.__hotbarItems = items;
       window.__appleCount = 0;
+      window.__berryCount = 0;
+      window.__poisonBerryCount = 0;
       window.__eatHeld = false;
       window.__eatProgress = 0;
       updateHotbarLabels();
@@ -9119,6 +9301,12 @@
         } else if (item === 'apple') {
           label.innerHTML = `APPLE<br>x${window.__appleCount || 0}`;
           label.style.color = '#ff8078';
+        } else if (item === 'berry') {
+          label.innerHTML = `BERRY<br>x${window.__berryCount || 0}`;
+          label.style.color = '#6ec0ff';
+        } else if (item === 'poisonBerry') {
+          label.innerHTML = `BERRY<br>x${window.__poisonBerryCount || 0}`;
+          label.style.color = '#74d6b6';
         } else {
           label.innerHTML = '';
         }
@@ -9126,7 +9314,7 @@
     }
 
     function renderIpadMap() {
-      if (!ipadMapCtx || !currentScene || currentScene.id !== 'level1') return;
+      if (!ipadMapCtx || !currentScene || !isMissionScene(currentScene)) return;
       if (!minimapCacheCanvas) buildMinimapCache(currentScene);
       if (!minimapCacheCanvas) return;
       const size = ipadMapCanvasEl.width;
@@ -9221,16 +9409,16 @@
     function updateAmmoUI() {
       const curItem = (window.__hotbarItems || [])[window.__activeHotbarSlot || 0];
       if (hotbarEl) {
-        const showBar = currentScene.id === 'level1' && !tabletOpen && !minimapOpen;
+        const showBar = isMissionScene(currentScene) && !tabletOpen && !minimapOpen;
         hotbarEl.style.display = showBar ? 'flex' : 'none';
       }
       if (ipadMapOverlayEl) {
-        const showIpad = currentScene.id === 'level1' && !tabletOpen && !minimapOpen && curItem === 'ipad';
+        const showIpad = isMissionScene(currentScene) && !tabletOpen && !minimapOpen && curItem === 'ipad';
         ipadMapOverlayEl.style.display = showIpad ? 'block' : 'none';
         if (showIpad) renderIpadMap();
       }
       if (!ammoHudEl) return;
-      const showAmmo = currentScene.id === 'level1' && !tabletOpen && !minimapOpen && curItem === 'gun';
+      const showAmmo = isMissionScene(currentScene) && !tabletOpen && !minimapOpen && curItem === 'gun';
       ammoHudEl.style.display = showAmmo ? 'block' : 'none';
       if (ammoCurEl) ammoCurEl.textContent = String(ammoCur);
       if (ammoMaxEl) ammoMaxEl.textContent = String(ammoMax);
@@ -10227,6 +10415,26 @@
       return b;
     })();
 
+    // Level 2 Amber Canyon Good Blueberry (solid bright blue!)
+    const berryMesh = (() => {
+      const b = new MeshBatch(textures.flatWhite);
+      b.addBox(0, -0.07, 0, 0.28, 0.15, 0.28, [0.16, 0.44, 0.96], 1, 0.90);
+      b.addBox(0,  0.07, 0, 0.28, 0.15, 0.28, [0.20, 0.50, 0.98], 1, 0.92);
+      b.addBox(0,  0.17, 0, 0.10, 0.05, 0.10, [0.10, 0.28, 0.68], 1, 0.88);
+      b.upload();
+      return b;
+    })();
+
+    // Level 2 Amber Canyon Poison Blueberry (same blue on top, slightly greenish bottom!)
+    const poisonBerryMesh = (() => {
+      const b = new MeshBatch(textures.flatWhite);
+      b.addBox(0, -0.07, 0, 0.28, 0.15, 0.28, [0.22, 0.66, 0.52], 1, 0.90); // Slightly greenish bottom tell!
+      b.addBox(0,  0.07, 0, 0.28, 0.15, 0.28, [0.20, 0.50, 0.98], 1, 0.92); // Identical blue top!
+      b.addBox(0,  0.17, 0, 0.10, 0.05, 0.10, [0.10, 0.28, 0.68], 1, 0.88);
+      b.upload();
+      return b;
+    })();
+
     // Shared unit-length rope segment mesh (stretched dynamically between Jeep turret and towed dinosaur!)
     const ropeSegMesh = (() => {
       const b = new MeshBatch(textures.flatWhite);
@@ -10271,7 +10479,7 @@
     const thrownRocks = [];
 
     function launchRockProjectile(d, targetHeli) {
-      if (!targetHeli || currentScene.id !== 'level1') return;
+      if (!targetHeli || !isMissionScene(currentScene)) return;
       const sx = d.x, sy = d.y + Math.max(1.8, (d.colH || 2.5) * 0.65), sz = d.z;
       const dx = targetHeli.x - sx;
       const dy = (targetHeli.y + 1.8) - sy;
@@ -10324,21 +10532,23 @@
     }
 
     window.__appleCount = 0;
+    window.__berryCount = 0;
+    window.__poisonBerryCount = 0;
     window.__eatHeld = false;
     window.__eatProgress = 0;
 
-    function addAppleToHotbar() {
+    function addHotbarItem(itemKey) {
       if (!window.__hotbarItems) return;
-      if (!window.__hotbarItems.includes('apple')) {
+      if (!window.__hotbarItems.includes(itemKey)) {
         const emptyIdx = window.__hotbarItems.indexOf(null);
-        if (emptyIdx >= 0) window.__hotbarItems[emptyIdx] = 'apple';
+        if (emptyIdx >= 0) window.__hotbarItems[emptyIdx] = itemKey;
       }
       if (typeof updateHotbarLabels === 'function') updateHotbarLabels();
     }
 
-    function removeAppleFromHotbarIfEmpty() {
-      if (window.__appleCount > 0 || !window.__hotbarItems) return;
-      const idx = window.__hotbarItems.indexOf('apple');
+    function removeHotbarItemIfEmpty(itemKey, count) {
+      if (count > 0 || !window.__hotbarItems) return;
+      const idx = window.__hotbarItems.indexOf(itemKey);
       if (idx >= 0) {
         window.__hotbarItems[idx] = null;
         if (window.__activeHotbarSlot === idx && typeof setHotbarSlot === 'function') {
@@ -10348,17 +10558,30 @@
       if (typeof updateHotbarLabels === 'function') updateHotbarLabels();
     }
 
+    function addAppleToHotbar() { addHotbarItem('apple'); }
+    function removeAppleFromHotbarIfEmpty() { removeHotbarItemIfEmpty('apple', window.__appleCount || 0); }
+
     function getNearbyApple() {
-      if (!currentScene || !currentScene.worldTrees || !isPlaying || tabletOpen || transitioning) return null;
+      if (!currentScene || !isPlaying || tabletOpen || transitioning) return null;
       if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) return null;
+      if (currentScene.heli && currentScene.heli.seatIndex >= 0) return null;
       let best = null, bestDist = 4.6;
       const py = player.y + 1.1;
-      for (const tr of currentScene.worldTrees) {
-        if (tr.removed || !tr.apples) continue;
-        for (const a of tr.apples) {
-          if (a.picked) continue;
-          const d = Math.hypot(a.x - player.x, a.y - py, a.z - player.z);
-          if (d < bestDist) { bestDist = d; best = a; }
+      if (currentScene.worldTrees) {
+        for (const tr of currentScene.worldTrees) {
+          if (tr.removed || !tr.apples) continue;
+          for (const a of tr.apples) {
+            if (a.picked) continue;
+            const d = Math.hypot(a.x - player.x, a.y - py, a.z - player.z);
+            if (d < bestDist) { bestDist = d; best = a; }
+          }
+        }
+      }
+      if (currentScene.berries) {
+        for (const br of currentScene.berries) {
+          if (br.picked) continue;
+          const d = Math.hypot(br.x - player.x, br.y - py, br.z - player.z);
+          if (d < bestDist) { bestDist = d; best = br; }
         }
       }
       return best;
@@ -10368,14 +10591,24 @@
       const a = getNearbyApple();
       if (!a) return false;
       a.picked = true;
-      window.__appleCount = (window.__appleCount || 0) + 1;
-      addAppleToHotbar();
+      if (a.poison !== undefined) {
+        if (a.poison) {
+          window.__poisonBerryCount = (window.__poisonBerryCount || 0) + 1;
+          addHotbarItem('poisonBerry');
+        } else {
+          window.__berryCount = (window.__berryCount || 0) + 1;
+          addHotbarItem('berry');
+        }
+      } else {
+        window.__appleCount = (window.__appleCount || 0) + 1;
+        addHotbarItem('apple');
+      }
       return true;
     }
 
     function launchOrToggleJeepRope() {
       const j = currentScene.jeep;
-      if (!j || j.seatIndex !== 3 || currentScene.id !== 'level1') return;
+      if (!j || j.seatIndex !== 3 || !isMissionScene(currentScene)) return;
       // If rope is already attached, left-click releases it!
       if (j.ropeTarget) {
         j.ropeTarget = null;
@@ -10479,18 +10712,23 @@
       if (moneyValueEl) moneyValueEl.textContent = total.toLocaleString();
     }
 
+    const LEVEL2_DINO_LIST = [13, 14];
     function renderLevelDinoIcons() {
-      const el = document.getElementById('level1-dino-icons');
-      if (!el) return;
-      el.innerHTML = '';
-      for (const num of LEVEL1_DINO_LIST) {
-        const isCaught = !!window.__previewAllIcons || (window.__caughtDinos && window.__caughtDinos.has(num));
-        const slot = document.createElement('div');
-        slot.className = 'dino-icon-slot ' + (isCaught ? 'caught' : 'locked');
-        slot.title = isCaught ? `#${num} Caught` : `#${num} Undiscovered`;
-        slot.innerHTML = DINO_ICON_SVGS[num] || GENERIC_DINO_ICON_SVG;
-        el.appendChild(slot);
-      }
+      const renderInto = (elId, nums) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.innerHTML = '';
+        for (const num of nums) {
+          const isCaught = !!window.__previewAllIcons || (window.__caughtDinos && window.__caughtDinos.has(num));
+          const slot = document.createElement('div');
+          slot.className = 'dino-icon-slot ' + (isCaught ? 'caught' : 'locked');
+          slot.title = isCaught ? `#${num} Caught` : `#${num} Undiscovered`;
+          slot.innerHTML = DINO_ICON_SVGS[num] || GENERIC_DINO_ICON_SVG;
+          el.appendChild(slot);
+        }
+      };
+      renderInto('level1-dino-icons', LEVEL1_DINO_LIST);
+      renderInto('level2-dino-icons', LEVEL2_DINO_LIST);
     }
 
     function persistSaveData() {
@@ -10854,6 +11092,25 @@
       }
       currentScene.dinos.splice(idx, 1);
       spawnMoneyBurst(value);
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        // Bright cash-register "ka-" chime + "-ching!" metallic bell harmonic
+        const freqs = [[1320, 0.00, 0.14, 0.14], [1760, 0.07, 0.28, 0.18], [2637, 0.07, 0.34, 0.09]];
+        for (const [f, delay, dur, vol] of freqs) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = f > 2000 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f, now + delay);
+          g.gain.setValueAtTime(0.001, now + delay);
+          g.gain.linearRampToValueAtTime(vol, now + delay + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + delay + dur);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now + delay);
+          osc.stop(now + delay + dur + 0.02);
+        }
+        setTimeout(() => { ctx.close().catch(() => {}); }, 600);
+      } catch (_) {}
     }
 
     // Translucent flat circular capture drop-off zone ring (radius 1.0, scaled dynamically)
@@ -10896,7 +11153,7 @@
     }
 
     function launchTreeProjectile(d, treeObj) {
-      if (currentScene.id !== 'level1' || !treeObj || treeObj.removed) return false;
+      if (!isMissionScene(currentScene) || !treeObj || treeObj.removed) return false;
       // Truly despawn the real tree from the world & remove its trunk collider!
       treeObj.removed = true;
       if (treeObj.collider && currentScene.colliders) {
@@ -10991,7 +11248,7 @@
     }
 
     function fireDart() {
-      if (vmState.fireCooldown > 0 || vmState.reloading || currentScene.id !== 'level1') return;
+      if (vmState.fireCooldown > 0 || vmState.reloading || !isMissionScene(currentScene)) return;
       if (window.__activeHotbarSlot !== 0) return;
       // Gun is put away while driving the Jeep, manning the rear Rope Turret, piloting the Helicopter, or riding an ATV!
       if (currentScene.jeep && (currentScene.jeep.seatIndex === 0 || currentScene.jeep.seatIndex === 3)) return;
@@ -11127,9 +11384,10 @@
             if (inside) {
               hitDinoObj = dino;
               hitLX = lxHit; hitLY = lyHit; hitLZ = lzHit;
-              const wakeDmg = (dino.num === 13 || dino.num === 14) ? 36.0
+              const wakeDmg = window.__instantSleepCheat ? 100.0
+                : ((dino.num === 13 || dino.num === 14) ? 36.0
                 : (dino.num === 8 ? 5.2
-                : ((dino.num === 3 || dino.num === 5) ? 2.9 : 20.0));
+                : ((dino.num === 3 || dino.num === 5) ? 2.9 : 20.0)));
               dino.wake = Math.max(0, (dino.wake !== undefined ? dino.wake : 100) - wakeDmg);
               dino.asleep = (dino.wake < 30);
               dino.hitsTaken = (dino.hitsTaken || 0) + 1;
@@ -11290,7 +11548,7 @@
         }
       }
       vmState.recoil = Math.max(0, vmState.recoil - dt * 5.2);
-      const targetAds = (adsHeld && isPlaying && !tabletOpen && !transitioning && currentScene.id === 'level1' && !mega.active) ? 1.0 : 0.0;
+      const targetAds = (adsHeld && isPlaying && !tabletOpen && !transitioning && isMissionScene(currentScene) && !mega.active) ? 1.0 : 0.0;
       vmState.adsBlend += (targetAds - vmState.adsBlend) * Math.min(1, dt * 12.0);
       updateDarts(dt);
       updateFlyingTrees(dt);
@@ -11356,22 +11614,42 @@
       const ease = tabletBlend * tabletBlend * (3 - 2 * tabletBlend);
 
       // Update context-sensitive interaction prompt (Jeep / Ammo Box / Boat Wheel / Tablet / Reset / Ball)
-      // Hold left-click on Apple hotbar slot to eat & heal +20% HP!
-      if (window.__eatHeld && isPlaying && !tabletOpen && !transitioning && currentScene.id === 'level1') {
+      // Hold left-click on Apple / Blueberry hotbar slot to eat (+20% HP heal, or -20% HP for Poison Berry!)
+      if (window.__eatHeld && isPlaying && !tabletOpen && !transitioning && isMissionScene(currentScene)) {
         const curSlotItem = (window.__hotbarItems || [])[window.__activeHotbarSlot || 0];
-        if (curSlotItem === 'apple' && (window.__appleCount || 0) > 0 && player.hp < 100) {
+        const canEatApple = curSlotItem === 'apple' && (window.__appleCount || 0) > 0 && player.hp < 100;
+        const canEatBerry = curSlotItem === 'berry' && (window.__berryCount || 0) > 0 && player.hp < 100;
+        const canEatPoison = curSlotItem === 'poisonBerry' && (window.__poisonBerryCount || 0) > 0;
+        if (canEatApple || canEatBerry || canEatPoison) {
           window.__eatProgress = Math.min(0.8, (window.__eatProgress || 0) + dt);
           throwMeter.classList.add('visible');
           throwFill.style.width = ((window.__eatProgress / 0.8) * 100).toFixed(1) + '%';
           if (window.__eatProgress >= 0.8) {
             window.__eatProgress = 0;
             window.__eatHeld = false;
-            window.__appleCount -= 1;
-            player.hp = Math.min(100, (player.hp !== undefined ? player.hp : 100) + 20);
-            if (hpFillEl) hpFillEl.style.width = player.hp.toFixed(0) + '%';
-            if (hpValueEl) hpValueEl.textContent = String(Math.round(player.hp));
             throwMeter.classList.remove('visible');
-            removeAppleFromHotbarIfEmpty();
+            if (canEatApple) {
+              window.__appleCount -= 1;
+              player.hp = Math.min(100, (player.hp !== undefined ? player.hp : 100) + 20);
+              if (hpFillEl) hpFillEl.style.width = player.hp.toFixed(0) + '%';
+              if (hpValueEl) hpValueEl.textContent = String(Math.round(player.hp));
+              removeHotbarItemIfEmpty('apple', window.__appleCount);
+            } else if (canEatBerry) {
+              window.__berryCount -= 1;
+              player.hp = Math.min(100, (player.hp !== undefined ? player.hp : 100) + 20);
+              if (hpFillEl) hpFillEl.style.width = player.hp.toFixed(0) + '%';
+              if (hpValueEl) hpValueEl.textContent = String(Math.round(player.hp));
+              removeHotbarItemIfEmpty('berry', window.__berryCount);
+            } else if (canEatPoison) {
+              window.__poisonBerryCount -= 1;
+              if (typeof applyPlayerDamage === 'function') applyPlayerDamage(20);
+              else {
+                player.hp = Math.max(0, (player.hp !== undefined ? player.hp : 100) - 20);
+                if (hpFillEl) hpFillEl.style.width = player.hp.toFixed(0) + '%';
+                if (hpValueEl) hpValueEl.textContent = String(Math.round(player.hp));
+              }
+              removeHotbarItemIfEmpty('poisonBerry', window.__poisonBerryCount);
+            }
             updateHotbarLabels();
           }
         } else {
@@ -11586,7 +11864,7 @@
       gl.uniform3fv(worldLoc.uAmbientHigh, currentScene.ambientHigh);
       let activeFogStart = currentScene.fogStart;
       let activeFogRange = currentScene.fogRange;
-      if (currentScene.id === 'level1') {
+      if (isMissionScene(currentScene)) {
         if (fogEnabled) {
           activeFogStart = fogDistance;
           // 0% density -> very clear (long 950m fade), 100% density -> thick wall (22m fade)
@@ -11990,7 +12268,12 @@
                 const nearBoat = Math.hypot(nx - boatX, nz - boatZ) < 22;
                 const hN = currentScene.sampleNormHeight ? currentScene.sampleNormHeight(nx, nz) : 0.5;
                 const gyN = currentScene.groundHeight(nx, nz);
-                const canStep = !nearBoat && hN >= TERRAIN_BANDS.SAND && hN < TERRAIN_BANDS.FOOTHILLS && Math.abs(gyN - d.y) < 1.5;
+                const se = 1.6;
+                const shL = currentScene.groundHeight(nx - se, nz), shR = currentScene.groundHeight(nx + se, nz);
+                const shB = currentScene.groundHeight(nx, nz - se), shF = currentScene.groundHeight(nx, nz + se);
+                const snLen = Math.hypot(shL - shR, 2 * se, shB - shF) || 1;
+                const slopeOk = ((2 * se) / snLen) >= 0.87;
+                const canStep = !nearBoat && slopeOk && hN >= TERRAIN_BANDS.SAND && hN < TERRAIN_BANDS.FOOTHILLS && Math.abs(gyN - d.y) < 1.25;
 
                 if (canStep) {
                   d.x = nx;
@@ -12271,7 +12554,7 @@
       }
 
       // Pass 4C: Flying & Stuck Tranquilizer Darts (Gravity-Affected Projectiles!)
-      if (firedDarts.length > 0 && currentScene.id === 'level1') {
+      if (firedDarts.length > 0 && isMissionScene(currentScene)) {
         for (const d of firedDarts) {
           const dm = Mat4.trs(d.x, d.y, d.z, d.pitch, d.yaw, 0, 1.0);
           drawBatch(dartMesh, dm);
@@ -12292,6 +12575,16 @@
               drawBatch(appleMesh, Mat4.trs(a.x, a.y, a.z, 0, worldTime * 0.5, 0, 1.0));
             }
           }
+        }
+      }
+      // Pass 4D-0b: Level 2 Amber Canyon Blueberries & Poison Berries (greenish bottom tell!)
+      if (currentScene.berries && currentScene.berries.length > 0) {
+        const berryCullSq = 85 * 85;
+        for (const br of currentScene.berries) {
+          if (br.picked) continue;
+          const dx = br.x - camX, dz = br.z - camZ;
+          if (dx * dx + dz * dz > berryCullSq) continue;
+          drawBatch(br.poison ? poisonBerryMesh : berryMesh, Mat4.trs(br.x, br.y, br.z, 0, worldTime * 0.45, 0, 1.0));
         }
       }
       // Pass 4D-1: Visible Taut 3D Towing Rope (Jeep Rear Turret -> Attached Dinosaur!) + Miss Retract Animation
@@ -12376,7 +12669,7 @@
       }
 
       // Pass 4D-2: Translucent Capture Drop-Off Circle near the Expedition Boat
-      if (currentScene.id === 'level1' && currentScene.boat) {
+      if (isMissionScene(currentScene) && currentScene.boat) {
         const czX = currentScene.boat.x;
         const czZ = currentScene.boat.z - 28.0;
         const wLvl = (currentScene.waterLevel !== undefined) ? currentScene.waterLevel : 0;
@@ -12401,14 +12694,14 @@
         gl.enable(gl.CULL_FACE);
       }
       // Pass 4D: Flying Tree Projectiles (real trees uprooted & launched toward player!)
-      if (flyingTrees.length > 0 && currentScene.id === 'level1') {
+      if (flyingTrees.length > 0 && isMissionScene(currentScene)) {
         for (const tr of flyingTrees) {
           const tm = Mat4.trs(tr.x, tr.y, tr.z, tr.rx, tr.ry, tr.rz, tr.scale || 1.0);
           drawBatch(flyingTreeMesh, tm);
         }
       }
       // Pass 4D-3: Gray Medium-Sized Rock Projectiles (dug up & thrown by boss dinos at the Helicopter!)
-      if (thrownRocks.length > 0 && currentScene.id === 'level1') {
+      if (thrownRocks.length > 0 && isMissionScene(currentScene)) {
         for (const r of thrownRocks) {
           const rm = Mat4.trs(r.x, r.y, r.z, r.rx, r.ry, r.rz, 1.0);
           drawBatch(thrownRockMesh, rm);
@@ -12502,7 +12795,7 @@
       rangeTimer += dt;
       if (rangeTimer > 0.06) {
         rangeTimer = 0;
-        if (currentScene.id === 'level1' && isPlaying && !tabletOpen && !minimapOpen && !transitioning) {
+        if (isMissionScene(currentScene) && isPlaying && !tabletOpen && !minimapOpen && !transitioning) {
           const dist = computeCursorDistance(camX, camY, camZ, camYaw, camPitch);
           if (dist > 0) {
             rangeReadout.textContent = `${Math.round(dist)}m`;
