@@ -5146,8 +5146,16 @@
       { num: 14, name: 'Edmontosaurus',      diet: 'Herbivore', type: 'edmontosaurus',      kind: 'land', scale: 1.0, colR: 1.25, colH:  2.30, shadowScale:  3.6, labelY:  2.85, spawnDist: 9.0 }
     ];
     for (const _spec of DINO_CATALOG) {
-      _spec.minScale = _spec.scale;
-      _spec.maxScale = _spec.num === 7 ? 4.0 : Number((_spec.scale * 3.0).toFixed(2));
+      if (_spec.num === 13) {
+        _spec.minScale = 0.5;
+        _spec.maxScale = 1.2;
+      } else if (_spec.num === 14) {
+        _spec.minScale = 0.5;
+        _spec.maxScale = 1.5;
+      } else {
+        _spec.minScale = _spec.scale;
+        _spec.maxScale = _spec.num === 7 ? 4.0 : Number((_spec.scale * 3.0).toFixed(2));
+      }
     }
 
     // Build shared dinosaur & Megalodon meshes once (reused across map regenerations & spawns!)
