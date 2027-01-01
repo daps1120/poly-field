@@ -11778,6 +11778,8 @@
       updateMoneyHUD();
       renderLevelDinoIcons();
       renderTrophyCase();
+      if (typeof window.mpBroadcastMoney === 'function') window.mpBroadcastMoney();
+      if (typeof window.mpBroadcastTrophies === 'function') window.mpBroadcastTrophies();
     }
 
     let trophyOpen = false;
@@ -14544,6 +14546,16 @@
     }
     window.mpBroadcastMoney = mpBroadcastMoney;
 
+    function mpBroadcastTrophies() {
+      if (mpRole !== 'host') return;
+      mpWsSend({
+        type: 'trophySync',
+        caught: Array.from(window.__caughtDinos || []),
+        stats: window.__caughtStats || {}
+      });
+    }
+    window.mpBroadcastTrophies = mpBroadcastTrophies;
+
     function mpBroadcastTracker(bossNum) {
       if (mpRole === 'solo') return;
       mpWsSend({ type: 'tracker', bossNum: (bossNum === null || bossNum === undefined) ? null : Number(bossNum) });
@@ -14700,6 +14712,16 @@
           window.__savedMoney = Math.max(0, data.money);
           updateMoneyHUD();
         }
+        if (Array.isArray(data.caught)) {
+          window.__caughtDinos = new Set(data.caught.map(Number));
+        }
+        if (data.stats && typeof data.stats === 'object') {
+          window.__caughtStats = data.stats;
+        }
+        if (Array.isArray(data.caught) || (data.stats && typeof data.stats === 'object')) {
+          if (typeof renderLevelDinoIcons === 'function') renderLevelDinoIcons();
+          if (typeof renderTrophyCase === 'function') renderTrophyCase();
+        }
         if (titleStatusEl) titleStatusEl.textContent = '';
         if (window.__titleActive) {
           enterLobbyFromTitle(data.sceneId || 'lobby', data.seed, data.loadout || null);
@@ -14726,8 +14748,11 @@
       }
       if (data.type === 'peerJoined') {
         if (data.id) mpEnsureRemote(data.id, data.slot);
-        // Send current shared money so newly joined player sees the exact host balance
-        if (mpRole === 'host') mpBroadcastMoney();
+        // Send current shared money & trophies so newly joined player sees the exact host progress
+        if (mpRole === 'host') {
+          mpBroadcastMoney();
+          mpBroadcastTrophies();
+        }
         mpUpdateBadge();
         return;
       }
@@ -14757,6 +14782,7 @@
         if (isMissionScene(currentScene)) {
           commitMissionSave();
           mpBroadcastMoney();
+          mpBroadcastTrophies();
           teleportToScene('lobby', 'RETURNING TO LOBBY...', true);
         }
         return;
@@ -14772,6 +14798,13 @@
           window.__savedMoney = Math.max(0, data.money);
           updateMoneyHUD();
         }
+        return;
+      }
+      if (data.type === 'trophySync' && mpRole === 'client') {
+        if (Array.isArray(data.caught)) window.__caughtDinos = new Set(data.caught.map(Number));
+        if (data.stats && typeof data.stats === 'object') window.__caughtStats = data.stats;
+        if (typeof renderLevelDinoIcons === 'function') renderLevelDinoIcons();
+        if (typeof renderTrophyCase === 'function') renderTrophyCase();
         return;
       }
       if (data.type === 'cashIn') {
@@ -15032,7 +15065,9 @@
                 sceneId: currentScene ? currentScene.id : 'lobby',
                 seed: currentScene ? currentScene.seed : null,
                 loadout: window.__missionLoadout ? { ...window.__missionLoadout } : null,
-                money: Number(window.__savedMoney || 0)
+                money: Number(window.__savedMoney || 0),
+                caught: Array.from(window.__caughtDinos || []),
+                stats: window.__caughtStats || {}
               });
             } else if (mpRole === 'client') {
               mpWsSend({ type: 'join', code: mpRoomCode });
@@ -15121,7 +15156,9 @@
             sceneId: currentScene ? currentScene.id : 'lobby',
             seed: currentScene ? currentScene.seed : null,
             loadout: window.__missionLoadout ? { ...window.__missionLoadout } : null,
-            money: Number(window.__savedMoney || 0)
+            money: Number(window.__savedMoney || 0),
+            caught: Array.from(window.__caughtDinos || []),
+            stats: window.__caughtStats || {}
           });
         });
       } catch (_) {

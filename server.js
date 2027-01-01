@@ -123,6 +123,8 @@ wss.on('connection', (ws) => {
         seed: msg.seed || null,
         loadout: (msg.loadout && typeof msg.loadout === 'object') ? msg.loadout : null,
         money: Number(msg.money) || 0,
+        caught: Array.isArray(msg.caught) ? msg.caught.map(Number) : [],
+        stats: (msg.stats && typeof msg.stats === 'object') ? msg.stats : {},
         trackerBossNum: null,
         ropes: {},
         clients: new Map()
@@ -156,6 +158,8 @@ wss.on('connection', (ws) => {
         seed: room.seed,
         loadout: room.loadout,
         money: room.money,
+        caught: room.caught,
+        stats: room.stats,
         trackerBossNum: room.trackerBossNum,
         ropes: room.ropes
       });
@@ -193,6 +197,10 @@ wss.on('connection', (ws) => {
       }
       if (msg.type === 'moneySync' && typeof msg.money === 'number') {
         room.money = msg.money;
+      }
+      if (msg.type === 'trophySync') {
+        if (Array.isArray(msg.caught)) room.caught = msg.caught.map(Number);
+        if (msg.stats && typeof msg.stats === 'object') room.stats = msg.stats;
       }
       // Forward Host broadcast messages to all clients
       const payload = { ...msg, id: ws._peerId };
