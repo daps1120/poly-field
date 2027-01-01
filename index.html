@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>My Dino Collection — Main Lobby</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2348b942'/%3E%3Cpolygon points='16,4 28,26 4,26' fill='%23ffe047' stroke='%23182b9c' stroke-width='2.5'/%3E%3C/svg%3E" />
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <style>
     * {
       box-sizing: border-box;
@@ -13885,14 +13884,23 @@
       }
     })();
 
-    const MP_PREFIX = 'mydinocollection-room-';
-    let mpPeer = null;
+    const MP_DEFAULT_WS_HOST = 'my-dino-collection-823151853285.us-east1.run.app';
+    function mpGetWsUrl() {
+      const h = window.location.hostname;
+      if (h && (h.endsWith('.run.app') || h.endsWith('.cloud.run') || h === 'localhost' || h === '127.0.0.1')) {
+        const proto = (window.location.protocol === 'https:') ? 'wss:' : 'ws:';
+        return `${proto}//${window.location.host}/ws`;
+      }
+      return `wss://${MP_DEFAULT_WS_HOST}/ws`;
+    }
+
+    let mpWs = null;
+    let mpMyId = 'local';
     let mpRole = 'solo'; // 'solo' | 'host' | 'client'
     let mpRoomCode = '';
     let mpMySlot = 1;
-    const mpConns = new Map();       // peerId -> DataConnection (Host keeps all clients; Client keeps host)
+    let mpRosterCount = 1;
     const mpRemotes = new Map();     // peerId -> { slot, sceneId, x, y, z, yaw, pitch, tx, ty, tz, tyaw, tpitch, bobPhase, bobAmount, onGround, cloth, headwear, labelEl }
-    let mpNextSlot = 2;
     let mpPosTimer = 0;
     let mpDinoTimer = 0;
     let mpVehTimer = 0;
@@ -13905,9 +13913,8 @@
     }
 
     function mpGetPlayerCount() {
-      if (mpRole === 'host') return 1 + mpConns.size;
-      if (mpRole === 'client') return Math.max(2, 1 + mpRemotes.size);
-      return 1;
+      if (mpRole === 'solo') return 1;
+      return Math.max(1, mpRosterCount, 1 + mpRemotes.size);
     }
     window.mpGetPlayerCount = mpGetPlayerCount;
 
@@ -13920,11 +13927,11 @@
       }
       mpCodeTextEl.textContent = `CODE: ${mpRoomCode}`;
       const cnt = mpGetPlayerCount();
-      if (mpRole === 'host' && mpSignalState === 'connecting') {
+      if (mpSignalState === 'connecting') {
         mpPlayerCountEl.textContent = 'opening...';
         mpPlayerCountEl.style.color = '#ffe27a';
         mpCodeBadgeEl.style.borderColor = 'rgba(255,226,122,0.55)';
-      } else if (mpRole === 'host' && mpSignalState === 'error') {
+      } else if (mpSignalState === 'error') {
         mpPlayerCountEl.textContent = 'OFFLINE';
         mpPlayerCountEl.style.color = '#ff8a8a';
         mpCodeBadgeEl.style.borderColor = 'rgba(255,107,107,0.65)';
@@ -13947,27 +13954,25 @@
       });
     }
 
-    function mpBroadcast(msg) {
-      for (const conn of mpConns.values()) {
-        if (conn && conn.open) {
-          try { conn.send(msg); } catch (_) {}
-        }
+    function mpWsSend(msg) {
+      if (mpWs && mpWs.readyState === 1) {
+        try { mpWs.send(JSON.stringify(msg)); } catch (_) {}
       }
+    }
+
+    function mpBroadcast(msg) {
+      mpWsSend(msg);
     }
 
     function mpBroadcastScene(sceneId, seed) {
       if (mpRole !== 'host') return;
-      mpBroadcast({ type: 'scene', sceneId, seed });
+      mpWsSend({ type: 'scene', sceneId, seed });
     }
     window.mpBroadcastScene = mpBroadcastScene;
 
     function mpSendDartHit(dinoIdx, baseWakeDmg) {
-      if (mpRole === 'solo') return;
       if (mpRole === 'client') {
-        const hostConn = mpConns.values().next().value;
-        if (hostConn && hostConn.open) {
-          try { hostConn.send({ type: 'dartHit', idx: dinoIdx, wakeDmg: baseWakeDmg }); } catch (_) {}
-        }
+        mpWsSend({ type: 'dartHit', idx: dinoIdx, wakeDmg: baseWakeDmg });
       }
     }
     window.mpSendDartHit = mpSendDartHit;
@@ -14004,71 +14009,66 @@
     }
     window.mpIsHost = mpIsHost;
 
-    function mpPickFreeSlot() {
-      const used = new Set([mpMySlot]);
-      for (const r of mpRemotes.values()) used.add(r.slot);
-      for (const c of mpConns.values()) if (c && c._slot) used.add(c._slot);
-      let s = 2;
-      while (used.has(s)) s++;
-      return s;
-    }
-
     function mpRequestExitMission() {
       if (mpRole === 'client') {
-        const hostConn = mpConns.values().next().value;
-        if (hostConn && hostConn.open) {
-          try { hostConn.send({ type: 'exitMission' }); } catch (_) {}
-        }
+        mpWsSend({ type: 'exitMission' });
       }
     }
     window.mpRequestExitMission = mpRequestExitMission;
-
-    const MP_PEER_CONFIG = {
-      config: {
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun.cloudflare.com:3478' }
-        ]
-      }
-    };
 
     function mpRemoveRemote(id) {
       const r = mpRemotes.get(id);
       if (r && r.labelEl && r.labelEl.parentNode) r.labelEl.parentNode.removeChild(r.labelEl);
       mpRemotes.delete(id);
-      mpConns.delete(id);
       mpUpdateBadge();
     }
 
-    function mpHandleData(fromId, data) {
+    function mpHandleData(data) {
       if (!data || typeof data !== 'object') return;
-      if (data.type === 'hello' && mpRole === 'host') {
-        const conn = mpConns.get(fromId);
-        if (conn && conn.open) {
-          const slot = conn._slot || mpPickFreeSlot();
-          conn._slot = slot;
-          mpEnsureRemote(fromId, slot);
-          try {
-            conn.send({
-              type: 'welcome',
-              slot,
-              sceneId: currentScene ? currentScene.id : 'lobby',
-              seed: currentScene ? currentScene.seed : undefined
-            });
-          } catch (_) {}
-          mpBroadcast({ type: 'roster', count: mpGetPlayerCount() });
-          mpUpdateBadge();
-        }
+      if (data.type === 'hosted') {
+        mpRoomCode = data.code || mpRoomCode;
+        mpMyId = data.id || mpMyId;
+        mpMySlot = 1;
+        mpRosterCount = 1;
+        mpSignalState = 'online';
+        mpUpdateBadge();
+        return;
+      }
+      if (data.type === 'joinError') {
+        if (titleStatusEl) titleStatusEl.textContent = data.message || 'Room not found — check the code.';
+        mpSignalState = 'error';
         return;
       }
       if (data.type === 'welcome') {
-        if (window.__mpJoinTimeout) { clearTimeout(window.__mpJoinTimeout); window.__mpJoinTimeout = null; }
+        mpRoomCode = data.code || mpRoomCode;
+        mpMyId = data.id || mpMyId;
         mpMySlot = data.slot || 2;
+        mpSignalState = 'online';
         if (titleStatusEl) titleStatusEl.textContent = '';
         if (window.__titleActive) {
           enterLobbyFromTitle(data.sceneId || 'lobby', data.seed);
         }
+        mpUpdateBadge();
+        return;
+      }
+      if (data.type === 'peerJoined') {
+        if (data.id) mpEnsureRemote(data.id, data.slot);
+        mpUpdateBadge();
+        return;
+      }
+      if (data.type === 'peerLeft') {
+        if (data.id) mpRemoveRemote(data.id);
+        return;
+      }
+      if (data.type === 'hostLeft') {
+        mpRemoveAllRemotes();
+        mpRosterCount = 1;
+        mpSignalState = 'error';
+        mpUpdateBadge();
+        return;
+      }
+      if (data.type === 'roster') {
+        mpRosterCount = Number(data.count) || 1;
         mpUpdateBadge();
         return;
       }
@@ -14086,7 +14086,8 @@
         return;
       }
       if (data.type === 'pos') {
-        const r = mpEnsureRemote(data.id || fromId, data.slot);
+        if (!data.id || data.id === mpMyId) return;
+        const r = mpEnsureRemote(data.id, data.slot);
         r.sceneId = data.sceneId || 'lobby';
         r.tx = Number(data.x) || 0;
         r.ty = Number(data.y) || 0;
@@ -14098,14 +14099,6 @@
         r.onGround = (data.onGround !== false);
         if (Array.isArray(data.cloth) && data.cloth.length === 3) r.cloth = data.cloth;
         if (typeof data.headwear === 'string') r.headwear = data.headwear;
-        // Host relays player positions to all other clients so 3+ player rooms work seamlessly!
-        if (mpRole === 'host') {
-          for (const [cid, conn] of mpConns.entries()) {
-            if (cid !== fromId && conn && conn.open) {
-              try { conn.send(data); } catch (_) {}
-            }
-          }
-        }
         return;
       }
       if (data.type === 'dartHit' && mpRole === 'host') {
@@ -14150,11 +14143,11 @@
             if (!a.seated) { a.x = data.atvs[i][0]; a.y = data.atvs[i][1]; a.z = data.atvs[i][2]; a.yaw = data.atvs[i][3]; }
           }
         }
-        return;
       }
-      if (data.type === 'roster') {
-        mpUpdateBadge();
-      }
+    }
+
+    function mpRemoveAllRemotes() {
+      for (const id of Array.from(mpRemotes.keys())) mpRemoveRemote(id);
     }
 
     function enterLobbyFromTitle(targetSceneId = 'lobby', forcedSeed = undefined) {
@@ -14176,59 +14169,49 @@
       requestLockSafe();
     }
 
+    function mpOpenSocket(onOpen) {
+      if (mpWs) { try { mpWs.close(); } catch (_) {} mpWs = null; }
+      const url = mpGetWsUrl();
+      mpWs = new WebSocket(url);
+      mpWs.addEventListener('open', () => {
+        if (onOpen) onOpen();
+      });
+      mpWs.addEventListener('message', (ev) => {
+        let data;
+        try { data = JSON.parse(ev.data); } catch (_) { return; }
+        mpHandleData(data);
+      });
+      mpWs.addEventListener('error', () => {
+        mpSignalState = 'error';
+        mpUpdateBadge();
+        if (window.__titleActive && titleStatusEl) {
+          titleStatusEl.textContent = 'Could not reach game server — please try again.';
+        }
+      });
+      mpWs.addEventListener('close', () => {
+        if (mpSignalState === 'online') {
+          mpSignalState = 'error';
+          mpUpdateBadge();
+        }
+      });
+    }
+
     function startHosting() {
       const code = mpGenCode();
       mpRoomCode = code;
       mpRole = 'host';
       mpMySlot = 1;
+      mpRosterCount = 1;
       mpSignalState = 'connecting';
-      if (titleStatusEl) titleStatusEl.textContent = `Opening room ${code}...`;
       enterLobbyFromTitle('lobby');
-
-      if (typeof Peer === 'undefined') {
-        mpSignalState = 'error';
-        mpUpdateBadge();
-        return;
-      }
       try {
-        mpPeer = new Peer(MP_PREFIX + code, MP_PEER_CONFIG);
-        mpPeer.on('open', () => {
-          mpSignalState = 'online';
-          mpUpdateBadge();
-        });
-        mpPeer.on('connection', (conn) => {
-          // Deduplicate if the same peer reconnects
-          if (mpConns.has(conn.peer)) mpRemoveRemote(conn.peer);
-          const slot = mpPickFreeSlot();
-          conn._slot = slot;
-          mpConns.set(conn.peer, conn);
-
-          const sendWelcome = () => {
-            if (!conn.open) return;
-            mpEnsureRemote(conn.peer, slot);
-            try {
-              conn.send({
-                type: 'welcome',
-                slot,
-                sceneId: currentScene ? currentScene.id : 'lobby',
-                seed: currentScene ? currentScene.seed : undefined
-              });
-            } catch (_) {}
-            mpBroadcast({ type: 'roster', count: mpGetPlayerCount() });
-            mpUpdateBadge();
-          };
-          // Handle both already-open connections and normal async open events!
-          if (conn.open) sendWelcome();
-          conn.on('open', sendWelcome);
-          conn.on('data', (d) => mpHandleData(conn.peer, d));
-          conn.on('close', () => mpRemoveRemote(conn.peer));
-          conn.on('error', () => mpRemoveRemote(conn.peer));
-        });
-        mpPeer.on('error', (err) => {
-          if (err && (err.type === 'network' || err.type === 'server-error' || err.type === 'unavailable-id' || err.type === 'socket-error')) {
-            mpSignalState = 'error';
-          }
-          mpUpdateBadge();
+        mpOpenSocket(() => {
+          mpWsSend({
+            type: 'host',
+            code,
+            sceneId: currentScene ? currentScene.id : 'lobby',
+            seed: currentScene ? currentScene.seed : null
+          });
         });
       } catch (_) {
         mpSignalState = 'error';
@@ -14242,71 +14225,13 @@
         if (titleStatusEl) titleStatusEl.textContent = 'Please enter a 4-letter room code.';
         return;
       }
-      if (typeof Peer === 'undefined') {
-        if (titleStatusEl) titleStatusEl.textContent = 'Multiplayer library still loading — try again in a second.';
-        return;
-      }
       mpRoomCode = code;
       mpRole = 'client';
-      if (titleStatusEl) titleStatusEl.textContent = `1/3 Connecting to server...`;
-      if (window.__mpJoinTimeout) { clearTimeout(window.__mpJoinTimeout); window.__mpJoinTimeout = null; }
+      mpSignalState = 'connecting';
+      if (titleStatusEl) titleStatusEl.textContent = `Connecting to room ${code}...`;
       try {
-        if (mpPeer) { try { mpPeer.destroy(); } catch (_) {} mpPeer = null; }
-        mpConns.clear();
-        mpPeer = new Peer(MP_PEER_CONFIG);
-        let joined = false;
-        let lastIce = 'new';
-        window.__mpJoinTimeout = setTimeout(() => {
-          if (!joined && titleStatusEl) {
-            titleStatusEl.textContent = `Timed out (ICE: ${lastIce}). Direct P2P is likely blocked by your Wi-Fi/firewall.`;
-          }
-        }, 12000);
-        mpPeer.on('open', () => {
-          if (titleStatusEl) titleStatusEl.textContent = `2/3 Opening tunnel to ${code}...`;
-          const conn = mpPeer.connect(MP_PREFIX + code, { reliable: true, serialization: 'json' });
-          mpConns.set(MP_PREFIX + code, conn);
-          const watchIce = () => {
-            if (conn.peerConnection) {
-              conn.peerConnection.addEventListener('iceconnectionstatechange', () => {
-                lastIce = conn.peerConnection.iceConnectionState || lastIce;
-                if (!joined && titleStatusEl) {
-                  if (lastIce === 'failed') {
-                    titleStatusEl.textContent = `Direct P2P blocked by network/NAT (ICE: failed).`;
-                  } else if (lastIce !== 'connected' && lastIce !== 'completed') {
-                    titleStatusEl.textContent = `2/3 Opening tunnel to ${code} (ICE: ${lastIce})...`;
-                  }
-                }
-              });
-            }
-          };
-          watchIce();
-          setTimeout(watchIce, 300);
-          const onConnOpen = () => {
-            joined = true;
-            if (window.__mpJoinTimeout) { clearTimeout(window.__mpJoinTimeout); window.__mpJoinTimeout = null; }
-            if (titleStatusEl) titleStatusEl.textContent = `3/3 Connected! Entering ${code}...`;
-            try { conn.send({ type: 'hello' }); } catch (_) {}
-            mpUpdateBadge();
-          };
-          if (conn.open) onConnOpen();
-          conn.on('open', onConnOpen);
-          conn.on('data', (d) => mpHandleData(conn.peer, d));
-          conn.on('close', () => {
-            mpRemoveRemote(conn.peer);
-          });
-          conn.on('error', () => {
-            if (!joined && titleStatusEl) {
-              titleStatusEl.textContent = `Connection to "${code}" failed (ICE: ${lastIce}).`;
-            }
-          });
-        });
-        mpPeer.on('error', (err) => {
-          if (err && err.type === 'peer-unavailable' && titleStatusEl) {
-            if (window.__mpJoinTimeout) { clearTimeout(window.__mpJoinTimeout); window.__mpJoinTimeout = null; }
-            titleStatusEl.textContent = `Room "${code}" not found — check the code.`;
-          } else if (err && titleStatusEl && !joined) {
-            titleStatusEl.textContent = `Network error: ${err.type || 'unknown'}`;
-          }
+        mpOpenSocket(() => {
+          mpWsSend({ type: 'join', code });
         });
       } catch (_) {
         if (titleStatusEl) titleStatusEl.textContent = 'Connection error — please try again.';
@@ -14368,7 +14293,7 @@
     window.drawRemotePlayers = drawRemotePlayers;
 
     function mpTick(dt, viewProj) {
-      if (mpRole !== 'solo' && mpConns.size > 0 && !window.__titleActive) {
+      if (mpRole !== 'solo' && mpWs && mpWs.readyState === 1 && !window.__titleActive) {
         // 1) Broadcast local player pose & custom outfit ~18 Hz
         mpPosTimer += dt;
         if (mpPosTimer >= 0.055) {
@@ -14376,7 +14301,7 @@
           const app = PlayerModel.getAppearance ? PlayerModel.getAppearance() : { cloth: [0.7, 0.64, 0.42], headwear: 'safari' };
           mpBroadcast({
             type: 'pos',
-            id: mpPeer ? mpPeer.id : 'local',
+            id: mpMyId || 'local',
             slot: mpMySlot,
             sceneId: currentScene ? currentScene.id : 'lobby',
             x: Number(player.x.toFixed(2)),

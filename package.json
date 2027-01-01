@@ -1,0 +1,15 @@
+{
+  "name": "my-dino-collection-relay",
+  "version": "1.0.0",
+  "description": "My Dino Collection — static host and encrypted WebSocket multiplayer room relay",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
