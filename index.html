@@ -1350,6 +1350,13 @@
     <canvas id="glcanvas" tabindex="0"></canvas>
     <div id="dino-labels-layer" aria-hidden="true"></div>
 
+    <div id="scope-overlay" aria-hidden="true" style="display:none;position:fixed;inset:0;pointer-events:none;z-index:14;background:radial-gradient(circle at center,transparent 0%,transparent 32%,rgba(4,10,14,0.88) 42%,rgba(2,6,10,0.97) 100%);">
+      <div style="position:fixed;left:50%;top:50%;width:min(64vh,64vw);height:min(64vh,64vw);transform:translate(-50%,-50%);border-radius:50%;border:2.5px solid rgba(110,245,255,0.68);box-shadow:0 0 24px rgba(40,220,255,0.22),inset 0 0 36px rgba(0,0,0,0.35);"></div>
+      <div style="position:fixed;left:50%;top:50%;width:min(62vh,62vw);height:1px;transform:translate(-50%,-50%);background:linear-gradient(90deg,rgba(110,245,255,0.55) 0%,transparent 46%,transparent 54%,rgba(110,245,255,0.55) 100%);"></div>
+      <div style="position:fixed;left:50%;top:50%;width:1px;height:min(62vh,62vw);transform:translate(-50%,-50%);background:linear-gradient(180deg,rgba(110,245,255,0.55) 0%,transparent 46%,transparent 54%,rgba(110,245,255,0.55) 100%);"></div>
+      <div style="position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);background:#6ffaff;box-shadow:0 0 8px #6ffaff;"></div>
+    </div>
+
     <div id="crosshair" aria-hidden="true">
       <div id="crosshair-dot"></div>
       <div id="range-readout" style="position:absolute;top:18px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,0.9);letter-spacing:0.3px;white-space:nowrap;pointer-events:none;display:none;">0m</div>
@@ -1555,33 +1562,41 @@
                 </button>
               </div>
 
-              <div style="font-size:12px;font-weight:800;letter-spacing:0.8px;color:#9ed4ff;text-transform:uppercase;margin-top:2px;">Select 1 Car</div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                <button type="button" id="btn-pick-jeep" style="padding:9px 12px;border-radius:10px;border:2px solid #5ee376;background:rgba(46,160,67,0.28);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:space-between;text-align:left;">
+              <div style="font-size:12px;font-weight:800;letter-spacing:0.8px;color:#9ed4ff;text-transform:uppercase;margin-top:2px;">Vehicles (Bring Any Combination)</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:10px;background:rgba(16,30,44,0.82);border:1px solid rgba(94,227,118,0.45);grid-column:span 2;">
                   <div>
-                    <div style="font-size:12px;font-weight:800;">Safari Jeep</div>
-                    <div style="font-size:10px;font-weight:800;color:#7dff9a;">FREE</div>
+                    <div style="font-size:12px;font-weight:800;color:#eaf4ff;">LV. 1 Four-Wheeler (ATV)</div>
+                    <div style="font-size:10px;font-weight:700;color:#9bf2a9;">1st FREE &bull; 2nd +$100 &bull; 3rd +$100 &bull; Drags small dinos only</div>
                   </div>
-                  <span style="padding:3px 9px;border-radius:999px;background:rgba(94,227,118,0.28);border:1px solid #5ee376;color:#caffd2;font-weight:800;font-size:10px;">SELECTED</span>
-                </button>
-                <div style="padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.48);border:1px dashed rgba(255,228,94,0.35);opacity:0.78;display:flex;align-items:center;justify-content:space-between;">
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="atv-count-btn" data-count="1" style="padding:5px 11px;border-radius:8px;border:2px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">1 (FREE)</button>
+                    <button type="button" class="atv-count-btn" data-count="2" style="padding:5px 11px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(20,30,40,0.65);color:#cfe4f5;font-weight:800;font-size:11px;cursor:pointer;">2 ($100)</button>
+                    <button type="button" class="atv-count-btn" data-count="3" style="padding:5px 11px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(20,30,40,0.65);color:#cfe4f5;font-weight:800;font-size:11px;cursor:pointer;">3 ($200)</button>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
                   <div>
-                    <div style="font-size:12px;font-weight:700;color:#cbd5df;">Armored Car</div>
+                    <div style="font-size:12px;font-weight:700;color:#eaf4ff;">LV. 2 Safari Jeep</div>
+                    <div style="font-size:10px;font-weight:800;color:#ffe46b;">$400</div>
+                  </div>
+                  <button type="button" id="toggle-bring-car" style="min-width:52px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);background:rgba(20,30,40,0.65);color:#9fb6c9;font-weight:800;font-size:11px;cursor:pointer;">NO</button>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:10px;background:rgba(16,30,44,0.48);border:1px dashed rgba(255,228,94,0.35);opacity:0.78;">
+                  <div>
+                    <div style="font-size:12px;font-weight:700;color:#cbd5df;">LV. 3 Armored Car</div>
                     <div style="font-size:10px;font-weight:800;color:#ffe45e;">Coming Soon</div>
                   </div>
                   <span style="padding:3px 8px;border-radius:999px;border:1px solid rgba(255,228,94,0.45);color:#ffe45e;font-weight:800;font-size:10px;">LOCKED</span>
                 </div>
-              </div>
-
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
                   <div>
-                    <div style="font-size:12px;font-weight:700;color:#eaf4ff;">Helicopter</div>
+                    <div style="font-size:12px;font-weight:700;color:#eaf4ff;">LV. 4 Helicopter</div>
                     <div style="font-size:10px;font-weight:800;color:#ffe46b;">$1,000</div>
                   </div>
                   <button type="button" id="toggle-bring-heli" style="min-width:52px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);background:rgba(20,30,40,0.65);color:#9fb6c9;font-weight:800;font-size:11px;cursor:pointer;">NO</button>
                 </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
                   <div>
                     <div style="font-size:12px;font-weight:700;color:#eaf4ff;">Map iPad</div>
                     <div style="font-size:10px;font-weight:800;color:#ffe46b;">$400</div>
@@ -4000,11 +4015,12 @@
           addCylZ(sx, -0.042, -0.40, -0.43, 0.023, 0.023, 8, neonCyan);
         }
 
-        // Large futuristic dual-lens holographic optic + side rangefinder pod
-        addOBox(0, 0.068, -0.070, 0.048, 0.030, 0.14, 0, 0, 0, gunmetal);
-        addOBox(0, 0.104, -0.070, 0.066, 0.056, 0.18, 0, 0, 0, carbon, 0.86);
-        addCylZ(0, 0.104,  0.025,  0.018, 0.025, 0.025, 8, neonMint);
-        addOBox(0, 0.136, -0.070, 0.048, 0.012, 0.16, 0, 0, 0, gunmetal, 0.90);
+        // Large futuristic open holographic optic frame (no solid rear cap blocking zoom vision!)
+        addOBox(0, 0.068, -0.070, 0.048, 0.022, 0.14, 0, 0, 0, gunmetal);
+        addOBox(-0.032, 0.104, -0.070, 0.010, 0.056, 0.16, 0, 0, 0, carbon, 0.86);
+        addOBox( 0.032, 0.104, -0.070, 0.010, 0.056, 0.16, 0, 0, 0, carbon, 0.86);
+        addOBox(0, 0.136, -0.070, 0.072, 0.010, 0.16, 0, 0, 0, gunmetal, 0.90);
+        addOBox(0, 0.136,  0.008, 0.052, 0.008, 0.012, 0, 0, 0, neonCyan, 0.98);
         // Side digital pressure gauge pod
         addOBox(-0.064, 0.036, -0.015, 0.036, 0.040, 0.046, 0, 0, 0, gunmetal);
         addOBox(-0.064, 0.036,  0.009, 0.026, 0.028, 0.006, 0, 0, 0, neonMint, 0.98);
@@ -4089,7 +4105,7 @@
     // =========================================================================
     // 6A-4. LOW-POLY 4-SEAT SAFARI JEEP + SWIVELING ROPE LAUNCHER TURRET
     // =========================================================================
-    window.__missionLoadout = { weapon: 1, bringCar: true, bringHeli: false, bringAmmo: false, bringIpad: false };
+    window.__missionLoadout = { weapon: 1, atvCount: 1, bringCar: false, bringHeli: false, bringAmmo: false, bringIpad: false };
 
     const JeepBuilder = (() => {
       const olive    = [0.33, 0.38, 0.24];
@@ -4342,6 +4358,66 @@
         mainRotorMesh: buildMainRotor(),
         tailRotorMesh: buildTailRotor()
       };
+    })();
+
+    // =========================================================================
+    // 6A-6. LOW-POLY 1-SEAT FOUR-WHEELER / ATV (Lv. 1 Basic Vehicle, Coral Red)
+    // =========================================================================
+    const AtvBuilder = (() => {
+      const red      = [0.97, 0.31, 0.25];
+      const redDk    = [0.80, 0.21, 0.16];
+      const black    = [0.16, 0.17, 0.19];
+      const tireBlk  = [0.14, 0.15, 0.16];
+      const metalDk  = [0.28, 0.30, 0.32];
+      const ropeTan  = [0.82, 0.69, 0.42];
+      const hookWht  = [0.95, 0.96, 0.96];
+
+      function buildBody() {
+        const b = new MeshBatch(textures.flatWhite);
+        // Core chassis frame (front is -Z, rear is +Z)
+        b.addBox(0, 0.62,  0.00, 1.02, 0.36, 2.15, redDk, 1, 0.80);
+        // Sculpted faceted coral-red front cowling & flared fenders
+        b.addBox(0, 0.88, -0.78, 1.18, 0.42, 0.95, red, 1, 0.88);
+        b.addBox(0, 1.10, -0.62, 0.72, 0.26, 0.66, red, 1, 0.92);
+        b.addBox(-0.78, 0.92, -0.76, 0.46, 0.18, 1.05, red, 1, 0.90); // Front-left fender
+        b.addBox( 0.78, 0.92, -0.76, 0.46, 0.18, 1.05, red, 1, 0.90); // Front-right fender
+        // Rear flared fenders
+        b.addBox(-0.78, 0.92,  0.80, 0.48, 0.20, 1.02, red, 1, 0.90);
+        b.addBox( 0.78, 0.92,  0.80, 0.48, 0.20, 1.02, red, 1, 0.90);
+        b.addBox(0, 0.88,  0.82, 1.18, 0.34, 0.88, red, 1, 0.86);
+        // Side footrest wells
+        b.addBox(-0.62, 0.50,  0.02, 0.36, 0.08, 0.72, black, 1, 0.80);
+        b.addBox( 0.62, 0.50,  0.02, 0.36, 0.08, 0.72, black, 1, 0.80);
+        // Matte-black saddle seat
+        b.addBox(0, 1.08,  0.22, 0.64, 0.22, 1.18, black, 1, 0.84);
+        b.addBox(0, 1.20,  0.38, 0.58, 0.10, 0.78, black, 1, 0.88);
+        // Steering stem & wide handlebars
+        b.addBox(0, 1.28, -0.52, 0.18, 0.20, 0.18, black, 1, 0.84);
+        b.addBox(0, 1.44, -0.48, 1.24, 0.08, 0.08, black, 1, 0.86);
+        b.addBox(-0.56, 1.46, -0.46, 0.24, 0.09, 0.10, metalDk, 1, 0.88); // Left grip
+        b.addBox( 0.56, 1.46, -0.46, 0.24, 0.09, 0.10, metalDk, 1, 0.88); // Right grip
+        // Compact Rear Rope Winch Rack Model (strictly look-at targeted with E!)
+        b.addBox(0, 0.86, 1.32, 0.86, 0.16, 0.26, metalDk, 1, 0.82);  // Winch rack
+        b.addBox(0, 0.90, 1.46, 0.58, 0.24, 0.26, ropeTan, 1, 0.92);  // Coiled rope drum
+        b.addBox(-0.31, 0.90, 1.46, 0.07, 0.30, 0.30, black, 1, 0.82);
+        b.addBox( 0.31, 0.90, 1.46, 0.07, 0.30, 0.30, black, 1, 0.82);
+        b.addBox(0, 0.68, 1.50, 0.08, 0.24, 0.08, ropeTan, 1, 0.90);  // Leader line
+        b.addBox(0, 0.54, 1.50, 0.18, 0.14, 0.14, hookWht, 1, 0.95);  // Tow hook
+        b.upload();
+        return b;
+      }
+
+      function buildWheel() {
+        const b = new MeshBatch(textures.flatWhite);
+        // Chunky matte-black knobby ATV tire (radius ~0.46m, centered at origin)
+        b.addBox(0, 0, 0, 0.42, 0.92, 0.92, tireBlk, 1, 0.82);
+        b.addBox(0, 0, 0, 0.44, 0.72, 0.72, black, 1, 0.85);
+        b.addBox(0, 0, 0, 0.46, 0.36, 0.36, metalDk, 1, 0.88);
+        b.upload();
+        return b;
+      }
+
+      return { bodyMesh: buildBody(), wheelMesh: buildWheel() };
     })();
 
     // =========================================================================
@@ -5962,7 +6038,7 @@
       const boatZ = boatShoreZ + 18.0;
       const boatDeckY = WATER_Y + 2.0;
       const boatHalfW = 13.0;  // 26m wide cargo deck (fits Jeep, Helicopter & player respawn comfortably!)
-      const boatHalfL = 18.0;  // 36m long cargo deck
+      const boatHalfL = 28.0;  // 56m long cargo deck (fits up to 3 Four-Wheelers + Jeep + Helicopter!)
       const hullWhite = [0.95, 0.96, 0.97];
       const hullRed   = [0.82, 0.16, 0.16];
       const deckWood  = [0.56, 0.44, 0.28];
@@ -6420,6 +6496,27 @@
             ]
           };
         })() : null,
+        atvs: (() => {
+          const cnt = Math.max(1, Math.min(3, (window.__missionLoadout && window.__missionLoadout.atvCount) ? window.__missionLoadout.atvCount : 1));
+          const arr = [];
+          const xs = [boatX - 5.2, boatX, boatX + 5.2];
+          for (let i = 0; i < cnt; i++) {
+            const ax = xs[i];
+            const az = boatZ - 14.5;
+            arr.push({
+              id: i,
+              x: ax, y: boatDeckY, z: az,
+              spawnX: ax, spawnY: boatDeckY, spawnZ: az,
+              hp: 100, maxHp: 100,
+              yaw: 0.0, speed: 0.0,
+              steerAngle: 0.0, wheelSpin: 0.0,
+              bodyPitch: 0.0, bodyRoll: 0.0,
+              ropeHolding: false, ropeTarget: null, ropeLen: 8.5,
+              seated: false
+            });
+          }
+          return arr;
+        })(),
         megalodonMesh: sharedMegalodonMesh,
         clearColor: [0.45, 0.77, 0.98, 1.0],
         fogColor: new Float32Array([0.58, 0.83, 0.99]),
@@ -7725,6 +7822,7 @@
     }
 
     const LOADOUT_WEAPON_COSTS = { 1: 0, 2: 400, 3: 1000, 4: 5000 };
+    const LOADOUT_JEEP_COST = 400;
     const LOADOUT_HELI_COST = 1000;
     const LOADOUT_IPAD_COST = 400;
     const loadoutErrorEl = document.getElementById('loadout-error');
@@ -7732,10 +7830,31 @@
     function getLoadoutCost() {
       const ml = window.__missionLoadout || {};
       let total = LOADOUT_WEAPON_COSTS[ml.weapon || 1] || 0;
+      const atvCnt = Math.max(1, Math.min(3, ml.atvCount || 1));
+      total += (atvCnt - 1) * 100; // 1st ATV FREE, 2nd +$100, 3rd +$100
+      if (ml.bringCar) total += LOADOUT_JEEP_COST;
       if (ml.bringHeli) total += LOADOUT_HELI_COST;
       if (ml.bringIpad) total += LOADOUT_IPAD_COST;
       return total;
     }
+
+    function updateAtvCountUI() {
+      const cur = Math.max(1, Math.min(3, window.__missionLoadout.atvCount || 1));
+      document.querySelectorAll('.atv-count-btn').forEach((b) => {
+        const isSel = parseInt(b.getAttribute('data-count'), 10) === cur;
+        b.style.border = isSel ? '2px solid #5ee376' : '1px solid rgba(255,255,255,0.22)';
+        b.style.background = isSel ? 'rgba(46,160,67,0.38)' : 'rgba(20,30,40,0.65)';
+        b.style.color = isSel ? '#caffd2' : '#cfe4f5';
+      });
+    }
+    document.querySelectorAll('.atv-count-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.__missionLoadout.atvCount = parseInt(btn.getAttribute('data-count'), 10) || 1;
+        updateAtvCountUI();
+        updateDeployUI();
+      });
+    });
 
     function updateDeployUI() {
       const cost = getLoadoutCost();
@@ -8143,6 +8262,41 @@
       }
       if (e.code === 'KeyE' && !e.repeat && !keys[e.code]) {
         keys[e.code] = true;
+        const _actAtv = (typeof getActiveAtv === 'function') ? getActiveAtv() : null;
+        if (_actAtv) {
+          exitAtv(_actAtv);
+          return;
+        }
+        const _holdAtv = (typeof getHoldingAtvRope === 'function') ? getHoldingAtvRope() : null;
+        if (_holdAtv) {
+          const sleepDino = getNearbySleepingDinoForAtvRope();
+          if (sleepDino) {
+            if (sleepDino.num !== 13 && sleepDino.num !== 14) {
+              showGameToast('Too heavy to drag! Use Jeep or Helicopter for big dinosaurs.');
+              return;
+            }
+            const wp = getAtvWinchWorldPos(_holdAtv);
+            const rawDist = Math.hypot((sleepDino.curX || sleepDino.x) - wp.x, (sleepDino.curZ || sleepDino.z) - wp.z);
+            _holdAtv.ropeLen = Math.max(5.5, Math.min(14.0, rawDist));
+            _holdAtv.ropeTarget = sleepDino;
+            _holdAtv.ropeHolding = false;
+            return;
+          }
+        }
+        const _lookAtvWinch = (typeof getLookedAtvWinch === 'function') ? getLookedAtvWinch() : null;
+        if (_lookAtvWinch) {
+          if (_lookAtvWinch.ropeTarget) {
+            _lookAtvWinch.ropeTarget = null;
+          } else {
+            _lookAtvWinch.ropeHolding = !_lookAtvWinch.ropeHolding;
+          }
+          return;
+        }
+        const _lookAtv = (typeof getLookedAtv === 'function') ? getLookedAtv() : null;
+        if (_lookAtv) {
+          enterAtv(_lookAtv);
+          return;
+        }
         if (currentScene.heli && currentScene.heli.seatIndex >= 0) {
           exitHeliSeat();
           return;
@@ -9030,6 +9184,9 @@
       if (currentScene && currentScene.heli && currentScene.heli.ropeHolding) {
         currentScene.heli.ropeHolding = false;
       }
+      if (currentScene && currentScene.atvs) {
+        for (const a of currentScene.atvs) a.ropeHolding = false;
+      }
       window.__activeHotbarSlot = next;
       const curItem = (window.__hotbarItems || [])[next];
       if (curItem !== 'gun') adsHeld = false;
@@ -9089,16 +9246,17 @@
       if (!vehicleHpWrapEl) return;
       const inJ = !!(currentScene && currentScene.jeep && currentScene.jeep.seatIndex >= 0);
       const inH = !!(currentScene && currentScene.heli && currentScene.heli.seatIndex >= 0);
-      if (!inJ && !inH || tabletOpen || minimapOpen || !isPlaying) {
+      const actAtv = (typeof getActiveAtv === 'function') ? getActiveAtv() : null;
+      if ((!inJ && !inH && !actAtv) || tabletOpen || minimapOpen || !isPlaying) {
         vehicleHpWrapEl.style.display = 'none';
         return;
       }
-      const veh = inH ? currentScene.heli : currentScene.jeep;
+      const veh = inH ? currentScene.heli : (inJ ? currentScene.jeep : actAtv);
       const hp = Math.max(0, Math.round(veh.hp !== undefined ? veh.hp : 100));
       const maxHp = veh.maxHp || 100;
       const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
       vehicleHpWrapEl.style.display = 'block';
-      if (vehicleHpLabelEl) vehicleHpLabelEl.textContent = inH ? 'HELI HP' : 'JEEP HP';
+      if (vehicleHpLabelEl) vehicleHpLabelEl.textContent = inH ? 'HELI HP' : (inJ ? 'JEEP HP' : 'ATV HP');
       if (vehicleHpValueEl) vehicleHpValueEl.textContent = String(hp);
       if (vehicleHpFillEl) {
         vehicleHpFillEl.style.width = pct.toFixed(0) + '%';
@@ -9112,15 +9270,15 @@
       if (!veh) return;
       const maxHp = veh.maxHp || 100;
       veh.hp = Math.max(0, (veh.hp !== undefined ? veh.hp : maxHp) - dmg);
-      if (veh.seatIndex >= 0) {
+      if (veh.seatIndex >= 0 || veh.seated) {
         damageFlashTimer = 0.22;
         if (damageFlashEl) damageFlashEl.style.opacity = '0.6';
       }
       if (veh.hp <= 0) {
         // Vehicle destroyed! Eject seated player safely onto terrain & respawn vehicle on the boat!
-        const wasSeated = (veh.seatIndex >= 0);
+        const wasSeated = (veh.seatIndex >= 0 || veh.seated);
         if (wasSeated) {
-          veh.seatIndex = -1;
+          if (kind === 'atv') veh.seated = false; else veh.seatIndex = -1;
           player.x = veh.x + 3.2;
           player.z = veh.z;
           player.y = currentScene.groundHeight(player.x, player.z);
@@ -9134,6 +9292,7 @@
           veh.vx = 0; veh.vy = 0; veh.vz = 0;
           veh.pitch = 0; veh.roll = 0;
         } else {
+          veh.ropeHolding = false;
           veh.speed = 0;
           veh.bodyPitch = 0; veh.bodyRoll = 0;
         }
@@ -9153,13 +9312,16 @@
       damageFlashTimer = 0.35;
       if (damageFlashEl) damageFlashEl.style.opacity = '1';
       if (player.hp <= 0) {
-        // Eject from any vehicle (leaving Jeep & Helicopter right where they are) and respawn on the boat!
+        // Eject from any vehicle (leaving Jeep, Helicopter & ATVs right where they are) and respawn on the boat!
         if (currentScene && currentScene.jeep && currentScene.jeep.seatIndex >= 0) {
           currentScene.jeep.seatIndex = -1;
           currentScene.jeep.speed = 0;
         }
         if (currentScene && currentScene.heli && currentScene.heli.seatIndex >= 0) {
           currentScene.heli.seatIndex = -1;
+        }
+        if (currentScene && currentScene.atvs) {
+          for (const a of currentScene.atvs) { if (a.seated) { a.seated = false; a.speed = 0; } }
         }
         player.hp = 100;
         if (hpFillEl) hpFillEl.style.width = '100%';
@@ -9439,6 +9601,221 @@
         if (dist < bestD) { bestD = dist; best = d; }
       }
       return best;
+    }
+
+    // =========================================================================
+    // FOUR-WHEELER (ATV) HELPERS, REAR ROPE WINCH & PHYSICS (1-Seater, NO Mirror)
+    // =========================================================================
+    let _toastTimer = null;
+    function showGameToast(msg, color = '#ff9c7d') {
+      let el = document.getElementById('game-warn-toast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'game-warn-toast';
+        el.style.cssText = 'position:fixed;left:50%;bottom:24%;transform:translateX(-50%);padding:10px 20px;border-radius:10px;background:rgba(28,14,12,0.92);border:2px solid #ff7b66;font-size:14px;font-weight:900;letter-spacing:0.3px;box-shadow:0 8px 28px rgba(0,0,0,0.55);z-index:45;pointer-events:none;transition:opacity 0.25s ease;font-family:system-ui,sans-serif;';
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+      el.style.color = color;
+      el.style.opacity = '1';
+      el.style.display = 'block';
+      if (_toastTimer) clearTimeout(_toastTimer);
+      _toastTimer = setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { el.style.display = 'none'; }, 260); }, 2200);
+    }
+
+    function getActiveAtv() {
+      if (!currentScene || !currentScene.atvs) return null;
+      return currentScene.atvs.find(a => a.seated) || null;
+    }
+
+    function getAtvWinchWorldPos(a) {
+      const cy = Math.cos(a.yaw), sy = Math.sin(a.yaw);
+      return {
+        x: a.x + 1.48 * sy,
+        y: a.y + 0.90,
+        z: a.z + 1.48 * cy
+      };
+    }
+
+    function getLookedAtv() {
+      if (!currentScene || !currentScene.atvs || !isPlaying || tabletOpen || transitioning) return null;
+      if (getActiveAtv()) return null;
+      const eyeY = player.y + PLAYER_EYE_HEIGHT;
+      const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+      const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+      const fx = -sy * cp, fy = sp, fz = -cy * cp;
+      let best = null, bestScore = Infinity;
+      for (const a of currentScene.atvs) {
+        const vx = a.x - player.x, vy = (a.y + 1.05) - eyeY, vz = a.z - player.z;
+        const dist = Math.hypot(vx, vy, vz);
+        if (dist > 5.8) continue;
+        const proj = vx * fx + vy * fy + vz * fz;
+        if (proj < 0.25) continue;
+        const px = vx - fx * proj, py = vy - fy * proj, pz = vz - fz * proj;
+        const perp = Math.hypot(px, py, pz);
+        if (perp > 1.35) continue;
+        const score = perp + dist * 0.08;
+        if (score < bestScore) { bestScore = score; best = a; }
+      }
+      return best;
+    }
+
+    function getLookedAtvWinch() {
+      if (!currentScene || !currentScene.atvs || !isPlaying || tabletOpen || transitioning) return null;
+      if (getActiveAtv()) return null;
+      const eyeY = player.y + PLAYER_EYE_HEIGHT;
+      const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+      const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+      const fx = -sy * cp, fy = sp, fz = -cy * cp;
+      for (const a of currentScene.atvs) {
+        const wp = getAtvWinchWorldPos(a);
+        const vx = wp.x - player.x, vy = wp.y - eyeY, vz = wp.z - player.z;
+        const dist = Math.hypot(vx, vy, vz);
+        if (dist > 4.6) continue;
+        const proj = vx * fx + vy * fy + vz * fz;
+        if (proj < 0.2) continue;
+        const px = vx - fx * proj, py = vy - fy * proj, pz = vz - fz * proj;
+        if (Math.hypot(px, py, pz) <= 0.78) return a;
+      }
+      return null;
+    }
+
+    function getHoldingAtvRope() {
+      if (!currentScene || !currentScene.atvs) return null;
+      return currentScene.atvs.find(a => a.ropeHolding) || null;
+    }
+
+    function getNearbySleepingDinoForAtvRope() {
+      const a = getHoldingAtvRope();
+      if (!a || !currentScene.dinos) return null;
+      let best = null, bestD = 8.5;
+      for (const d of currentScene.dinos) {
+        if (!d.asleep) continue;
+        const dist = Math.hypot((d.curX || d.x) - player.x, (d.curZ || d.z) - player.z);
+        if (dist < bestD) { bestD = dist; best = d; }
+      }
+      return best;
+    }
+
+    function enterAtv(a) {
+      const now = performance.now();
+      if (now - lastSeatToggleTime < 350 || !a) return;
+      lastSeatToggleTime = now;
+      a.seated = true;
+      a.ropeHolding = false;
+      player.flying = false;
+      player.vx = 0; player.vy = 0; player.vz = 0;
+      player.yaw = a.yaw;
+      player.pitch = -0.04;
+      adsHeld = false;
+    }
+
+    function exitAtv(a) {
+      const now = performance.now();
+      if (now - lastSeatToggleTime < 350 || !a) return;
+      lastSeatToggleTime = now;
+      a.seated = false;
+      a.speed *= 0.25;
+      const cy = Math.cos(a.yaw), sy = Math.sin(a.yaw);
+      player.x = a.x - 2.1 * cy;
+      player.z = a.z + 2.1 * sy;
+      player.y = currentScene.groundHeight(player.x, player.z);
+      player.peakAirY = player.y;
+      player.onGround = true;
+    }
+
+    function updateAtvs(dt) {
+      if (!currentScene || !currentScene.atvs) return;
+      for (const a of currentScene.atvs) {
+        const eps = 1.1;
+        const hL = currentScene.groundHeight(a.x - eps, a.z);
+        const hR = currentScene.groundHeight(a.x + eps, a.z);
+        const hB = currentScene.groundHeight(a.x, a.z - eps);
+        const hF = currentScene.groundHeight(a.x, a.z + eps);
+        let nxS = hL - hR, nyS = 2 * eps, nzS = hB - hF;
+        const nLen = Math.hypot(nxS, nyS, nzS) || 1;
+        nxS /= nLen; nyS /= nLen; nzS /= nLen;
+
+        if (a.seated && isPlaying && !tabletOpen && !transitioning) {
+          const thr = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+          const str = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
+          const targetSteer = str * 0.48;
+          a.steerAngle = (a.steerAngle || 0) + (targetSteer - (a.steerAngle || 0)) * Math.min(1, dt * 10.0);
+          const accel = 24.0;
+          const maxSpd = 21.0;
+          if (thr !== 0) {
+            a.speed = Math.max(-9.5, Math.min(maxSpd, a.speed + thr * accel * dt));
+          } else {
+            a.speed *= Math.exp(-3.8 * dt);
+            if (Math.abs(a.speed) < 0.08) a.speed = 0;
+          }
+          if (Math.abs(a.speed) > 0.15) {
+            const turnDir = a.speed >= 0 ? 1 : -1;
+            const dYaw = a.steerAngle * (a.speed / 10.0) * turnDir * 1.95 * dt;
+            a.yaw += dYaw;
+            player.yaw += dYaw;
+          }
+        } else {
+          a.speed *= Math.exp(-4.5 * dt);
+          a.steerAngle = (a.steerAngle || 0) * Math.exp(-6.0 * dt);
+        }
+
+        const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
+        const nx = a.x + fx * a.speed * dt;
+        const nz = a.z + fz * a.speed * dt;
+        const maxB = (currentScene.bounds ? currentScene.bounds.maxX - 18 : 900);
+        const clX = Math.max(-maxB, Math.min(maxB, nx));
+        const clZ = Math.max(-maxB, Math.min(maxB, nz));
+        const gNext = currentScene.groundHeight(clX, clZ);
+        const slope = (gNext - a.y) / Math.max(0.01, Math.hypot(clX - a.x, clZ - a.z));
+        if (slope < 0.62) {
+          a.x = clX; a.z = clZ;
+        } else {
+          a.speed *= -0.25;
+        }
+        a.y = currentScene.groundHeight(a.x, a.z);
+        a.wheelSpin = (a.wheelSpin || 0) - (a.speed / 0.46) * dt;
+
+        // Smooth terrain pitch & roll tilt
+        const rx = Math.cos(a.yaw), rz = -Math.sin(a.yaw);
+        const fwdDot = nxS * fx + nzS * fz;
+        const sideDot = nxS * rx + nzS * rz;
+        a.bodyPitch = (a.bodyPitch || 0) + (Math.asin(Math.max(-0.45, Math.min(0.45, fwdDot))) - (a.bodyPitch || 0)) * Math.min(1, dt * 8.0);
+        a.bodyRoll  = (a.bodyRoll  || 0) + (-Math.asin(Math.max(-0.45, Math.min(0.45, sideDot))) - (a.bodyRoll || 0)) * Math.min(1, dt * 8.0);
+
+        if (a.seated) {
+          player.x = a.x;
+          player.y = a.y + 1.98 - PLAYER_EYE_HEIGHT;
+          player.z = a.z;
+          player.peakAirY = player.y;
+          player.onGround = true;
+        }
+
+        // ATV Rear Rope Winch: drags sleeping SMALL dinosaurs (#13/#14) cleanly behind the ATV!
+        if (a.ropeTarget) {
+          const d = a.ropeTarget;
+          const stillExists = currentScene.dinos && currentScene.dinos.includes(d);
+          if (!stillExists || !d.asleep) {
+            a.ropeTarget = null;
+          } else {
+            const wp = getAtvWinchWorldPos(a);
+            const ropeLen = Math.max(5.5, a.ropeLen || 8.0);
+            const dx = d.x - wp.x, dz = d.z - wp.z;
+            const dist = Math.hypot(dx, dz) || 0.001;
+            if (dist > ropeLen) {
+              const pull = dist - ropeLen;
+              d.x -= (dx / dist) * pull;
+              d.z -= (dz / dist) * pull;
+              d.y = currentScene.groundHeight(d.x, d.z);
+              d.curX = d.x; d.curY = d.y; d.curZ = d.z;
+            }
+          }
+        }
+        if (a.ropeHolding) {
+          const wp = getAtvWinchWorldPos(a);
+          if (Math.hypot(player.x - wp.x, player.z - wp.z) > 28.0) a.ropeHolding = false;
+        }
+      }
     }
 
     function updateHeli(dt) {
@@ -10353,6 +10730,14 @@
       if (!customizeOverlayEl) return;
       customizeOpen = true;
       isPlaying = false;
+      if (currentScene && currentScene.mirror) {
+        player.x = currentScene.mirror.x + 0.85;
+        player.z = currentScene.mirror.z + 4.35;
+        player.y = 0.0;
+        player.yaw = 0.02;
+        player.pitch = 0.0;
+        player.vx = 0; player.vy = 0; player.vz = 0;
+      }
       renderCustomizeUI();
       customizeOverlayEl.classList.remove('hidden');
       crosshair.classList.remove('visible');
@@ -10454,6 +10839,11 @@
       }
       if (currentScene.heli && currentScene.heli.ropeTarget === dino) {
         currentScene.heli.ropeTarget = null;
+      }
+      if (currentScene.atvs) {
+        for (const a of currentScene.atvs) {
+          if (a.ropeTarget === dino) a.ropeTarget = null;
+        }
       }
       if (dino.labelEl && dino.labelEl.parentNode) {
         dino.labelEl.parentNode.removeChild(dino.labelEl);
@@ -10603,9 +10993,10 @@
     function fireDart() {
       if (vmState.fireCooldown > 0 || vmState.reloading || currentScene.id !== 'level1') return;
       if (window.__activeHotbarSlot !== 0) return;
-      // Gun is put away while driving the Jeep, manning the rear Rope Turret, or piloting the Helicopter!
+      // Gun is put away while driving the Jeep, manning the rear Rope Turret, piloting the Helicopter, or riding an ATV!
       if (currentScene.jeep && (currentScene.jeep.seatIndex === 0 || currentScene.jeep.seatIndex === 3)) return;
       if (currentScene.heli && currentScene.heli.seatIndex === 0) return;
+      if (typeof getActiveAtv === 'function' && getActiveAtv()) return;
       if (ammoCur <= 0) {
         // Empty click feedback
         try {
@@ -10685,42 +11076,57 @@
           continue;
         }
 
-        // Check Dinosaur hits (tight oriented body hitboxes matching visible mesh — no invisible air hits!)
+        // Check Dinosaur hits (swept 3-sample segment covering legs, torso, face/snout/neck & tail!)
         let hitDinoObj = null;
         let hitLX = 0, hitLY = 0, hitLZ = 0;
         if (currentScene.dinos) {
+          const sx0 = d.x, sy0 = d.y, sz0 = d.z;
           for (const dino of currentScene.dinos) {
             const cy = Math.cos(dino.yaw || 0), sy = Math.sin(dino.yaw || 0);
-            const rdx = nx - dino.curX;
-            const rdz = nz - dino.curZ;
-            // Transform dart position into dinosaur local coordinates (+Z = forward snout, +X = right)
-            const lx =  rdx * cy - rdz * sy;
-            const lz =  rdx * sy + rdz * cy;
-            const ly =  ny - dino.curY;
-            const coreR = (dino.colR || 2.0) * 0.56;
-            const bodyLen = (dino.colR || 2.0) * 0.92;
-            const hgt = (dino.colH || 3.0);
+            const rBase = dino.colR || 2.0;
+            const hgt = dino.colH || 3.0;
+            const coreR = rBase * 0.78;
+            const bodyLen = rBase * 1.18;
             let inside = false;
-            if (dino.asleep) {
-              const sleepR = (dino.colR || 2.0) * 0.68;
-              const sleepH = Math.max(0.95, hgt * 0.42);
-              const sleepLen = bodyLen * 1.05;
-              if (ly >= -0.25 && ly <= sleepH && Math.abs(lx) <= sleepR * 1.35 && Math.abs(lz) <= sleepLen) {
-                inside = true;
-              }
-            } else {
-              const torsoLow = dino.kind === 'land' ? hgt * 0.14 : -hgt * 0.18;
-              const torsoHigh = hgt * 0.78;
-              if (ly >= torsoLow && ly <= torsoHigh && Math.abs(lx) <= coreR && Math.abs(lz) <= bodyLen) {
-                inside = true;
-              }
-              if (!inside && ly >= hgt * 0.45 && ly <= hgt * 1.02 && Math.abs(lx) <= coreR * 0.62 && lz >= -bodyLen * 0.25 && lz <= bodyLen * 1.15) {
-                inside = true;
+            let lxHit = 0, lyHit = 0, lzHit = 0;
+
+            for (const t of [0.0, 0.5, 1.0]) {
+              const px = sx0 + (nx - sx0) * t;
+              const py = sy0 + (ny - sy0) * t;
+              const pz = sz0 + (nz - sz0) * t;
+              const rdx = px - dino.curX;
+              const rdz = pz - dino.curZ;
+              // Transform dart position into dinosaur local coordinates (+Z = forward snout, +X = right)
+              const lx =  rdx * cy - rdz * sy;
+              const lz =  rdx * sy + rdz * cy;
+              const ly =  py - dino.curY;
+              if (dino.asleep) {
+                const sleepR = rBase * 0.90;
+                const sleepH = Math.max(1.2, hgt * 0.52);
+                const sleepLen = bodyLen * 1.15;
+                if (ly >= -0.35 && ly <= sleepH && Math.abs(lx) <= sleepR * 1.45 && Math.abs(lz) <= sleepLen) {
+                  inside = true; lxHit = lx; lyHit = ly; lzHit = lz; break;
+                }
+              } else {
+                // 1) Main body + legs (from ground y=0 all the way up to back!)
+                const torsoLow = dino.kind === 'land' ? -0.15 : -hgt * 0.25;
+                const torsoHigh = hgt * 0.88;
+                if (ly >= torsoLow && ly <= torsoHigh && Math.abs(lx) <= coreR && Math.abs(lz) <= bodyLen) {
+                  inside = true; lxHit = lx; lyHit = ly; lzHit = lz; break;
+                }
+                // 2) Head / face / snout / neck zone
+                if (ly >= hgt * 0.28 && ly <= hgt * 1.12 && Math.abs(lx) <= coreR * 0.80 && lz >= -bodyLen * 0.25 && lz <= bodyLen * 1.42) {
+                  inside = true; lxHit = lx; lyHit = ly; lzHit = lz; break;
+                }
+                // 3) Rear tail zone
+                if (ly >= hgt * 0.08 && ly <= hgt * 0.68 && Math.abs(lx) <= coreR * 0.58 && lz >= -bodyLen * 1.38 && lz <= 0.0) {
+                  inside = true; lxHit = lx; lyHit = ly; lzHit = lz; break;
+                }
               }
             }
             if (inside) {
               hitDinoObj = dino;
-              hitLX = lx; hitLY = ly; hitLZ = lz;
+              hitLX = lxHit; hitLY = lyHit; hitLZ = lzHit;
               const wakeDmg = (dino.num === 13 || dino.num === 14) ? 36.0
                 : (dino.num === 8 ? 5.2
                 : ((dino.num === 3 || dino.num === 5) ? 2.9 : 20.0));
@@ -10897,14 +11303,25 @@
 
       const inJeep = !!(currentScene.jeep && currentScene.jeep.seatIndex >= 0);
       const inHeli = !!(currentScene.heli && currentScene.heli.seatIndex >= 0);
+      const activeAtv = (typeof getActiveAtv === 'function') ? getActiveAtv() : null;
+      const inAtv = !!activeAtv;
       if (isPlaying && !tabletOpen && !transitioning) {
         worldTime += dt;
-        if (!inJeep && !inHeli) {
+        if (!inJeep && !inHeli && !inAtv) {
           updatePlayer(dt);
           updateDarkWaterAndMegalodon(dt);
+        } else {
+          // Sprint stamina always refills while riding or driving ANY vehicle!
+          player.stamina = Math.min(100, (player.stamina !== undefined ? player.stamina : 100) + STAMINA_REGEN * dt);
+          if (player.exhausted && player.stamina >= STAMINA_RECOVER_MIN) {
+            player.exhausted = false;
+            sprintFill.classList.remove('exhausted');
+          }
+          sprintFill.style.width = player.stamina.toFixed(1) + '%';
         }
         updateJeep(dt);
         updateHeli(dt);
+        updateAtvs(dt);
         updateBasketball(dt);
       }
 
@@ -10967,10 +11384,18 @@
       let jeepSeatHover = -1;
       let heliSeatHover = -1;
       if (isPlaying && !tabletOpen && !transitioning) {
-        if (inHeli) {
+        if (inAtv) {
+          nextPrompt = 'exitAtv';
+        } else if (inHeli) {
           nextPrompt = 'exitHeli';
         } else if (inJeep) {
           nextPrompt = 'exitJeep';
+        } else if (getHoldingAtvRope() && getNearbySleepingDinoForAtvRope()) {
+          nextPrompt = 'atvAttach';
+        } else if (getLookedAtvWinch()) {
+          nextPrompt = 'atvWinch';
+        } else if (getLookedAtv()) {
+          nextPrompt = 'atvDrive';
         } else if (currentScene.heli && currentScene.heli.ropeHolding && getNearbySleepingDinoForHeliRope()) {
           nextPrompt = 'heliAttach';
         } else if (currentScene.heli && (heliSeatHover = getLookedHeliSeat()) >= 0) {
@@ -11000,7 +11425,26 @@
       if (nextPrompt !== promptMode) {
         promptMode = nextPrompt;
         aimingAtTablet = (nextPrompt === 'tablet');
-        if (nextPrompt === 'trophy') {
+        if (nextPrompt === 'exitAtv') {
+          interactPrompt.innerHTML = 'Four-Wheeler &bull; <span class="keycap">WASD</span> Drive &bull; <span class="keycap">E</span> Exit';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.remove('targeting');
+        } else if (nextPrompt === 'atvDrive') {
+          interactPrompt.innerHTML = '<span class="keycap">E</span> Drive Four-Wheeler';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'atvAttach') {
+          interactPrompt.innerHTML = '<span class="keycap">E</span> Attach ATV Rope';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'atvWinch') {
+          const wa = getLookedAtvWinch();
+          interactPrompt.innerHTML = (wa && wa.ropeTarget)
+            ? '<span class="keycap">E</span> Detach ATV Rope'
+            : ((wa && wa.ropeHolding) ? '<span class="keycap">E</span> Put Back Rope' : '<span class="keycap">E</span> Grab ATV Rope');
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'trophy') {
           interactPrompt.innerHTML = '<span class="keycap">E</span> View Trophies';
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
@@ -11662,7 +12106,7 @@
             const drawYaw = d.asleep ? d.yaw : ((d.yaw || 0) + animYawOff);
             const mat = Mat4.trs(d.x, d.curY, d.z, drawPitch, drawYaw, d.sleepRoll, d.scale);
             for (const p of d.mesh.parts) drawBatch(p.batch, mat);
-            const isRoped = (currentScene.jeep && currentScene.jeep.ropeTarget === d) || (currentScene.heli && currentScene.heli.ropeTarget === d);
+            const isRoped = (currentScene.jeep && currentScene.jeep.ropeTarget === d) || (currentScene.heli && currentScene.heli.ropeTarget === d) || (currentScene.atvs && currentScene.atvs.some(a => a.ropeTarget === d));
             if (isRoped) {
               const wr = Math.max(0.75, (d.colR || 1.2) * 0.72);
               const wy = d.curY + (d.asleep ? 0.45 : Math.max(0.8, (d.colH || 2.0) * 0.40));
@@ -11735,6 +12179,43 @@
             c.maxZ = d.curZ + baseR;
             c.minY = (d.kind === 'land' ? d.y : d.curY) - 0.35;
             c.maxY = (d.kind === 'land' ? d.y : d.curY) + baseH;
+          }
+        }
+      }
+
+      // Pass 4A-4: 1–3 Low-Poly Red Four-Wheelers (ATVs) + Steering Wheels + Rear Rope Winch Lines
+      if (currentScene.atvs && currentScene.atvs.length > 0) {
+        const atvWheelDefs = [
+          [-0.86, 0.46, -0.78, true],
+          [ 0.86, 0.46, -0.78, true],
+          [-0.86, 0.46,  0.80, false],
+          [ 0.86, 0.46,  0.80, false]
+        ];
+        for (const a of currentScene.atvs) {
+          const atvMat = Mat4.trs(a.x, a.y, a.z, a.bodyPitch || 0, a.yaw, a.bodyRoll || 0, 1.0);
+          drawBatch(AtvBuilder.bodyMesh, atvMat);
+          const steer = a.steerAngle || 0;
+          const spin = a.wheelSpin || 0;
+          for (const [wx, wy, wz, isFront] of atvWheelDefs) {
+            const wPos = Mat4.multiply(atvMat, Mat4.trs(wx, wy, wz, 0, isFront ? steer : 0, 0, 1.0));
+            const wMat = Mat4.multiply(wPos, Mat4.trs(0, 0, 0, spin, 0, 0, 1.0));
+            drawBatch(AtvBuilder.wheelMesh, wMat);
+          }
+          if (a.ropeTarget || a.ropeHolding) {
+            const wp = getAtvWinchWorldPos(a);
+            let bx = player.x, by = player.y + 1.05, bz = player.z;
+            if (a.ropeTarget) {
+              bx = a.ropeTarget.curX; by = a.ropeTarget.curY + 0.55; bz = a.ropeTarget.curZ;
+            }
+            const rdx = bx - wp.x, rdy = by - wp.y, rdz = bz - wp.z;
+            const rLen = Math.hypot(rdx, rdy, rdz);
+            if (rLen > 0.25) {
+              const mx = (wp.x + bx) * 0.5, my = (wp.y + by) * 0.5, mz = (wp.z + bz) * 0.5;
+              const horiz = Math.hypot(rdx, rdz) || 0.001;
+              const segMat = Mat4.trs(mx, my, mz, -Math.atan2(rdy, horiz), Math.atan2(rdx, rdz), 0, 1.0);
+              segMat[8]  *= rLen; segMat[9]  *= rLen; segMat[10] *= rLen;
+              drawBatch(ropeSegMesh, segMat);
+            }
           }
         }
       }
@@ -11936,9 +12417,13 @@
 
       // Pass 5: First-Person Low-Poly Tranquilizer Gun + Safari Explorer Hands
       // (Put away when driving Jeep seat 0, manning Rope Turret seat 3, or holding an empty hotbar slot 2–4!)
-      const hideGunForSeat = !!(currentScene.jeep && (currentScene.jeep.seatIndex === 0 || currentScene.jeep.seatIndex === 3)) || !!(currentScene.heli && currentScene.heli.seatIndex === 0);
+      const hideGunForSeat = !!(currentScene.jeep && (currentScene.jeep.seatIndex === 0 || currentScene.jeep.seatIndex === 3)) || !!(currentScene.heli && currentScene.heli.seatIndex === 0) || inAtv;
       const hideGunForSlot = (window.__activeHotbarSlot !== 0);
-      if (currentScene.id !== 'lobby' && !tabletOpen && !mega.active && !hideGunForSeat && !hideGunForSlot) {
+      const _curWId = TranquilizerViewModel.getWeapon();
+      const _scopeEl = document.getElementById('scope-overlay');
+      const showScope = (currentScene.id !== 'lobby' && !tabletOpen && !mega.active && !hideGunForSeat && !hideGunForSlot && (_curWId === 3 || _curWId === 4) && vmState.adsBlend > 0.58);
+      if (_scopeEl) _scopeEl.style.display = showScope ? 'block' : 'none';
+      if (currentScene.id !== 'lobby' && !tabletOpen && !mega.active && !hideGunForSeat && !hideGunForSlot && !showScope) {
         const decay = Math.min(1, dt * 9.5);
         vmState.swayX += (0 - vmState.swayX) * decay;
         vmState.swayY += (0 - vmState.swayY) * decay;
