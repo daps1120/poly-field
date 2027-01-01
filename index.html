@@ -1770,6 +1770,12 @@
           <button class="exit-lobby-btn hidden" id="btn-exit-lobby">&larr; Exit to Lobby</button>
         </div>
 
+        <div id="vehicle-unstuck-row" style="display:none;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+          <button class="spawner-small-btn" id="btn-unstuck-jeep" style="display:none;background:rgba(217,141,38,0.28);border-color:rgba(255,210,125,0.6);color:#ffe8b3;">Unstuck Jeep</button>
+          <button class="spawner-small-btn" id="btn-unstuck-heli" style="display:none;background:rgba(217,141,38,0.28);border-color:rgba(255,210,125,0.6);color:#ffe8b3;">Unstuck Heli</button>
+          <button class="spawner-small-btn" id="btn-unstuck-atv" style="display:none;background:rgba(217,141,38,0.28);border-color:rgba(255,210,125,0.6);color:#ffe8b3;">Unstuck ATV</button>
+        </div>
+
         <div id="rejoin-room-panel" style="display:none;flex-direction:column;align-items:center;gap:8px;margin-top:10px;padding:12px 14px;border-radius:12px;background:rgba(12,24,36,0.92);border:1.5px solid rgba(130,210,255,0.55);">
           <div style="font-size:12px;font-weight:800;color:#bce8ff;letter-spacing:0.6px;">REJOIN ROOM CODE</div>
           <div style="display:flex;gap:8px;width:100%;max-width:260px;">
@@ -8198,6 +8204,18 @@
       btnDinos.classList.toggle('hidden', currentScene.id === 'lobby' || !isHostPlayer);
       const cheatsSec = document.getElementById('host-cheats-section');
       if (cheatsSec) cheatsSec.style.display = isHostPlayer ? '' : 'none';
+      const vUnRow = document.getElementById('vehicle-unstuck-row');
+      const vUnJeep = document.getElementById('btn-unstuck-jeep');
+      const vUnHeli = document.getElementById('btn-unstuck-heli');
+      const vUnAtv = document.getElementById('btn-unstuck-atv');
+      const inMis = isMissionScene(currentScene);
+      const hasJeep = inMis && !!currentScene.jeep;
+      const hasHeli = inMis && !!currentScene.heli;
+      const hasAtv  = inMis && Array.isArray(currentScene.atvs) && currentScene.atvs.length > 0;
+      if (vUnJeep) vUnJeep.style.display = hasJeep ? '' : 'none';
+      if (vUnHeli) vUnHeli.style.display = hasHeli ? '' : 'none';
+      if (vUnAtv)  vUnAtv.style.display  = hasAtv  ? '' : 'none';
+      if (vUnRow)  vUnRow.style.display  = (hasJeep || hasHeli || hasAtv) ? 'flex' : 'none';
       const titleLvl = currentScene.id === 'lobby' ? 'Main Lobby' : (currentScene.id === 'level2' ? 'Level 2: Amber Canyon' : 'Level 1: Fern Island');
       document.title = `My Dino Collection — ${titleLvl}`;
 
@@ -8486,6 +8504,52 @@
         startPlaying(true);
       });
     }
+
+    function resetVehicleToBoat(kind) {
+      if (!currentScene || !isMissionScene(currentScene)) return;
+      if (kind === 'jeep' && currentScene.jeep) {
+        const j = currentScene.jeep;
+        j.seatIndex = -1;
+        j.x = j.spawnX !== undefined ? j.spawnX : j.x;
+        j.y = j.spawnY !== undefined ? j.spawnY : j.y;
+        j.z = j.spawnZ !== undefined ? j.spawnZ : j.z;
+        j.speed = 0; j.steerAngle = 0; j.bodyPitch = 0; j.bodyRoll = 0;
+        const mf = document.getElementById('jeep-mirror-frame');
+        if (mf) mf.style.display = 'none';
+        if (typeof mpWsSend === 'function') {
+          mpWsSend({ type: 'vehState', kind: 'jeep', idx: 0, x: j.x, y: j.y, z: j.z, yaw: j.yaw || 0, pitch: 0, roll: 0, steerAngle: 0, wheelSpin: j.wheelSpin || 0 });
+        }
+      } else if (kind === 'heli' && currentScene.heli) {
+        const h = currentScene.heli;
+        h.seatIndex = -1;
+        h.x = h.spawnX !== undefined ? h.spawnX : h.x;
+        h.y = h.spawnY !== undefined ? h.spawnY : h.y;
+        h.z = h.spawnZ !== undefined ? h.spawnZ : h.z;
+        h.vx = 0; h.vy = 0; h.vz = 0; h.pitch = 0; h.roll = 0;
+        if (typeof mpWsSend === 'function') {
+          mpWsSend({ type: 'vehState', kind: 'heli', idx: 0, x: h.x, y: h.y, z: h.z, yaw: h.yaw || 0, pitch: 0, roll: 0 });
+        }
+      } else if (kind === 'atv' && Array.isArray(currentScene.atvs)) {
+        for (let i = 0; i < currentScene.atvs.length; i++) {
+          const a = currentScene.atvs[i];
+          a.seated = false;
+          a.x = a.spawnX !== undefined ? a.spawnX : a.x;
+          a.y = a.spawnY !== undefined ? a.spawnY : a.y;
+          a.z = a.spawnZ !== undefined ? a.spawnZ : a.z;
+          a.speed = 0; a.steerAngle = 0; a.pitch = 0; a.roll = 0;
+          if (typeof mpWsSend === 'function') {
+            mpWsSend({ type: 'vehState', kind: 'atv', idx: i, x: a.x, y: a.y, z: a.z, yaw: a.yaw || 0, pitch: 0, roll: 0, steerAngle: 0, wheelSpin: a.wheelSpin || 0 });
+          }
+        }
+      }
+      if (typeof showGameToast === 'function') showGameToast(`${kind.toUpperCase()} returned to boat!`);
+    }
+    const btnUnstuckJeep = document.getElementById('btn-unstuck-jeep');
+    if (btnUnstuckJeep) btnUnstuckJeep.addEventListener('click', (e) => { e.stopPropagation(); resetVehicleToBoat('jeep'); spawnerOpen = false; startPlaying(true); });
+    const btnUnstuckHeli = document.getElementById('btn-unstuck-heli');
+    if (btnUnstuckHeli) btnUnstuckHeli.addEventListener('click', (e) => { e.stopPropagation(); resetVehicleToBoat('heli'); spawnerOpen = false; startPlaying(true); });
+    const btnUnstuckAtv = document.getElementById('btn-unstuck-atv');
+    if (btnUnstuckAtv) btnUnstuckAtv.addEventListener('click', (e) => { e.stopPropagation(); resetVehicleToBoat('atv'); spawnerOpen = false; startPlaying(true); });
 
     const btnRejoinRoom = document.getElementById('btn-rejoin-room');
     const rejoinRoomPanel = document.getElementById('rejoin-room-panel');
@@ -11482,7 +11546,7 @@
       const dist = Math.hypot(dx, dy, dz) || 1;
       const hits10 = Math.max(0, d.hitsTaken || 0);
       const spd = 31.0 + Math.min(24.0, hits10 * 0.85); // Gets faster the more darts hit it!
-      waterBalls.push({
+      const wb = {
         x: sx, y: sy, z: sz,
         vx: (dx / dist) * spd,
         vy: (dy / dist) * spd + Math.min(1.8, dist * 0.022),
@@ -11490,8 +11554,12 @@
         rot: 0,
         life: 6.5,
         hit: false
-      });
+      };
+      waterBalls.push(wb);
       if (waterBalls.length > 18) waterBalls.shift();
+      if (typeof window.mpBroadcastWaterBall === 'function') {
+        window.mpBroadcastWaterBall(wb);
+      }
     }
 
     function updateWaterBalls(dt) {
@@ -13475,7 +13543,7 @@
                 relNeckYaw = Math.max(-1.05, Math.min(1.05, relNeckYaw));
                 const targetNeckYaw = aggro10 ? relNeckYaw : Math.sin(d.swimPhase * 0.5) * 0.25;
                 const targetNeckPitch = aggro10
-                  ? ((d.animState === 'bite') ? (0.18 + Math.sin(worldTime * 9.0) * 0.14) : (-0.24 - Math.min(0.32, Math.max(0, (player.y + 1.2 - (waterLvl + 2.0)) / Math.max(8, rDistP)))))
+                  ? ((d.animState === 'bite') ? (0.18 + Math.sin(worldTime * 9.0) * 0.14) : (-0.24 - Math.min(0.32, Math.max(0, (tgtY + 1.2 - (waterLvl + 2.0)) / Math.max(8, rDistP)))))
                   : (-0.08 + Math.sin(d.swimPhase * 0.65) * 0.07);
                 d.neckYaw = (d.neckYaw || 0) + (targetNeckYaw - (d.neckYaw || 0)) * Math.min(1, dt * 5.2);
                 d.neckPitch = (d.neckPitch || 0) + (targetNeckPitch - (d.neckPitch || 0)) * Math.min(1, dt * 4.5);
@@ -13536,9 +13604,9 @@
                       d.attackCooldown = 1.5;
                       d.animState = 'bite';
                     }
-                    if (d.waterBallCooldown <= 0 && rDistP < 95.0) {
-                      const aimPos = (currentScene.heli && currentScene.heli.seatIndex >= 0) ? currentScene.heli
-                        : ((currentScene.jeep && currentScene.jeep.seatIndex >= 0) ? currentScene.jeep : player);
+                    if (d.waterBallCooldown <= 0 && rDistP < 115.0) {
+                      const aimPos = (tgtIsLocal && currentScene.heli && currentScene.heli.seatIndex >= 0) ? currentScene.heli
+                        : ((tgtIsLocal && currentScene.jeep && currentScene.jeep.seatIndex >= 0) ? currentScene.jeep : { x: tgtX, y: tgtY, z: tgtZ });
                       launchWaterBall(d, aimPos);
                       d.waterBallCooldown = Math.max(0.75, 2.4 - (d.hitsTaken || 0) * 0.065) + Math.random() * 0.35;
                     }
@@ -14556,6 +14624,20 @@
     }
     window.mpBroadcastTrophies = mpBroadcastTrophies;
 
+    function mpBroadcastWaterBall(wb) {
+      if (mpRole !== 'host' || !wb) return;
+      mpWsSend({
+        type: 'waterBall',
+        x: Number(wb.x.toFixed(2)),
+        y: Number(wb.y.toFixed(2)),
+        z: Number(wb.z.toFixed(2)),
+        vx: Number(wb.vx.toFixed(2)),
+        vy: Number(wb.vy.toFixed(2)),
+        vz: Number(wb.vz.toFixed(2))
+      });
+    }
+    window.mpBroadcastWaterBall = mpBroadcastWaterBall;
+
     function mpBroadcastTracker(bossNum) {
       if (mpRole === 'solo') return;
       mpWsSend({ type: 'tracker', bossNum: (bossNum === null || bossNum === undefined) ? null : Number(bossNum) });
@@ -14805,6 +14887,15 @@
         if (data.stats && typeof data.stats === 'object') window.__caughtStats = data.stats;
         if (typeof renderLevelDinoIcons === 'function') renderLevelDinoIcons();
         if (typeof renderTrophyCase === 'function') renderTrophyCase();
+        return;
+      }
+      if (data.type === 'waterBall' && mpRole === 'client' && isMissionScene(currentScene)) {
+        waterBalls.push({
+          x: Number(data.x) || 0, y: Number(data.y) || 0, z: Number(data.z) || 0,
+          vx: Number(data.vx) || 0, vy: Number(data.vy) || 0, vz: Number(data.vz) || 0,
+          rot: 0, life: 6.5, hit: false
+        });
+        if (waterBalls.length > 18) waterBalls.shift();
         return;
       }
       if (data.type === 'cashIn') {
