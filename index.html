@@ -7907,7 +7907,9 @@
     }
 
     function renderIpadMap() {
-      if (!ipadMapCtx || !minimapCacheCanvas || !currentScene || currentScene.id !== 'level1') return;
+      if (!ipadMapCtx || !currentScene || currentScene.id !== 'level1') return;
+      if (!minimapCacheCanvas) buildMinimapCache(currentScene);
+      if (!minimapCacheCanvas) return;
       const size = ipadMapCanvasEl.width;
       const half = currentScene.terrainHalf || 1080;
       ipadMapCtx.clearRect(0, 0, size, size);
