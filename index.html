@@ -2975,6 +2975,269 @@
     })();
 
     // =========================================================================
+    // 6A-3. FIRST-PERSON LOW-POLY TRANQUILIZER GUN + SAFARI EXPLORER HANDS
+    // =========================================================================
+    const TranquilizerViewModel = (() => {
+      const batch = new MeshBatch(textures.flatWhite);
+
+      // Exact Explorer palette matching PlayerModel
+      const skin     = [0.92, 0.64, 0.46];
+      const skinDk   = [0.82, 0.54, 0.37];
+      const khaki    = [0.70, 0.64, 0.42];
+      const watch    = [0.14, 0.14, 0.16];
+
+      // Authentic wildlife tranquilizer rifle palette (DANiNJECT / Pneu-Dart inspired)
+      const receiver = [0.23, 0.27, 0.30];
+      const olive    = [0.36, 0.43, 0.31];
+      const wood     = [0.46, 0.27, 0.14];
+      const woodDk   = [0.33, 0.19, 0.09];
+      const metal    = [0.66, 0.70, 0.74];
+      const metalDk  = [0.30, 0.34, 0.38];
+      const co2Blue  = [0.16, 0.48, 0.66];
+      const brass    = [0.84, 0.68, 0.22];
+      const scopeTan = [0.58, 0.52, 0.32];
+      const lensBlue = [0.28, 0.62, 0.88];
+      const white    = [0.96, 0.97, 0.95];
+      const dartCyan = [0.20, 0.90, 0.94];
+      const dartOrg  = [0.98, 0.42, 0.10];
+      const gaugeGrn = [0.24, 0.82, 0.40];
+      const gaugeRed = [0.92, 0.22, 0.18];
+
+      // Helper: oriented low-poly box using Mat4.trs
+      function addOBox(cx, cy, cz, sx, sy, sz, rx, ry, rz, col, bottomAO = 0.84) {
+        const m = Mat4.trs(cx, cy, cz, rx, ry, rz, 1.0);
+        const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+        function xf(x, y, z) {
+          return [
+            m[0] * x + m[4] * y + m[8]  * z + m[12],
+            m[1] * x + m[5] * y + m[9]  * z + m[13],
+            m[2] * x + m[6] * y + m[10] * z + m[14]
+          ];
+        }
+        const p000 = xf(-hx, -hy, -hz), p100 = xf(hx, -hy, -hz);
+        const p010 = xf(-hx,  hy, -hz), p110 = xf(hx,  hy, -hz);
+        const p001 = xf(-hx, -hy,  hz), p101 = xf(hx, -hy,  hz);
+        const p011 = xf(-hx,  hy,  hz), p111 = xf(hx,  hy,  hz);
+        const cT = col;
+        const cB = [col[0] * bottomAO, col[1] * bottomAO, col[2] * bottomAO];
+        const uv = [[0, 1], [1, 1], [1, 0], [0, 0]];
+        batch.addQuad(p001, p101, p111, p011, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+        batch.addQuad(p100, p000, p010, p110, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+        batch.addQuad(p101, p100, p110, p111, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+        batch.addQuad(p000, p001, p011, p010, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+        batch.addQuad(p011, p111, p110, p010, uv[0], uv[1], uv[2], uv[3], cT, cT, cT, cT);
+        batch.addQuad(p000, p100, p101, p001, uv[0], uv[1], uv[2], uv[3], cB, cB, cB, cB);
+      }
+
+      // Helper: faceted Z-axis cylinder (z0 > z1 extending forward along -Z)
+      function addCylZ(cx, cy, z0, z1, r0, r1, sides, col, capFront = true, capBack = true) {
+        const cDk = [col[0] * 0.84, col[1] * 0.84, col[2] * 0.84];
+        for (let i = 0; i < sides; i++) {
+          const a0 = (i / sides) * Math.PI * 2 + Math.PI / sides;
+          const a1 = ((i + 1) / sides) * Math.PI * 2 + Math.PI / sides;
+          const ca0 = Math.cos(a0), sa0 = Math.sin(a0);
+          const ca1 = Math.cos(a1), sa1 = Math.sin(a1);
+          const b0 = [cx + ca0 * r0, cy + sa0 * r0, z0];
+          const b1 = [cx + ca1 * r0, cy + sa1 * r0, z0];
+          const f0 = [cx + ca0 * r1, cy + sa0 * r1, z1];
+          const f1 = [cx + ca1 * r1, cy + sa1 * r1, z1];
+          const c0 = sa0 < 0 ? cDk : col;
+          const c1 = sa1 < 0 ? cDk : col;
+          batch.addQuad(b1, b0, f0, f1, [0, 0], [1, 0], [1, 1], [0, 1], c1, c0, c0, c1);
+          if (capBack)  batch.addTri([cx, cy, z0], b0, b1, [0.5, 0.5], [0, 0], [1, 0], cDk, c0, c1);
+          if (capFront) batch.addTri([cx, cy, z1], f1, f0, [0.5, 0.5], [1, 0], [0, 0], col, c1, c0);
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 1. WALNUT STOCK, PISTOL GRIP & TRIGGER GUARD
+      // -----------------------------------------------------------------------
+      // Walnut buttstock extending back toward shoulder
+      addOBox(0, -0.022,  0.19, 0.048, 0.064, 0.22, -0.10, 0, 0, wood, 0.80);
+      addOBox(0, -0.036,  0.29, 0.046, 0.088, 0.05,  0.00, 0, 0, woodDk, 0.82);
+      // Angled walnut pistol grip
+      addOBox(0, -0.095,  0.055, 0.042, 0.125, 0.052, 0.34, 0, 0, wood, 0.78);
+      addOBox(0, -0.150,  0.075, 0.044, 0.022, 0.056, 0.34, 0, 0, woodDk, 0.85);
+      // Trigger guard & brushed steel trigger
+      addOBox(0, -0.074, -0.012, 0.018, 0.010, 0.068, 0, 0, 0, metalDk);
+      addOBox(0, -0.056, -0.044, 0.018, 0.040, 0.010, 0, 0, 0, metalDk);
+      addOBox(0, -0.052,  0.002, 0.008, 0.034, 0.012, 0.22, 0, 0, metal);
+
+      // -----------------------------------------------------------------------
+      // 2. ANODIZED RECEIVER BODY, SAFARI OLIVE PANELS & DART BREECH CAP
+      // -----------------------------------------------------------------------
+      addOBox(0,  0.000, -0.055, 0.064, 0.076, 0.31, 0, 0, 0, receiver, 0.82);
+      // Safari olive anodized side plates (gives warm low-poly outdoor character!)
+      addOBox(-0.034,  0.004, -0.055, 0.008, 0.052, 0.25, 0, 0, 0, olive, 0.86);
+      addOBox( 0.034,  0.004, -0.055, 0.008, 0.052, 0.25, 0, 0, 0, olive, 0.86);
+      // Rear dart-loading rotary breech cap & pressure dial knob (visible right in FPS view!)
+      addCylZ(0, 0.012, 0.116, 0.095, 0.020, 0.022, 8, metal);
+      addCylZ(0, 0.012, 0.124, 0.116, 0.011, 0.012, 6, brass);
+      // Top Picatinny optic rail
+      addOBox(0,  0.044, -0.055, 0.034, 0.014, 0.27, 0, 0, 0, metalDk, 0.88);
+      // Forward walnut handguard / forend
+      addOBox(0, -0.022, -0.255, 0.054, 0.046, 0.18, 0, 0, 0, wood, 0.80);
+
+      // -----------------------------------------------------------------------
+      // 3. LONG ALUMINUM DART BARREL + UNDER-BARREL CO2 PRESSURE CYLINDER
+      // -----------------------------------------------------------------------
+      // Long 13mm smoothbore aluminum dart projector barrel
+      addCylZ(0, 0.014, -0.20, -0.78, 0.017, 0.016, 8, metal);
+      // Dark barrel clamp bands + flared muzzle ring + bright orange front sight
+      addCylZ(0, 0.014, -0.35, -0.39, 0.022, 0.022, 8, receiver);
+      addCylZ(0, 0.014, -0.53, -0.57, 0.022, 0.022, 8, receiver);
+      addCylZ(0, 0.014, -0.74, -0.80, 0.023, 0.020, 8, metalDk);
+      addOBox(0, 0.040, -0.765, 0.009, 0.024, 0.016, 0, 0, 0, dartOrg, 0.92);
+
+      // Under-barrel CO2 Gas Cartridge + Brass Regulator Valve (signature tranquilizer rifle feature!)
+      addCylZ(0, -0.028, -0.24, -0.54, 0.021, 0.021, 8, co2Blue);
+      addCylZ(0, -0.028, -0.54, -0.585, 0.021, 0.010, 8, brass);
+      addCylZ(0, -0.028, -0.20, -0.245, 0.018, 0.018, 8, brass);
+      // Clamps connecting barrel & CO2 tank
+      addOBox(0, -0.007, -0.37, 0.020, 0.056, 0.024, 0, 0, 0, metalDk);
+      addOBox(0, -0.007, -0.52, 0.020, 0.056, 0.024, 0, 0, 0, metalDk);
+
+      // -----------------------------------------------------------------------
+      // 4. LEFT-SIDE SHROUDED PRESSURE MANOMETER GAUGE (DANiNJECT Signature!)
+      // -----------------------------------------------------------------------
+      // Angled cleanly toward the viewer's eye on the left side of the receiver
+      addOBox(-0.044, 0.020, -0.01, 0.026, 0.016, 0.026, 0, 0, 0, metalDk);
+      addCylZ(-0.056, 0.026,  0.008, -0.018, 0.022, 0.022, 8, receiver);
+      // White pressure dial face + green safe zone + red pressure needle
+      addCylZ(-0.056, 0.026,  0.010,  0.006, 0.017, 0.017, 8, white);
+      addOBox(-0.061, 0.031,  0.011, 0.009, 0.006, 0.003, 0, 0,  0.35, gaugeGrn, 0.98);
+      addOBox(-0.054, 0.029,  0.012, 0.012, 0.003, 0.003, 0, 0, -0.45, gaugeRed, 0.98);
+
+      // -----------------------------------------------------------------------
+      // 5. TOP WILDLIFE OPTIC SCOPE (Compact Safari Red-Dot / Telescopic Sight)
+      // -----------------------------------------------------------------------
+      // Twin mount rings
+      addOBox(0, 0.062, -0.025, 0.026, 0.028, 0.020, 0, 0, 0, metalDk);
+      addOBox(0, 0.062, -0.105, 0.026, 0.028, 0.020, 0, 0, 0, metalDk);
+      // Scope body (rear ocular bell -> khaki center tube -> front objective bell)
+      addCylZ(0, 0.088,  0.035, -0.015, 0.026, 0.021, 8, receiver);
+      addCylZ(0, 0.088, -0.015, -0.125, 0.021, 0.021, 8, scopeTan);
+      addCylZ(0, 0.088, -0.125, -0.185, 0.021, 0.027, 8, receiver);
+      // Top elevation turret knob
+      addOBox(0, 0.114, -0.070, 0.016, 0.014, 0.016, 0, 0, 0, brass, 0.92);
+      // Pale blue reflective glass ocular lens facing player
+      addCylZ(0, 0.088,  0.037,  0.033, 0.020, 0.020, 8, lensBlue);
+
+      // -----------------------------------------------------------------------
+      // 6. SIDE-CLIPPED SPARE TRANQUILIZER SYRINGE DARTS (Bright Cyan + Orange Tail!)
+      // -----------------------------------------------------------------------
+      addOBox(-0.044, -0.002, -0.125, 0.016, 0.042, 0.062, 0, 0, 0, metalDk);
+      for (const dy of [0.011, -0.011]) {
+        // Bright orange feathered stabilizer tail (at rear +Z, immediately visible!)
+        addCylZ(-0.056, dy, -0.068, -0.095, 0.009, 0.006, 6, dartOrg);
+        // Glowing cyan sedative syringe body
+        addCylZ(-0.056, dy, -0.095, -0.155, 0.007, 0.007, 6, dartCyan);
+        // Silver needle tip pointing forward
+        addCylZ(-0.056, dy, -0.155, -0.188, 0.003, 0.001, 5, metal);
+      }
+
+      // Helper: exact endpoint-to-endpoint oriented prism (guarantees zero gaps between sleeves, forearms, wrists & hands!)
+      function addSegmentBox(a, b, w, h, col, bottomAO = 0.85) {
+        const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        const len = Math.hypot(dx, dy, dz) || 1;
+        const tx = dx / len, ty = dy / len, tz = dz / len;
+        // R = normalize(T x Up)
+        let rx = -tz, ry = 0, rz = tx;
+        const rl = Math.hypot(rx, ry, rz) || 1;
+        rx /= rl; rz /= rl;
+        // U = R x T
+        const ux = ry * tz - rz * ty;
+        const uy = rz * tx - rx * tz;
+        const uz = rx * ty - ry * tx;
+        const hw = w * 0.5, hh = h * 0.5;
+        function pt(o, sr, su) {
+          return [
+            o[0] + rx * sr * hw + ux * su * hh,
+            o[1] + ry * sr * hw + uy * su * hh,
+            o[2] + rz * sr * hw + uz * su * hh
+          ];
+        }
+        const a00 = pt(a, -1, -1), a10 = pt(a,  1, -1), a11 = pt(a,  1,  1), a01 = pt(a, -1,  1);
+        const b00 = pt(b, -1, -1), b10 = pt(b,  1, -1), b11 = pt(b,  1,  1), b01 = pt(b, -1,  1);
+        const cT = col;
+        const cB = [col[0] * bottomAO, col[1] * bottomAO, col[2] * bottomAO];
+        const uv = [[0, 1], [1, 1], [1, 0], [0, 0]];
+        // Top, Bottom, Right, Left, Start cap, End cap (all outward CCW)
+        batch.addQuad(a01, a11, b11, b01, uv[0], uv[1], uv[2], uv[3], cT, cT, cT, cT);
+        batch.addQuad(b00, b10, a10, a00, uv[0], uv[1], uv[2], uv[3], cB, cB, cB, cB);
+        batch.addQuad(a10, b10, b11, a11, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+        batch.addQuad(b00, a00, a01, b01, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+        batch.addQuad(a00, a10, a11, a01, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+        batch.addQuad(b10, b00, b01, b11, uv[0], uv[1], uv[2], uv[3], cB, cB, cT, cT);
+      }
+
+      // -----------------------------------------------------------------------
+      // 7. SAFARI EXPLORER'S LOW-POLY HANDS, WRISTS, WATCH & KHAKI SLEEVES
+      // -----------------------------------------------------------------------
+      // RIGHT HAND & FOREARM (seamlessly gripping the walnut pistol grip & trigger from lower-right!)
+      addSegmentBox([ 0.21, -0.27,  0.34], [ 0.11, -0.19,  0.22], 0.088, 0.088, khaki, 0.85);
+      addSegmentBox([ 0.115, -0.195, 0.225], [ 0.028, -0.102, 0.082], 0.064, 0.064, skin, 0.86);
+      addSegmentBox([ 0.072, -0.148, 0.155], [ 0.052, -0.128, 0.122], 0.072, 0.072, watch, 0.90);
+      // Right palm & knuckles wrapped cleanly around right side of pistol grip
+      addOBox( 0.024, -0.098,  0.068, 0.036, 0.076, 0.078, 0.28, -0.08, -0.05, skin, 0.86);
+      // Curled right fingers wrapping across front of grip
+      addOBox( 0.000, -0.092,  0.028, 0.054, 0.022, 0.026, 0.18,  0.08,  0.00, skinDk, 0.86);
+      addOBox( 0.000, -0.114,  0.036, 0.052, 0.022, 0.026, 0.22,  0.08,  0.00, skin, 0.86);
+      addOBox( 0.000, -0.135,  0.044, 0.048, 0.020, 0.024, 0.24,  0.08,  0.00, skinDk, 0.86);
+      // Right trigger finger resting cleanly near trigger
+      addOBox( 0.018, -0.058,  0.014, 0.018, 0.018, 0.056, 0.05,  0.20,  0.00, skin, 0.88);
+      // Right thumb resting naturally along left-top of grip
+      addOBox(-0.020, -0.054,  0.066, 0.022, 0.022, 0.054, 0.18, -0.22,  0.14, skin, 0.88);
+
+      // LEFT HAND & FOREARM (seamlessly reaching from bottom-left straight into the palm under the walnut forend!)
+      addSegmentBox([-0.28, -0.28,  0.10], [-0.165, -0.185, -0.035], 0.088, 0.088, khaki, 0.85);
+      addSegmentBox([-0.172, -0.190, -0.028], [-0.026, -0.060, -0.212], 0.062, 0.062, skin, 0.86);
+      addSegmentBox([-0.088, -0.116, -0.134], [-0.064, -0.094, -0.164], 0.070, 0.070, watch, 0.90);
+      // Left palm cradling directly beneath the walnut forend
+      addOBox(-0.018, -0.056, -0.220, 0.068, 0.038, 0.084, 0.08,  0.18,  0.10, skin, 0.85);
+      // Left fingers curving up the right side of the forend
+      addOBox( 0.024, -0.038, -0.236, 0.024, 0.048, 0.062, 0.00,  0.06, -0.16, skinDk, 0.86);
+      // Left thumb resting along the left side of the forend
+      addOBox(-0.038, -0.026, -0.220, 0.022, 0.024, 0.062, 0.04, -0.10,  0.10, skin, 0.88);
+
+      batch.upload();
+
+      function draw(camX, camY, camZ, camYaw, camPitch, bobPhase, bobAmount, sprintBlend, swimBlend, worldTime, swayX, swayY) {
+        const camWorld = Mat4.trs(camX, camY, camZ, camPitch, camYaw, 0, 1.0);
+
+        // Natural subtle breathing + figure-8 walk/sprint bobbing + mouse look sway
+        const idleX = Math.sin(worldTime * 1.6) * 0.003;
+        const idleY = Math.cos(worldTime * 2.1) * 0.004;
+        const walkX = Math.cos(bobPhase * 0.5) * 0.015 * bobAmount;
+        const walkY = -Math.abs(Math.sin(bobPhase * 0.5)) * 0.016 * bobAmount;
+
+        // Smooth dynamic cant when sprinting or swimming
+        const sprintTiltY = sprintBlend * 0.16;
+        const sprintTiltX = sprintBlend * -0.07;
+        const sprintDropY = sprintBlend * -0.024;
+        const swimDropY   = swimBlend * -0.075;
+        const swimPitch   = swimBlend * -0.24;
+
+        const offX = 0.195 + idleX + walkX + swayX;
+        const offY = -0.190 + idleY + walkY + sprintDropY + swimDropY + swayY;
+        const offZ = -0.47;
+
+        const rotX = 0.02 + sprintTiltX + swimPitch + swayY * 1.4;
+        const rotY = 0.065 + sprintTiltY - swayX * 1.8;
+        const rotZ = sprintBlend * 0.09 - swayX * 0.9;
+
+        const localMat = Mat4.trs(offX, offY, offZ, rotX, rotY, rotZ, 1.0);
+        const vmMat = Mat4.multiply(camWorld, localMat);
+
+        // Clear depth buffer before viewmodel so tranquilizer gun & hands never clip into walls, trees, or dinos!
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        drawBatch(batch, vmMat);
+      }
+
+      return { draw };
+    })();
+
+    // =========================================================================
     // 6B. LOW-POLY DINOSAUR SCULPTOR (All 12 Species from Reference Style)
     // =========================================================================
     const DinoBuilder = (() => {
@@ -5174,6 +5437,10 @@
       player.pitch -= dy * lookScale;
       const maxPitch = Math.PI * 0.47;
       player.pitch = Math.max(-maxPitch, Math.min(maxPitch, player.pitch));
+
+      // Subtle first-person tranquilizer gun look-lag sway
+      vmState.swayX = Math.max(-0.026, Math.min(0.026, vmState.swayX - dx * 0.00038));
+      vmState.swayY = Math.max(-0.022, Math.min(0.022, vmState.swayY + dy * 0.00034));
     });
 
     document.addEventListener('mouseleave', () => {
@@ -5718,6 +5985,7 @@
     let worldTime = 0;
     let hudTimer = 0;
     let promptMode = 'none';
+    const vmState = { swayX: 0, swayY: 0, sprintBlend: 0, swimBlend: 0 };
 
     function drawBatch(batch, modelMat) {
       if (batch.vertexCount === 0) return;
@@ -6042,6 +6310,22 @@
         // Dramatic forward-upward lunge so open toothed jaws, eyes, and dorsal fin erupt straight at the player!
         const megaMat = Mat4.trs(mega.x, mega.y, mega.z, -Math.PI * 0.20, mega.yaw, wobble, 1.32);
         for (const p of currentScene.megalodonMesh.parts) drawBatch(p.batch, megaMat);
+      }
+
+      // Pass 5: First-Person Low-Poly Tranquilizer Gun + Safari Explorer Hands (Active inside Levels!)
+      if (currentScene.id !== 'lobby' && !tabletOpen && !mega.active) {
+        const decay = Math.min(1, dt * 9.5);
+        vmState.swayX += (0 - vmState.swayX) * decay;
+        vmState.swayY += (0 - vmState.swayY) * decay;
+        vmState.sprintBlend += ((player.sprinting ? 1 : 0) - vmState.sprintBlend) * Math.min(1, dt * 8.0);
+        vmState.swimBlend += ((player.inWater ? 1 : 0) - vmState.swimBlend) * Math.min(1, dt * 6.5);
+
+        TranquilizerViewModel.draw(
+          camX, camY, camZ, camYaw, camPitch,
+          player.bobPhase, player.bobAmount,
+          vmState.sprintBlend, vmState.swimBlend,
+          worldTime, vmState.swayX, vmState.swayY
+        );
       }
 
       gl.disableVertexAttribArray(worldLoc.aPos);
