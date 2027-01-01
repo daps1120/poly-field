@@ -7023,6 +7023,7 @@
         dinoObj = {
           num: spec.num, name: spec.name, diet: spec.diet, type: spec.type, kind: 'swim',
           mesh: sharedDinoMeshes[spec.type],
+          x: sx, y: wy, z: sz,
           cx: sx, cz: sz, curX: sx, curY: wy, curZ: sz,
           orbitRx: isLarge ? 8.5 : 4.5, orbitRz: isLarge ? 6.5 : 3.5, speed: 0.28, waterY: wy,
           scale: effScale, labelY: effLabelY,
@@ -7191,8 +7192,12 @@
             spawnDinoInFrontOfPlayer(spec10, wx, wz, 'random');
             const d = scene.dinos[scene.dinos.length - 1];
             if (d) {
-              d.y = wLvl + 0.55;
+              d.x = wx;
+              d.y = wLvl + 0.65;
+              d.z = wz;
+              d.curX = wx;
               d.curY = d.y;
+              d.curZ = wz;
               d.yaw = Math.random() * Math.PI * 2;
               d.targetYaw = d.yaw;
               d.animState = 'walk';
@@ -12434,33 +12439,38 @@
 
               // #10 Plesiosaurus: strictly aquatic river boss!
               if (d.num === 10) {
+                if (!Number.isFinite(d.x)) d.x = d.cx || d.homeX || 0;
+                if (!Number.isFinite(d.z)) d.z = d.cz || d.homeZ || 0;
                 d.waterBallCooldown = Math.max(0, (d.waterBallCooldown || 0) - dt);
                 d.patrolPhase = (d.patrolPhase || 0) + dt * 0.85;
                 const waterLvl = (currentScene.waterLevel !== undefined) ? currentScene.waterLevel : 0;
                 const playerInWater = (player.y < waterLvl + 0.65) && (!currentScene.heli || currentScene.heli.seatIndex < 0);
                 const curWake = (d.wake !== undefined ? d.wake : 100);
-                const aggro10 = d.provoked || distToPlayer < 48.0;
+                const rdxP = player.x - d.x;
+                const rdzP = player.z - d.z;
+                const rDistP = Math.hypot(rdxP, rdzP) || 0.001;
+                const aggro10 = d.provoked || rDistP < 48.0;
 
                 if (aggro10) {
                   d.provoked = true;
                   if (curWake <= 38) {
                     // Only flees when very close to falling asleep!
-                    d.targetYaw = Math.atan2(-dxP, -dzP);
+                    d.targetYaw = Math.atan2(-rdxP, -rdzP);
                     d.animState = 'flee';
-                  } else if (playerInWater && distToPlayer < 42.0) {
+                  } else if (playerInWater && rDistP < 42.0) {
                     // Chase and bite player in the water!
-                    d.targetYaw = Math.atan2(dxP, dzP);
+                    d.targetYaw = Math.atan2(rdxP, rdzP);
                     d.animState = 'bite';
-                    if (d.attackCooldown <= 0 && distToPlayer < (d.colR || 3.2) + 2.2) {
+                    if (d.attackCooldown <= 0 && rDistP < (d.colR || 3.2) + 2.2) {
                       applyPlayerDamage(24);
                       d.attackCooldown = 1.6;
-                      player.vx += (dxP / distToPlayer) * 12.0;
-                      player.vz += (dzP / distToPlayer) * 12.0;
+                      player.vx += (rdxP / rDistP) * 12.0;
+                      player.vz += (rdzP / rDistP) * 12.0;
                       player.vy = Math.max(player.vy, 3.8);
                     }
                   } else {
                     // Player is on land/far away: slowly weave back & forth in the river and fire slow water balls!
-                    const toPlayerYaw = Math.atan2(dxP, dzP);
+                    const toPlayerYaw = Math.atan2(rdxP, rdzP);
                     d.targetYaw = toPlayerYaw;
                     const strafeYaw = toPlayerYaw + Math.PI * 0.5;
                     const strafeDir = Math.sin(d.patrolPhase);
@@ -12473,7 +12483,7 @@
                     } else {
                       d.patrolPhase += Math.PI * 0.6;
                     }
-                    if (d.waterBallCooldown <= 0 && distToPlayer < 95.0) {
+                    if (d.waterBallCooldown <= 0 && rDistP < 95.0) {
                       const aimPos = (currentScene.heli && currentScene.heli.seatIndex >= 0) ? currentScene.heli
                         : ((currentScene.jeep && currentScene.jeep.seatIndex >= 0) ? currentScene.jeep : player);
                       launchWaterBall(d, aimPos);
@@ -12481,7 +12491,7 @@
                     }
                   }
                 }
-                d.y = waterLvl + 0.55 + Math.sin(worldTime * 2.2 + (d.phase || 0)) * 0.14;
+                d.y = waterLvl + 0.65 + Math.sin(worldTime * 2.2 + (d.phase || 0)) * 0.14;
                 // Keep drifting gently in water when biting or fleeing
                 if (d.animState === 'bite' || d.animState === 'flee') {
                   const spd10 = d.animState === 'flee' ? 9.5 : 8.5;
@@ -12492,6 +12502,12 @@
                   if (nInRiv && nh10 < TERRAIN_BANDS.WATER - 0.002) {
                     d.x = nx10; d.z = nz10;
                   }
+                }
+                if (d.collider) {
+                  const cr = (d.colR || 3.2) * 0.65;
+                  d.collider.minX = d.x - cr; d.collider.maxX = d.x + cr;
+                  d.collider.minZ = d.z - cr; d.collider.maxZ = d.z + cr;
+                  d.collider.minY = d.y - 0.5; d.collider.maxY = d.y + (d.colH || 5.0) * 0.65;
                 }
               }
 
