@@ -5512,9 +5512,6 @@
       player.exhausted = false;
       player.exhaustDelay = 0;
       player.fov = 70.0;
-      if (typeof firedDarts !== 'undefined') firedDarts.length = 0;
-      if (typeof adsHeld !== 'undefined') adsHeld = false;
-      if (typeof wheelHoldTime !== 'undefined') wheelHoldTime = 0;
       resetMegalodon();
       sprintFill.style.width = '100%';
       sprintHud.classList.remove('exhausted');
@@ -6260,6 +6257,9 @@
       tabletBlend = 0.0;
       aimingAtTablet = false;
       hasLastMouse = false;
+      if (Array.isArray(firedDarts)) firedDarts.length = 0;
+      adsHeld = false;
+      wheelHoldTime = 0;
       for (const k in keys) keys[k] = false;
 
       teleportLabel.textContent = labelText;
