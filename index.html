@@ -4941,6 +4941,170 @@
         return { parts: [{ batch: b }] };
       }
 
+      // -----------------------------------------------------------------------
+      // 14. DIATRYMA (Giant Low-Poly Prehistoric Terror Bird — Taupe + Red Hooked Beak)
+      // -----------------------------------------------------------------------
+      function buildDiatryma() {
+        const b = new MeshBatch(textures.flatWhite);
+        const taupe   = [0.50, 0.43, 0.39];
+        const taupeLt = [0.74, 0.67, 0.61];
+        const taupeDk = [0.30, 0.25, 0.22];
+        const crestDk = [0.16, 0.14, 0.13];
+        const beakRed = [0.92, 0.20, 0.18];
+        const beakDk  = [0.68, 0.11, 0.12];
+        const mouthDk = [0.32, 0.08, 0.10];
+        const legCol  = [0.56, 0.32, 0.26];
+        const clawDk  = [0.14, 0.12, 0.12];
+
+        // Tapered tail base -> chunky avian torso -> graceful S-curved neck -> angular head
+        addLoft(b, [
+          [0, 1.38, -1.20, 0.18, 0.16, taupeDk, taupeDk],
+          [0, 1.62, -0.78, 0.36, 0.34, taupe, taupeDk],
+          [0, 1.78, -0.22, 0.54, 0.56, taupe, taupeLt],
+          [0, 1.76,  0.34, 0.52, 0.56, taupe, taupeLt],
+          [0, 1.98,  0.72, 0.30, 0.34, taupeLt, taupeLt],
+          [0, 2.42,  0.84, 0.22, 0.24, taupe, taupeLt],
+          [0, 2.86,  0.74, 0.22, 0.24, taupe, taupeDk],
+          [0, 3.04,  0.94, 0.26, 0.26, taupe, taupeDk],
+          [0, 2.98,  1.24, 0.19, 0.20, taupe, mouthDk]
+        ], 6, true, true, -0.15);
+
+        // Dark drooping feathered tail fan
+        addPlate(b, [
+          [0, 1.48, -1.06],
+          [0, 1.30, -1.10],
+          [0, 0.88, -1.78],
+          [0, 0.96, -1.92],
+          [0, 1.42, -1.32]
+        ], [1, 0, 0], 0.14, crestDk, taupeDk);
+        for (const s of [-1, 1]) {
+          addPlate(b, [
+            [s * 0.10, 1.44, -1.08],
+            [s * 0.08, 1.28, -1.12],
+            [s * 0.22, 0.96, -1.74],
+            [s * 0.18, 1.26, -1.34]
+          ], [1, 0, 0], 0.05, crestDk, taupeDk);
+        }
+
+        // Crown spiky dark charcoal feather crest (matches reference silhouette!)
+        addSpike(b, [0, 3.16, 1.00], [0, 3.52, 1.12], 0.075, 4, crestDk, crestDk);
+        addSpike(b, [0, 3.14, 0.88], [0, 3.46, 0.94], 0.068, 4, crestDk, crestDk);
+        for (const s of [-1, 1]) {
+          addSpike(b, [s * 0.09, 3.12, 0.96], [s * 0.13, 3.42, 1.08], 0.055, 4, crestDk, crestDk);
+        }
+
+        // Iconic giant bright red hooked carnivore beak!
+        addLoft(b, [
+          [0, 2.98, 1.20, 0.16, 0.20, beakRed, beakDk],
+          [0, 3.00, 1.54, 0.14, 0.18, beakRed, beakDk],
+          [0, 2.92, 1.88, 0.09, 0.12, beakRed, beakDk],
+          [0, 2.82, 2.04, 0.04, 0.06, beakDk, clawDk]
+        ], 5, true, true, -0.05);
+        // Hooked raptor tip curving sharply downward
+        addSpike(b, [0, 2.88, 1.94], [0, 2.66, 2.04], 0.055, 4, clawDk, beakDk);
+        // Open lower jaw/beak recess (carnivore)
+        addLoft(b, [
+          [0, 2.80, 1.16, 0.13, 0.06, mouthDk, beakDk],
+          [0, 2.74, 1.56, 0.09, 0.05, mouthDk, beakDk],
+          [0, 2.70, 1.86, 0.045, 0.035, beakDk, clawDk]
+        ], 4, true, true, 0);
+
+        // Eyes
+        addEyes(b, 0.23, 3.05, 1.08, 0.055);
+
+        // Sturdy reddish-brown prehistoric bird legs with dark clawed toes
+        addLegPair(b, [
+          [0.34, 1.38, -0.06, 0.20, 0.24],
+          [0.36, 0.88, -0.22, 0.12, 0.14],
+          [0.36, 0.42, -0.04, 0.10, 0.11],
+          [0.36, 0.10,  0.04, 0.12, 0.16],
+          [0.36, 0.00,  0.22, 0.16, 0.22]
+        ], 5, legCol, shadeCol(legCol, 0.78), clawDk);
+        // Front & rear dark claws
+        for (const s of [-1, 1]) {
+          addSpike(b, [s * 0.36, 0.06, 0.28], [s * 0.36, 0.02, 0.56], 0.05, 4, clawDk, clawDk);
+          addSpike(b, [s * 0.26, 0.06, 0.24], [s * 0.22, 0.02, 0.48], 0.042, 4, clawDk, clawDk);
+          addSpike(b, [s * 0.46, 0.06, 0.24], [s * 0.50, 0.02, 0.48], 0.042, 4, clawDk, clawDk);
+          addSpike(b, [s * 0.36, 0.08, -0.02], [s * 0.36, 0.02, -0.28], 0.042, 4, clawDk, clawDk);
+        }
+
+        b.upload();
+        return { parts: [{ batch: b }] };
+      }
+
+      // -----------------------------------------------------------------------
+      // 15. EDMONTOSAURUS (Low-Poly Sage Duck-Billed Hadrosaur — Tan Ridge & Belly)
+      // -----------------------------------------------------------------------
+      function buildEdmontosaurus() {
+        const b = new MeshBatch(textures.flatWhite);
+        const sage   = [0.46, 0.56, 0.51];
+        const sageDk = [0.34, 0.42, 0.38];
+        const tan    = [0.70, 0.61, 0.38];
+        const bill   = [0.62, 0.64, 0.62];
+        const claw   = [0.20, 0.22, 0.20];
+        const mouth  = [0.58, 0.18, 0.24];
+        const tongue = [0.96, 0.44, 0.56];
+        const eyeYel = [0.95, 0.88, 0.40];
+        const pupil  = [0.08, 0.08, 0.09];
+
+        // Long tapered tail -> chunky low-poly torso -> arched neck -> duck-billed head
+        addLoft(b, [
+          [0, 1.38, -3.40, 0.05, 0.06, sage, sage],
+          [0, 1.34, -2.55, 0.15, 0.17, sage, tan],
+          [0, 1.36, -1.65, 0.32, 0.36, sage, tan],
+          [0, 1.48, -0.70, 0.54, 0.62, sage, tan],
+          [0, 1.56,  0.25, 0.62, 0.72, sage, tan],
+          [0, 1.50,  1.08, 0.52, 0.58, sage, tan],
+          [0, 1.56,  1.68, 0.34, 0.36, sage, tan],
+          [0, 1.84,  2.14, 0.26, 0.28, sage, tan],
+          [0, 1.98,  2.52, 0.24, 0.23, sage, bill],
+          [0, 1.90,  2.98, 0.20, 0.16, bill, bill]
+        ], 6, true, true, -0.22);
+
+        // Warm tan/ochre dorsal back ridge stripe matching reference
+        addLoft(b, [
+          [0, 1.66, -1.60, 0.12, 0.07, tan, tan],
+          [0, 2.04, -0.55, 0.22, 0.10, tan, tan],
+          [0, 2.18,  0.25, 0.25, 0.11, tan, tan],
+          [0, 2.02,  1.05, 0.20, 0.09, tan, tan],
+          [0, 1.90,  1.68, 0.15, 0.07, tan, tan],
+          [0, 2.12,  2.22, 0.13, 0.06, tan, tan]
+        ], 4, true, true, 0);
+
+        // Herbivore open duck-bill mouth + pink tongue (NO teeth!)
+        addLoft(b, [
+          [0, 1.76, 2.42, 0.19, 0.07, mouth, sageDk],
+          [0, 1.68, 2.94, 0.15, 0.055, mouth, bill]
+        ], 5, true, true, -0.05);
+        addLoft(b, [
+          [0, 1.76, 2.54, 0.095, 0.032, tongue, tongue],
+          [0, 1.72, 2.90, 0.070, 0.025, tongue, tongue]
+        ], 4, true, true, 0);
+
+        // Distinctive yellow eyes with dark pupils
+        for (const s of [-1, 1]) {
+          b.addBox(s * 0.23, 2.06, 2.52, 0.08, 0.095, 0.095, eyeYel, 1, 0.96);
+          b.addBox(s * 0.275, 2.06, 2.52, 0.03, 0.048, 0.048, pupil, 1, 0.96);
+        }
+
+        // Sturdy hind legs (slightly thicker) & slimmer front legs with dark toes
+        addLegPair(b, [
+          [0.48, 1.44, -0.58, 0.30, 0.34],
+          [0.52, 0.86, -0.40, 0.22, 0.24],
+          [0.52, 0.42, -0.58, 0.17, 0.18],
+          [0.52, 0.00, -0.42, 0.22, 0.26]
+        ], 6, sage, sageDk, claw);
+        addLegPair(b, [
+          [0.44, 1.28, 0.96, 0.20, 0.22],
+          [0.46, 0.68, 1.06, 0.14, 0.15],
+          [0.46, 0.28, 1.10, 0.12, 0.13],
+          [0.46, 0.00, 1.16, 0.15, 0.17]
+        ], 5, sage, sageDk, claw);
+
+        b.upload();
+        return { parts: [{ batch: b }] };
+      }
+
       return {
         buildMegalodon,
         buildAll() {
@@ -4956,7 +5120,9 @@
             velociraptor: buildVelociraptor(),
             plesiosaurus: buildPlesiosaurus(),
             mosasaurus: buildMosasaurus(),
-            pteranodon: buildPteranodon()
+            pteranodon: buildPteranodon(),
+            diatryma: buildDiatryma(),
+            edmontosaurus: buildEdmontosaurus()
           };
         }
       };
@@ -4975,7 +5141,9 @@
       { num:  9, name: 'Velociraptor',       diet: 'Carnivore', type: 'velociraptor',       kind: 'land', scale: 1.4, colR: 0.75, colH:  1.68, shadowScale:  1.9, labelY:  2.3,  spawnDist: 6.0 },
       { num: 10, name: 'Plesiosaurus',       diet: 'Carnivore', type: 'plesiosaurus',       kind: 'swim', scale: 4.0, colR: 5.18, colH:  7.53, shadowScale: 11.3, labelY:  8.2,  spawnDist: 20.0 },
       { num: 11, name: 'Mosasaurus',         diet: 'Carnivore', type: 'mosasaurus',         kind: 'swim', scale: 4.0, colR: 5.95, colH:  7.62, shadowScale: 13.3, labelY:  8.8,  spawnDist: 22.0 },
-      { num: 12, name: 'Pteranodon',         diet: 'Carnivore', type: 'pteranodon',         kind: 'fly',  scale: 2.0, colR: 1.10, colH:  1.38, shadowScale:  2.5, labelY:  2.14, spawnDist: 12.0 }
+      { num: 12, name: 'Pteranodon',         diet: 'Carnivore', type: 'pteranodon',         kind: 'fly',  scale: 2.0, colR: 1.10, colH:  1.38, shadowScale:  2.5, labelY:  2.14, spawnDist: 12.0 },
+      { num: 13, name: 'Diatryma',           diet: 'Carnivore', type: 'diatryma',           kind: 'land', scale: 1.0, colR: 0.90, colH:  3.55, shadowScale:  2.2, labelY:  4.05, spawnDist: 8.5 },
+      { num: 14, name: 'Edmontosaurus',      diet: 'Herbivore', type: 'edmontosaurus',      kind: 'land', scale: 1.0, colR: 1.25, colH:  2.30, shadowScale:  3.6, labelY:  2.85, spawnDist: 9.0 }
     ];
     for (const _spec of DINO_CATALOG) {
       _spec.minScale = _spec.scale;
