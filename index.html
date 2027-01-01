@@ -301,6 +301,10 @@
       transition: opacity 0.22s ease;
     }
 
+    .hidden {
+      display: none !important;
+    }
+
     #tablet-overlay.hidden {
       opacity: 0;
       pointer-events: none;
@@ -1527,7 +1531,7 @@
         </div>
         <div class="settings-row" style="margin-top:8px;">
           <label for="fog-dens-slider">Fog Density</label>
-          <input id="fog-dens-slider" type="range" min="0" max="100" step="2" value="35" />
+          <input id="fog-dens-slider" type="range" min="0" max="100" step="1" value="35" />
           <span id="fog-dens-value">35%</span>
         </div>
       </div>
@@ -6079,19 +6083,22 @@
       }
 
       setTimeout(() => {
-        if (sceneId === 'level1') {
-          // Generate a fresh random 0.00–1.00 heightmap island every time the player enters Level 1!
-          regenerateLevel1();
+        try {
+          if (sceneId === 'level1') {
+            // Generate a fresh random 0.00–1.00 heightmap island every time the player enters Level 1!
+            regenerateLevel1();
+          }
+          currentScene = scenes[sceneId];
+          spawnPlayerInScene(currentScene);
+          isPlaying = true;
+          updateUIState();
+          canvas.focus();
+        } finally {
+          setTimeout(() => {
+            teleportFade.classList.remove('active');
+            transitioning = false;
+          }, 180);
         }
-        currentScene = scenes[sceneId];
-        spawnPlayerInScene(currentScene);
-        isPlaying = true;
-        updateUIState();
-        canvas.focus();
-        setTimeout(() => {
-          teleportFade.classList.remove('active');
-          transitioning = false;
-        }, 180);
       }, 240);
     }
 
