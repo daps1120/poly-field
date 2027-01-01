@@ -11724,8 +11724,14 @@
     function canUseTrophy() {
       if (!currentScene || currentScene.id !== 'lobby' || !currentScene.trophy || !isPlaying || tabletOpen || trophyOpen || transitioning) return false;
       const t = currentScene.trophy;
-      const dist = Math.hypot(player.x - t.x, player.z - t.z);
-      return dist <= (t.radius || 3.8);
+      const dx = t.x - player.x;
+      const dz = t.z - player.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 2.35) return false;
+      const fx = -Math.sin(player.yaw);
+      const fz = -Math.cos(player.yaw);
+      const inv = 1 / Math.max(0.001, dist);
+      return ((dx * fx + dz * fz) * inv) > 0.72;
     }
 
     // =========================================================================
@@ -11870,7 +11876,14 @@
     function canUseMirror() {
       if (!currentScene || currentScene.id !== 'lobby' || !currentScene.mirror || !isPlaying || tabletOpen || trophyOpen || customizeOpen || transitioning) return false;
       const m = currentScene.mirror;
-      return Math.hypot(player.x - m.x, player.z - m.z) <= 4.4;
+      const dx = m.x - player.x;
+      const dz = m.z - player.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 2.55) return false;
+      const fx = -Math.sin(player.yaw);
+      const fz = -Math.cos(player.yaw);
+      const inv = 1 / Math.max(0.001, dist);
+      return ((dx * fx + dz * fz) * inv) > 0.72;
     }
 
     renderCustomizeUI();
