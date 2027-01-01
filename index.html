@@ -1363,9 +1363,7 @@
       </div>
     </div>
 
-    <div id="jeep-mirror-frame" style="position:fixed;left:22px;top:38%;width:220px;height:126px;border-radius:12px;border:3px solid #2b3136;box-shadow:0 8px 24px rgba(0,0,0,0.48),inset 0 0 0 1px rgba(255,255,255,0.22);display:none;pointer-events:none;z-index:14;overflow:hidden;">
-      <div style="position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:9px;font-weight:800;letter-spacing:0.8px;color:rgba(255,255,255,0.72);text-shadow:0 1px 3px rgba(0,0,0,0.9);">SIDE MIRROR</div>
-    </div>
+    <div id="jeep-mirror-frame" style="position:fixed;left:22px;top:38%;width:220px;height:126px;border-radius:12px;border:3px solid #2b3136;box-shadow:0 8px 24px rgba(0,0,0,0.48),inset 0 0 0 1px rgba(255,255,255,0.22);display:none;pointer-events:none;z-index:14;overflow:hidden;"></div>
 
     <div id="ipad-map-overlay" style="position:fixed;right:28px;bottom:92px;width:276px;padding:12px 12px 14px;border-radius:20px;background:linear-gradient(160deg,#2d333b,#1b1f24);border:2px solid #484f58;box-shadow:0 18px 42px rgba(0,0,0,0.58),inset 0 1px 0 rgba(255,255,255,0.16);display:none;pointer-events:none;z-index:16;">
       <div style="display:flex;align-items:center;justify-content:center;margin-bottom:7px;">
@@ -5303,36 +5301,37 @@
         material: 'wood'
       });
 
-      // Low perimeter gunwale railings (open gap at north end for ramp onto island!)
-      const railH = boatDeckY + 1.15;
-      addBoatBox(boatX - boatHalfW - 0.4, boatDeckY, boatZ - boatHalfL, boatX - boatHalfW + 0.35, railH, boatZ + boatHalfL, hullWhite, 0.88);
-      addBoatBox(boatX + boatHalfW - 0.35, boatDeckY, boatZ - boatHalfL, boatX + boatHalfW + 0.4, railH, boatZ + boatHalfL, hullWhite, 0.88);
-      colliders.push({ minX: boatX - boatHalfW - 0.4, maxX: boatX - boatHalfW + 0.35, minY: boatDeckY, maxY: railH, minZ: boatZ - boatHalfL, maxZ: boatZ + boatHalfL, material: 'wood' });
-      colliders.push({ minX: boatX + boatHalfW - 0.35, maxX: boatX + boatHalfW + 0.4, minY: boatDeckY, maxY: railH, minZ: boatZ - boatHalfL, maxZ: boatZ + boatHalfL, material: 'wood' });
+      // Low perimeter gunwale railings (wide 11m open gap at north end for ramp onto island!)
+      const railH = boatDeckY + 0.85;
+      addBoatBox(boatX - boatHalfW - 0.4, boatDeckY, boatZ - boatHalfL, boatX - boatHalfW + 0.30, railH, boatZ + boatHalfL, hullWhite, 0.88);
+      addBoatBox(boatX + boatHalfW - 0.30, boatDeckY, boatZ - boatHalfL, boatX + boatHalfW + 0.4, railH, boatZ + boatHalfL, hullWhite, 0.88);
+      // Thin edge colliders so you don't snag on corners (still easy to jump over!)
+      colliders.push({ minX: boatX - boatHalfW - 0.4, maxX: boatX - boatHalfW + 0.15, minY: boatDeckY + 0.15, maxY: railH, minZ: boatZ - boatHalfL, maxZ: boatZ + boatHalfL, material: 'wood' });
+      colliders.push({ minX: boatX + boatHalfW - 0.15, maxX: boatX + boatHalfW + 0.4, minY: boatDeckY + 0.15, maxY: railH, minZ: boatZ - boatHalfL, maxZ: boatZ + boatHalfL, material: 'wood' });
       // South bow railing
-      addBoatBox(boatX - boatHalfW, boatDeckY, boatZ + boatHalfL - 0.4, boatX + boatHalfW, railH, boatZ + boatHalfL + 0.4, hullWhite, 0.88);
-      colliders.push({ minX: boatX - boatHalfW, maxX: boatX + boatHalfW, minY: boatDeckY, maxY: railH, minZ: boatZ + boatHalfL - 0.4, maxZ: boatZ + boatHalfL + 0.4, material: 'wood' });
-      // North stern railings leaving wide 7m center boarding ramp gap!
-      addBoatBox(boatX - boatHalfW, boatDeckY, boatZ - boatHalfL - 0.35, boatX - 3.5, railH, boatZ - boatHalfL + 0.35, hullWhite, 0.88);
-      addBoatBox(boatX + 3.5, boatDeckY, boatZ - boatHalfL - 0.35, boatX + boatHalfW, railH, boatZ - boatHalfL + 0.35, hullWhite, 0.88);
-      colliders.push({ minX: boatX - boatHalfW, maxX: boatX - 3.5, minY: boatDeckY, maxY: railH, minZ: boatZ - boatHalfL - 0.35, maxZ: boatZ - boatHalfL + 0.35, material: 'wood' });
-      colliders.push({ minX: boatX + 3.5, maxX: boatX + boatHalfW, minY: boatDeckY, maxY: railH, minZ: boatZ - boatHalfL - 0.35, maxZ: boatZ - boatHalfL + 0.35, material: 'wood' });
+      addBoatBox(boatX - boatHalfW, boatDeckY, boatZ + boatHalfL - 0.35, boatX + boatHalfW, railH, boatZ + boatHalfL + 0.4, hullWhite, 0.88);
+      colliders.push({ minX: boatX - boatHalfW, maxX: boatX + boatHalfW, minY: boatDeckY + 0.15, maxY: railH, minZ: boatZ + boatHalfL - 0.15, maxZ: boatZ + boatHalfL + 0.4, material: 'wood' });
+      // North stern railings leaving wide 11m center boarding ramp gap!
+      addBoatBox(boatX - boatHalfW, boatDeckY, boatZ - boatHalfL - 0.35, boatX - 5.5, railH, boatZ - boatHalfL + 0.30, hullWhite, 0.88);
+      addBoatBox(boatX + 5.5, boatDeckY, boatZ - boatHalfL - 0.35, boatX + boatHalfW, railH, boatZ - boatHalfL + 0.30, hullWhite, 0.88);
+      colliders.push({ minX: boatX - boatHalfW, maxX: boatX - 5.5, minY: boatDeckY + 0.15, maxY: railH, minZ: boatZ - boatHalfL - 0.35, maxZ: boatZ - boatHalfL + 0.15, material: 'wood' });
+      colliders.push({ minX: boatX + 5.5, maxX: boatX + boatHalfW, minY: boatDeckY + 0.15, maxY: railH, minZ: boatZ - boatHalfL - 0.35, maxZ: boatZ - boatHalfL + 0.15, material: 'wood' });
 
       // Wide Wooden Boarding Ramp sloping down from boat deck to the southern beach!
       const rampEndZ = boatZ - boatHalfL - 12.0;
       const rampEndY = Math.max(WATER_Y + 0.15, sampleGroundHeight(boatX, rampEndZ));
       boatBatch.addQuad(
-        [boatX - 3.4, boatDeckY, boatZ - boatHalfL],
-        [boatX + 3.4, boatDeckY, boatZ - boatHalfL],
-        [boatX + 3.4, rampEndY, rampEndZ],
-        [boatX - 3.4, rampEndY, rampEndZ],
+        [boatX - 5.4, boatDeckY, boatZ - boatHalfL],
+        [boatX + 5.4, boatDeckY, boatZ - boatHalfL],
+        [boatX + 5.4, rampEndY, rampEndZ],
+        [boatX - 5.4, rampEndY, rampEndZ],
         [0, 0], [1, 0], [1, 1], [0, 1], deckWood, deckWood, deckDk, deckDk
       );
       boatBatch.addQuad(
-        [boatX - 3.4, rampEndY - 0.35, rampEndZ],
-        [boatX + 3.4, rampEndY - 0.35, rampEndZ],
-        [boatX + 3.4, boatDeckY - 0.35, boatZ - boatHalfL],
-        [boatX - 3.4, boatDeckY - 0.35, boatZ - boatHalfL],
+        [boatX - 5.4, rampEndY - 0.35, rampEndZ],
+        [boatX + 5.4, rampEndY - 0.35, rampEndZ],
+        [boatX + 5.4, boatDeckY - 0.35, boatZ - boatHalfL],
+        [boatX - 5.4, boatDeckY - 0.35, boatZ - boatHalfL],
         [0, 0], [1, 0], [1, 1], [0, 1], deckDk, deckDk, deckDk, deckDk
       );
 
@@ -7459,14 +7458,13 @@
         }
       }
 
-      // Solid Player <-> Jeep OBB collision (keeps player outside the Safari Jeep when walking)
+      // Solid Player <-> Jeep OBB collision (only blocks walking through lower outer sides; jumping onto/into the Jeep is allowed!)
       if (currentScene.jeep && currentScene.jeep.seatIndex < 0) {
         const j = currentScene.jeep;
-        if (player.y + PLAYER_EYE_HEIGHT > j.y + 0.1 && player.y + stepUpAllowance < j.y + 3.2) {
+        if (player.y + PLAYER_EYE_HEIGHT > j.y + 0.1 && prevY < j.y + 0.88) {
           const rdx = player.x - j.x;
           const rdz = player.z - j.z;
           const cy = Math.cos(j.yaw), sy = Math.sin(j.yaw);
-          // Transform player offset into Jeep local coordinates (X right, Z back, -Z front)
           const lx =  rdx * cy - rdz * sy;
           const lz =  rdx * sy + rdz * cy;
           const halfW = 1.68;
@@ -7517,6 +7515,23 @@
           if (prevY >= box.maxY - 0.42 && box.maxY > supportY) {
             supportY = box.maxY;
             supportMat = box.material;
+          }
+        }
+      }
+
+      // Walkable Safari Jeep deck/hood support (lets player jump into/onto the Jeep and stand freely!)
+      if (currentScene.jeep && currentScene.jeep.seatIndex < 0) {
+        const j = currentScene.jeep;
+        const rdx = player.x - j.x;
+        const rdz = player.z - j.z;
+        const cy = Math.cos(j.yaw), sy = Math.sin(j.yaw);
+        const lx =  rdx * cy - rdz * sy;
+        const lz =  rdx * sy + rdz * cy;
+        if (Math.abs(lx) <= 1.62 && Math.abs(lz) <= 3.42) {
+          const jeepTopY = j.y + (lz < -0.95 ? 2.02 : 1.15);
+          if (prevY >= jeepTopY - 0.55 && jeepTopY > supportY) {
+            supportY = jeepTopY;
+            supportMat = 'wood';
           }
         }
       }
@@ -8149,6 +8164,21 @@
     function updateJeep(dt) {
       const j = currentScene.jeep;
       if (!j) return;
+
+      // Helper: sample terrain normal under the Jeep (matches player's slope limit feel)
+      const eps = 1.8;
+      const hL = currentScene.groundHeight(j.x - eps, j.z);
+      const hR = currentScene.groundHeight(j.x + eps, j.z);
+      const hB = currentScene.groundHeight(j.x, j.z - eps);
+      const hF = currentScene.groundHeight(j.x, j.z + eps);
+      let nxS = hL - hR, nyS = 2 * eps, nzS = hB - hF;
+      const nLen = Math.hypot(nxS, nyS, nzS) || 1;
+      nxS /= nLen; nyS /= nLen; nzS /= nLen;
+
+      let suspPitch = 0;
+      let suspRoll = 0;
+      const fx = -Math.sin(j.yaw), fz = -Math.cos(j.yaw);
+
       if (j.seatIndex === 0 && isPlaying && !tabletOpen && !transitioning) {
         // Real car-like first-person driving: W/S throttle, A/D smooth steering independent of mouse look!
         const throttle = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
@@ -8160,11 +8190,18 @@
         j.steerAngle = (j.steerAngle || 0) + (targetSteer - (j.steerAngle || 0)) * Math.min(1, dt * 8.5);
 
         const prevSpeed = j.speed;
+        // Slope gravity along heading (negative = heading uphill, positive = heading downhill)
+        const slopeAlong = fx * nxS + fz * nzS;
+        const tooSteep = (nyS < 0.84);
+        const climbPower = (slopeAlong < 0 && tooSteep) ? 0.12 : (slopeAlong < 0 ? Math.max(0.35, nyS) : 1.0);
+
         if (throttle !== 0) {
-          j.speed += throttle * 22.0 * dt;
+          j.speed += throttle * 22.0 * climbPower * dt;
         } else {
           j.speed *= Math.max(0, 1.0 - 3.6 * dt);
         }
+        // Apply natural downhill gravity pull on hills & stronger rollback on steep cliffs
+        j.speed += slopeAlong * (tooSteep ? 34.0 : 12.0) * dt;
         j.speed = Math.max(maxRev, Math.min(maxFwd, j.speed));
         const accel = (j.speed - prevSpeed) / Math.max(0.001, dt);
 
@@ -8173,25 +8210,37 @@
         const turnRate = (j.speed / wheelBase) * Math.tan(j.steerAngle);
         j.yaw += turnRate * dt;
 
-        // Subtle suspension body pitch (squat/dive) & roll (lean into turns)
-        const targetPitch = Math.max(-0.045, Math.min(0.045, accel * 0.0018));
-        const targetRoll = Math.max(-0.06, Math.min(0.06, turnRate * j.speed * 0.0032));
-        j.bodyPitch = (j.bodyPitch || 0) + (targetPitch - (j.bodyPitch || 0)) * Math.min(1, dt * 7.0);
-        j.bodyRoll = (j.bodyRoll || 0) + (targetRoll - (j.bodyRoll || 0)) * Math.min(1, dt * 7.0);
+        suspPitch = Math.max(-0.045, Math.min(0.045, accel * 0.0018));
+        suspRoll = Math.max(-0.06, Math.min(0.06, turnRate * j.speed * 0.0032));
 
         // Spin all 4 wheels proportional to forward travel
         j.wheelSpin = (j.wheelSpin || 0) - (j.speed / 0.76) * dt;
 
-        const fx = -Math.sin(j.yaw), fz = -Math.cos(j.yaw);
-        let nx = Math.max(currentScene.bounds.minX + 4, Math.min(currentScene.bounds.maxX - 4, j.x + fx * j.speed * dt));
-        let nz = Math.max(currentScene.bounds.minZ + 4, Math.min(currentScene.bounds.maxZ - 4, j.z + fz * j.speed * dt));
+        const fxN = -Math.sin(j.yaw), fzN = -Math.cos(j.yaw);
+        let nx = Math.max(currentScene.bounds.minX + 4, Math.min(currentScene.bounds.maxX - 4, j.x + fxN * j.speed * dt));
+        let nz = Math.max(currentScene.bounds.minZ + 4, Math.min(currentScene.bounds.maxZ - 4, j.z + fzN * j.speed * dt));
+
+        // If heading into a cliff too steep to climb, slide downhill naturally instead of climbing up
+        if (tooSteep) {
+          const slideSpeed = 14.0 * (1.0 - nyS) * dt * 10.0;
+          nx += nxS * Math.min(0.35, slideSpeed);
+          nz += nzS * Math.min(0.35, slideSpeed);
+          // Prevent moving strictly uphill into the cliff
+          const tryY = currentScene.groundHeight(nx, nz);
+          if (tryY > j.y + 0.14) {
+            nx = j.x + nxS * Math.min(0.25, slideSpeed);
+            nz = j.z + nzS * Math.min(0.25, slideSpeed);
+            if (j.speed > 0 && slopeAlong < 0) j.speed *= 0.25;
+            if (j.speed < 0 && slopeAlong > 0) j.speed *= 0.25;
+          }
+        }
 
         // Solid collision check against trees, rocks, outcrops, boat cabin/railings & dinos
-        const carRad = 1.95;
+        // (Slightly higher bottom ignore threshold so chassis glides smoothly over low bumps on slopes!)
+        const carRad = 1.72;
         let hitObstacle = false;
         for (const box of currentScene.colliders) {
-          // Ignore boat floor/deck box so we can drive smoothly on the boat deck!
-          if (box.maxY <= j.y + 0.35) continue;
+          if (box.maxY <= j.y + 0.65) continue;
           if (j.y + 2.6 <= box.minY) continue;
           const nearX = Math.max(box.minX, Math.min(nx, box.maxX));
           const nearZ = Math.max(box.minZ, Math.min(nz, box.maxZ));
@@ -8211,7 +8260,7 @@
           }
         }
         if (hitObstacle) {
-          j.speed *= 0.25;
+          j.speed *= 0.42;
         }
 
         // Don't drive into deep Megalodon ocean
@@ -8220,13 +8269,33 @@
         } else {
           j.speed = -j.speed * 0.2;
         }
-        j.y = currentScene.groundHeight(j.x, j.z);
       } else {
         j.speed *= Math.max(0, 1.0 - 5.0 * dt);
         j.steerAngle = (j.steerAngle || 0) * Math.max(0, 1.0 - 6.0 * dt);
-        j.bodyPitch = (j.bodyPitch || 0) * Math.max(0, 1.0 - 8.0 * dt);
-        j.bodyRoll = (j.bodyRoll || 0) * Math.max(0, 1.0 - 8.0 * dt);
       }
+
+      // 4-wheel terrain sampling -> smooth natural pitch & roll tilt on hills/slopes!
+      const cj = Math.cos(j.yaw), sj = Math.sin(j.yaw);
+      const wY = (lx, lz) => currentScene.groundHeight(j.x + lx * cj + lz * sj, j.z - lx * sj + lz * cj);
+      const hFL = wY(-1.50, -2.08);
+      const hFR = wY( 1.50, -2.08);
+      const hRL = wY(-1.50,  2.00);
+      const hRR = wY( 1.50,  2.00);
+      const avgFront = (hFL + hFR) * 0.5;
+      const avgRear  = (hRL + hRR) * 0.5;
+      const avgLeft  = (hFL + hRL) * 0.5;
+      const avgRight = (hFR + hRR) * 0.5;
+
+      const targetGroundY = (hFL + hFR + hRL + hRR) * 0.25;
+      j.y = j.y + (targetGroundY - j.y) * Math.min(1, dt * 16.0);
+
+      const terrainPitch = Math.max(-0.52, Math.min(0.52, Math.atan2(avgFront - avgRear, 4.08)));
+      const terrainRoll  = Math.max(-0.42, Math.min(0.42, Math.atan2(avgRight - avgLeft, 3.00)));
+
+      const tPitch = terrainPitch + suspPitch;
+      const tRoll  = terrainRoll + suspRoll;
+      j.bodyPitch = (j.bodyPitch || 0) + (tPitch - (j.bodyPitch || 0)) * Math.min(1, dt * 9.0);
+      j.bodyRoll  = (j.bodyRoll || 0)  + (tRoll  - (j.bodyRoll || 0))  * Math.min(1, dt * 9.0);
       if (j.seatIndex >= 0) {
         const sp = getJeepSeatWorldPos(j, j.seatIndex);
         player.x = sp.x;
