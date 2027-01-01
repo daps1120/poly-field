@@ -505,6 +505,51 @@
       flex-grow: 1;
     }
 
+    .level-dino-icons {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 4px 0 2px;
+      min-height: 36px;
+    }
+
+    .dino-icon-slot {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: rgba(8, 18, 28, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .dino-icon-slot svg {
+      width: 26px;
+      height: 26px;
+      display: block;
+    }
+
+    .dino-icon-slot.locked svg {
+      filter: brightness(0) saturate(0);
+      opacity: 0.82;
+    }
+
+    .dino-icon-slot.caught {
+      background: rgba(56, 152, 76, 0.28);
+      border-color: rgba(125, 255, 154, 0.82);
+      box-shadow: 0 0 8px rgba(100, 255, 140, 0.25);
+    }
+
+    .dino-icon-slot.caught svg {
+      filter: none;
+      opacity: 1;
+    }
+
     .level-action {
       margin-top: 4px;
       width: 100%;
@@ -1431,7 +1476,7 @@
                   <span class="level-ready-pill">Ready</span>
                 </div>
                 <div class="level-name">Fern Island</div>
-                <div class="level-desc">Rolling green plains, dense forests, northern mountains, sandy shores, and 12 low-poly dinosaurs.</div>
+                <div class="level-dino-icons" id="level1-dino-icons" aria-label="Level 1 dinosaurs"></div>
                 <div class="level-action">Start Level 1 &rarr;</div>
               </div>
 
@@ -1441,7 +1486,6 @@
                   <span class="level-soon-pill">Coming Soon</span>
                 </div>
                 <div class="level-name">Amber Canyon</div>
-                <div class="level-desc">Steep red-rock cliffs and dusty desert ridges.</div>
                 <div class="level-action">Coming Soon</div>
               </div>
 
@@ -1451,7 +1495,6 @@
                   <span class="level-soon-pill">Coming Soon</span>
                 </div>
                 <div class="level-name">Mossy Swamp</div>
-                <div class="level-desc">Misty ancient wetlands with tall low-poly cypress trees.</div>
                 <div class="level-action">Coming Soon</div>
               </div>
 
@@ -1461,7 +1504,6 @@
                   <span class="level-soon-pill">Coming Soon</span>
                 </div>
                 <div class="level-name">Volcano Ridge</div>
-                <div class="level-desc">Smoldering basalt trails overlooking molten pools.</div>
                 <div class="level-action">Coming Soon</div>
               </div>
 
@@ -1471,7 +1513,6 @@
                   <span class="level-soon-pill">Coming Soon</span>
                 </div>
                 <div class="level-name">Rex Crater</div>
-                <div class="level-desc">The giant summit arena home to the apex dinosaurs.</div>
                 <div class="level-action">Coming Soon</div>
               </div>
             </div>
@@ -5686,11 +5727,14 @@
           const count = randWorld() < 0.45 ? 2 : 1;
           for (let ai = 0; ai < count; ai++) {
             const ang = randWorld() * Math.PI * 2;
-            const ar = 0.85 * scale + 0.35;
+            const ar = 0.68 * scale + 0.9 + randWorld() * 1.35;
+            const ax = x + Math.cos(ang) * ar;
+            const az = z + Math.sin(ang) * ar;
+            const ay = sampleGroundHeight(ax, az) + 0.14;
             treeApples.push({
-              x: x + Math.cos(ang) * ar,
-              y: baseY + 1.85 + randWorld() * 0.45,
-              z: z + Math.sin(ang) * ar,
+              x: ax,
+              y: ay,
+              z: az,
               picked: false
             });
           }
@@ -6963,6 +7007,7 @@
         canvas.classList.remove('playing');
       } else if (tabletOpen) {
         overlay.classList.add('hidden');
+        renderLevelDinoIcons();
         tabletOverlay.classList.remove('hidden');
         minimapOverlay.classList.add('hidden');
         crosshair.classList.remove('visible');
@@ -7056,6 +7101,12 @@
           if (sceneId === 'level1') {
             // Generate a fresh random 0.00–1.00 heightmap island every time the player enters Level 1!
             regenerateLevel1();
+          } else if (sceneId === 'lobby') {
+            // Any earnings/catches not saved by extracting via the boat wheel are discarded on exit
+            window.__pendingMoney = 0;
+            if (window.__pendingCaughtDinos) window.__pendingCaughtDinos.clear();
+            updateMoneyHUD();
+            renderLevelDinoIcons();
           }
           currentScene = scenes[sceneId];
           spawnPlayerInScene(currentScene);
@@ -8915,9 +8966,80 @@
       6:  1050  // Spinosaurus
     };
 
-    window.__playerMoney = 0;
+    const SAVE_KEY = 'my_dino_collection_save_v1';
+    const LEVEL1_DINO_LIST = [13, 14, 8, 3, 5];
+    const DINO_ICON_SVGS = {
+      13: `<svg viewBox="0 0 32 32" fill="none"><path d="M9 22l4-10 5-5 5 2-2 4-4 1-1 6 3 2v4h-2l-1-3-3 1-1 2H9l1-4h-1z" fill="#e89a4c"/><path d="M23 9l4 1-3 2-1-3z" fill="#ffe169"/><circle cx="20.5" cy="9.2" r="1.2" fill="#182028"/></svg>`,
+      14: `<svg viewBox="0 0 32 32" fill="none"><path d="M4 20l5-3 6-4 7-2 5-3 3 2-2 3-5 1-3 6 1 6h-3l-1-5-5 1-1 4H8l1-4-5-1v-1z" fill="#7ec96c"/><path d="M26 8l4 1-1 2-3-1V8z" fill="#d9f5a6"/><circle cx="26.5" cy="9.5" r="1.1" fill="#182028"/></svg>`,
+      8:  `<svg viewBox="0 0 32 32" fill="none"><path d="M5 19l5-3 6-2 6-5 5 1 2 4-4 2-3 4 1 6h-3l-1-5-5 1-1 4H10l1-4-6-2v-1z" fill="#7fb5d6"/><path d="M21 9c1.5-2.5 5-2.5 6.5 0l-1.5 2h-4L21 9z" fill="#f2d67c"/><circle cx="25.5" cy="11.2" r="1.1" fill="#182028"/></svg>`,
+      3:  `<svg viewBox="0 0 32 32" fill="none"><path d="M10 14l2-5 2 5zm5-1l2-6 2 6zm5 1l2-5 2 5z" fill="#e06b4f"/><path d="M4 21l4-3 3-4h9l4 3 4 1-1 3-3 1 1 4h-3l-1-3-6 1-1 2h-3l1-3-5-1-4-1z" fill="#63b56c"/><circle cx="25.5" cy="19.2" r="1" fill="#182028"/></svg>`,
+      5:  `<svg viewBox="0 0 32 32" fill="none"><path d="M6 19l4-4 5-2h7l5 3 2 2-2 2-3 1 1 4h-3l-1-3-5 1-1 2h-3l1-3-3-1-2 2-2-2v-2z" fill="#9c8a72"/><circle cx="5" cy="20" r="2.2" fill="#d9c6a3"/><path d="M11 13l2-2 2 2 2-2 2 2 2-2 2 2" stroke="#d9c6a3" stroke-width="1.6" stroke-linejoin="round"/><circle cx="25.8" cy="17.8" r="1" fill="#182028"/></svg>`
+    };
+
+    function loadSaveData() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            money: Math.max(0, Number(parsed.money) || 0),
+            caught: new Set(Array.isArray(parsed.caught) ? parsed.caught.map(Number) : [])
+          };
+        }
+      } catch (_) {}
+      return { money: 0, caught: new Set() };
+    }
+
+    const _initSave = loadSaveData();
+    window.__savedMoney = _initSave.money;
+    window.__pendingMoney = 0;
+    window.__caughtDinos = _initSave.caught;
+    window.__pendingCaughtDinos = new Set();
+
     const moneyValueEl = document.getElementById('money-value');
     const moneyBurstLayerEl = document.getElementById('money-burst-layer');
+
+    function updateMoneyHUD() {
+      const total = (window.__savedMoney || 0) + (window.__pendingMoney || 0);
+      window.__playerMoney = total;
+      if (moneyValueEl) moneyValueEl.textContent = String(total);
+    }
+
+    function renderLevelDinoIcons() {
+      const el = document.getElementById('level1-dino-icons');
+      if (!el) return;
+      el.innerHTML = '';
+      for (const num of LEVEL1_DINO_LIST) {
+        const isCaught = window.__caughtDinos && window.__caughtDinos.has(num);
+        const slot = document.createElement('div');
+        slot.className = 'dino-icon-slot ' + (isCaught ? 'caught' : 'locked');
+        slot.title = isCaught ? `#${num} Caught` : `#${num} Undiscovered`;
+        slot.innerHTML = DINO_ICON_SVGS[num] || '';
+        el.appendChild(slot);
+      }
+    }
+
+    function commitMissionSave() {
+      window.__savedMoney = (window.__savedMoney || 0) + (window.__pendingMoney || 0);
+      window.__pendingMoney = 0;
+      if (window.__pendingCaughtDinos) {
+        for (const num of window.__pendingCaughtDinos) {
+          window.__caughtDinos.add(num);
+        }
+        window.__pendingCaughtDinos.clear();
+      }
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          money: window.__savedMoney,
+          caught: Array.from(window.__caughtDinos)
+        }));
+      } catch (_) {}
+      updateMoneyHUD();
+      renderLevelDinoIcons();
+    }
+
+    updateMoneyHUD();
+    renderLevelDinoIcons();
 
     function spawnMoneyBurst(amount) {
       if (!moneyBurstLayerEl) return;
@@ -8962,8 +9084,11 @@
     function cashInCapturedDino(dino, idx) {
       const base = DINO_BASE_VALUES[dino.num] || 50;
       const value = Math.round(base * (0.85 + Math.min(1.5, dino.scale || 1.0) * 0.25));
-      window.__playerMoney = (window.__playerMoney || 0) + value;
-      if (moneyValueEl) moneyValueEl.textContent = String(window.__playerMoney);
+      window.__pendingMoney = (window.__pendingMoney || 0) + value;
+      if (window.__pendingCaughtDinos && dino.num !== undefined) {
+        window.__pendingCaughtDinos.add(Number(dino.num));
+      }
+      updateMoneyHUD();
 
       if (currentScene.jeep && currentScene.jeep.ropeTarget === dino) {
         currentScene.jeep.ropeTarget = null;
@@ -9029,13 +9154,20 @@
       const dx = player.x - treeObj.x;
       const dz = player.z - treeObj.z;
       const dist = Math.hypot(dx, dz) || 1;
-      const speed = Math.min(34.0, Math.max(16.0, dist * 1.15));
+      const startY = treeObj.baseY + 1.4 * treeObj.scale;
+      const targetY = player.y + 0.85;
+      const g = 18.0;
+      // Solve exact parabolic flight time so the tree arcs straight into the player's position
+      const flightTime = Math.max(0.55, Math.min(2.15, dist / 22.0));
+      const vx = dx / flightTime;
+      const vz = dz / flightTime;
+      const vy = ((targetY - startY) + 0.5 * g * flightTime * flightTime) / flightTime;
       flyingTrees.push({
-        x: treeObj.x, y: treeObj.baseY + 1.4 * treeObj.scale, z: treeObj.z,
+        x: treeObj.x, y: startY, z: treeObj.z,
         scale: Math.min(1.65, Math.max(0.85, treeObj.scale * 0.75)),
-        vx: (dx / dist) * speed,
-        vy: 7.0 + Math.min(6.5, dist * 0.14),
-        vz: (dz / dist) * speed,
+        vx,
+        vy,
+        vz,
         rx: 0, ry: treeObj.yaw || 0, rz: 0,
         vrx: 3.5 + Math.random() * 2.5,
         vrz: (Math.random() - 0.5) * 4.5,
@@ -9296,14 +9428,7 @@
         }
         if (hitDinoObj) {
           hitDinoObj.hitAnim = 1.0;
-          d.x = nx; d.y = ny; d.z = nz;
-          d.stuck = true;
-          d.attachedDino = hitDinoObj;
-          d.localOffX = hitLX;
-          d.localOffY = hitLY;
-          d.localOffZ = hitLZ;
-          d.localYawOff = d.yaw - (hitDinoObj.yaw || 0);
-          d.life = Math.min(d.life, 10.0); // Sticks to dino, then cleanly fades/despawns
+          firedDarts.splice(i, 1);
           continue;
         }
 
@@ -9417,7 +9542,8 @@
         if (wheelHoldTime >= 1.2) {
           wheelHoldTime = 0;
           throwMeter.classList.remove('visible');
-          teleportToScene('lobby', 'RETURNING TO CABIN LOBBY...', true);
+          commitMissionSave();
+          teleportToScene('lobby', 'PROGRESS SAVED • RETURNING TO LOBBY...', true);
         }
       } else if (wheelHoldTime > 0) {
         wheelHoldTime = 0;
@@ -9738,11 +9864,11 @@
       // Pass 4: Animated Low-Poly Dinosaurs (Level 1: Fern Valley)
       if (currentScene.dinos && currentScene.dinos.length > 0) {
         const capBoatX = currentScene.boat ? currentScene.boat.x : null;
-        const capBoatZ = currentScene.boat ? (currentScene.boat.z - 20.0) : null;
+        const capBoatZ = currentScene.boat ? (currentScene.boat.z - 28.0) : null;
         for (let di = currentScene.dinos.length - 1; di >= 0; di--) {
           const d = currentScene.dinos[di];
           // Check sleeping dino capture cash-in near the Expedition Boat
-          if (d.asleep && capBoatX !== null && Math.hypot((d.curX || d.x) - capBoatX, (d.curZ || d.z) - capBoatZ) <= 12.0) {
+          if (d.asleep && capBoatX !== null && Math.hypot((d.curX || d.x) - capBoatX, (d.curZ || d.z) - capBoatZ) <= 24.0) {
             cashInCapturedDino(d, di);
             continue;
           }
@@ -10258,24 +10384,24 @@
       // Pass 4D-2: Translucent Capture Drop-Off Circle near the Expedition Boat
       if (currentScene.id === 'level1' && currentScene.boat) {
         const czX = currentScene.boat.x;
-        const czZ = currentScene.boat.z - 20.0;
+        const czZ = currentScene.boat.z - 28.0;
         const wLvl = (currentScene.waterLevel !== undefined) ? currentScene.waterLevel : 0;
         const maxSandY = Math.max(
           wLvl,
           currentScene.groundHeight(czX, czZ),
-          currentScene.groundHeight(czX - 6, czZ),
-          currentScene.groundHeight(czX + 6, czZ),
-          currentScene.groundHeight(czX, czZ - 6),
-          currentScene.groundHeight(czX, czZ + 6)
+          currentScene.groundHeight(czX - 12, czZ),
+          currentScene.groundHeight(czX + 12, czZ),
+          currentScene.groundHeight(czX, czZ - 12),
+          currentScene.groundHeight(czX, czZ + 12)
         );
         const czY = maxSandY + 0.16;
-        const pulse = 1.0 + Math.sin(worldTime * 2.6) * 0.025;
+        const pulse = 1.0 + Math.sin(worldTime * 2.6) * 0.02;
         gl.disable(gl.CULL_FACE);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
         gl.blendColor(0, 0, 0, 0.36);
         gl.depthMask(false);
-        drawBatch(captureRingMesh, Mat4.trs(czX, czY, czZ, 0, 0, 0, 12.0 * pulse));
+        drawBatch(captureRingMesh, Mat4.trs(czX, czY, czZ, 0, 0, 0, 24.0 * pulse));
         gl.depthMask(true);
         gl.disable(gl.BLEND);
         gl.enable(gl.CULL_FACE);
