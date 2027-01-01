@@ -1754,6 +1754,7 @@
 
         <div class="menu-actions">
           <button class="play-btn" id="btn-play">Resume Playing</button>
+          <button class="exit-lobby-btn" id="btn-im-stuck" style="background:linear-gradient(180deg,#d98d26,#9e5f14);border-color:rgba(255,210,125,0.65);">I'm Stuck</button>
           <button class="dinos-btn hidden" id="btn-dinos">Dinosaurs</button>
           <button class="exit-lobby-btn hidden" id="btn-exit-lobby">&larr; Exit to Lobby</button>
         </div>
@@ -8411,6 +8412,32 @@
       e.stopPropagation();
       teleportToScene('lobby', 'RETURNING TO CABIN LOBBY...', true);
     });
+
+    const btnImStuck = document.getElementById('btn-im-stuck');
+    if (btnImStuck) {
+      btnImStuck.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (currentScene) {
+          if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) currentScene.jeep.seatIndex = -1;
+          if (currentScene.heli && currentScene.heli.seatIndex >= 0) currentScene.heli.seatIndex = -1;
+          if (currentScene.atvs) {
+            for (const a of currentScene.atvs) {
+              if (a.seated) a.seated = false;
+            }
+          }
+          const mf = document.getElementById('jeep-mirror-frame');
+          if (mf) mf.style.display = 'none';
+          if (bball.held) dropBasketball();
+          player.flying = false;
+          player.inWater = false;
+          player.inDarkWater = false;
+          player.vx = 0; player.vy = 0; player.vz = 0;
+          spawnPlayerInScene(currentScene);
+        }
+        spawnerOpen = false;
+        startPlaying(true);
+      });
+    }
 
     btnDinos.addEventListener('click', (e) => {
       e.stopPropagation();
