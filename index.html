@@ -1323,6 +1323,15 @@
     </div>
 
     <div id="sprint-hud" aria-hidden="true">
+      <div style="margin-bottom:7px;">
+        <div class="sprint-top" style="margin-bottom:3px;">
+          <span style="color:#ff8f8f;">HP</span>
+          <span id="hp-value" style="display:inline;color:#ffd3d3;font-size:10px;font-weight:800;">100</span>
+        </div>
+        <div style="height:8px;border-radius:999px;background:rgba(0,0,0,0.48);overflow:hidden;border:1px solid rgba(255,120,120,0.28);">
+          <div id="hp-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#d93838,#ff6b6b);transition:width 0.14s ease;"></div>
+        </div>
+      </div>
       <div class="sprint-top">
         <span>SPRINT</span>
         <span id="sprint-state">EXHAUSTED</span>
@@ -1332,6 +1341,13 @@
         <div class="sprint-threshold"></div>
       </div>
     </div>
+
+    <div id="ammo-hud" style="position:fixed;right:18px;bottom:18px;z-index:20;padding:8px 14px;border-radius:10px;background:rgba(12,20,30,0.78);border:1px solid rgba(255,255,255,0.16);color:#f2f7ff;font-size:14px;font-weight:800;letter-spacing:0.6px;display:none;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,0.32);">
+      <span style="font-size:10px;color:#9cc2e6;font-weight:700;margin-right:6px;">DARTS</span>
+      <span id="ammo-cur">4</span><span style="color:#89a5bf;font-weight:600;"> / </span><span id="ammo-max">4</span>
+    </div>
+
+    <div id="damage-flash" style="position:fixed;inset:0;z-index:18;background:radial-gradient(circle, rgba(255,40,40,0) 40%, rgba(220,25,25,0.68) 100%);opacity:0;pointer-events:none;transition:opacity 0.22s ease;"></div>
 
     <div id="dark-water-bar" aria-live="assertive">
       <div class="dw-header">
@@ -1428,46 +1444,43 @@
               </div>
             </div>
 
-            <div class="levels-grid hidden" id="tablet-weapons-view" style="grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;">
-              <div class="level-card playable weapon-card" data-weapon="1" role="button" tabindex="0">
-                <div class="level-card-top">
-                  <span class="level-num" style="background:#5c7a8a;">Lv. 1</span>
-                  <span class="level-ready-pill">Beginner</span>
-                </div>
-                <div class="level-name">Dart Pistol</div>
-                <div class="level-desc">Compact single-shot tranquilizer pistol with basic iron sights and mini CO&#8322; bulb.</div>
-                <div class="level-action">Equip &amp; Deploy &rarr;</div>
+            <div class="hidden" id="tablet-weapons-view" style="display:flex;flex-direction:column;gap:14px;">
+              <div style="font-size:12px;font-weight:800;letter-spacing:0.8px;color:#9ed4ff;text-transform:uppercase;">Select 1 Weapon</div>
+              <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;">
+                <button type="button" class="weapon-pick-btn selected" data-weapon="1" style="padding:10px 8px;border-radius:10px;border:2px solid #5ee376;background:rgba(46,160,67,0.28);color:#fff;cursor:pointer;text-align:center;">
+                  <div style="font-size:10px;font-weight:800;color:#9bf2a9;">LV. 1</div>
+                  <div style="font-size:12px;font-weight:800;margin-top:2px;">Dart Pistol</div>
+                  <div style="font-size:10px;color:#cbe5d2;margin-top:2px;">4 darts</div>
+                </button>
+                <button type="button" class="weapon-pick-btn" data-weapon="2" style="padding:10px 8px;border-radius:10px;border:2px solid rgba(255,255,255,0.18);background:rgba(20,36,52,0.75);color:#fff;cursor:pointer;text-align:center;">
+                  <div style="font-size:10px;font-weight:800;color:#9cc2e6;">LV. 2</div>
+                  <div style="font-size:12px;font-weight:800;margin-top:2px;">Scout Carbine</div>
+                  <div style="font-size:10px;color:#a8c0d4;margin-top:2px;">6 darts</div>
+                </button>
+                <button type="button" class="weapon-pick-btn" data-weapon="3" style="padding:10px 8px;border-radius:10px;border:2px solid rgba(255,255,255,0.18);background:rgba(20,36,52,0.75);color:#fff;cursor:pointer;text-align:center;">
+                  <div style="font-size:10px;font-weight:800;color:#ffd082;">LV. 3</div>
+                  <div style="font-size:12px;font-weight:800;margin-top:2px;">Ranger Rifle</div>
+                  <div style="font-size:10px;color:#a8c0d4;margin-top:2px;">8 darts</div>
+                </button>
+                <button type="button" class="weapon-pick-btn" data-weapon="4" style="padding:10px 8px;border-radius:10px;border:2px solid rgba(255,255,255,0.18);background:rgba(20,36,52,0.75);color:#fff;cursor:pointer;text-align:center;">
+                  <div style="font-size:10px;font-weight:800;color:#7bf4ff;">LV. 4</div>
+                  <div style="font-size:12px;font-weight:800;margin-top:2px;">Apex Cannon</div>
+                  <div style="font-size:10px;color:#a8c0d4;margin-top:2px;">10 darts</div>
+                </button>
               </div>
 
-              <div class="level-card playable weapon-card" data-weapon="2" role="button" tabindex="0">
-                <div class="level-card-top">
-                  <span class="level-num" style="background:#3e8a5c;">Lv. 2</span>
-                  <span class="level-ready-pill">Light</span>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
+                  <span style="font-size:13px;font-weight:700;color:#eaf4ff;">Bring Car</span>
+                  <button type="button" id="toggle-bring-car" style="min-width:68px;padding:5px 12px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:12px;cursor:pointer;">YES</button>
                 </div>
-                <div class="level-name">Scout Carbine</div>
-                <div class="level-desc">Simple wooden-stock dart carbine with an under-barrel CO&#8322; tube and ring sight.</div>
-                <div class="level-action">Equip &amp; Deploy &rarr;</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
+                  <span style="font-size:13px;font-weight:700;color:#eaf4ff;">Bring Ammo Box</span>
+                  <button type="button" id="toggle-bring-ammo" style="min-width:68px;padding:5px 12px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:12px;cursor:pointer;">YES</button>
+                </div>
               </div>
 
-              <div class="level-card playable weapon-card" data-weapon="3" role="button" tabindex="0">
-                <div class="level-card-top">
-                  <span class="level-num" style="background:#c47e24;">Lv. 3</span>
-                  <span class="level-ready-pill">Standard</span>
-                </div>
-                <div class="level-name">Ranger Rifle</div>
-                <div class="level-desc">Scoped wildlife tranquilizer rifle with pressure gauge and twin side-clipped darts.</div>
-                <div class="level-action">Equip &amp; Deploy &rarr;</div>
-              </div>
-
-              <div class="level-card playable weapon-card" data-weapon="4" role="button" tabindex="0">
-                <div class="level-card-top">
-                  <span class="level-num" style="background:#1c9eb5;">Lv. 4</span>
-                  <span class="level-ready-pill" style="background:rgba(30,210,235,0.22);color:#7bf4ff;border-color:rgba(80,230,255,0.45);">Advanced</span>
-                </div>
-                <div class="level-name">Apex Tranq Cannon</div>
-                <div class="level-desc">Heavy tactical launcher with twin pressurized canisters, holo-optic, and 4-dart side drum.</div>
-                <div class="level-action">Equip &amp; Deploy &rarr;</div>
-              </div>
+              <button type="button" id="btn-deploy-mission" style="margin-top:4px;padding:12px 18px;border-radius:10px;border:1px solid #75f08b;background:linear-gradient(180deg,#3fb950,#238636);color:#fff;font-size:15px;font-weight:800;letter-spacing:0.6px;cursor:pointer;">DEPLOY TO LEVEL 1 &rarr;</button>
             </div>
           </div>
 
@@ -3714,6 +3727,113 @@
     })();
 
     // =========================================================================
+    // 6A-4. LOW-POLY 4-SEAT SAFARI JEEP + SWIVELING ROPE LAUNCHER TURRET
+    // =========================================================================
+    window.__missionLoadout = { weapon: 1, bringCar: true, bringAmmo: true };
+
+    const JeepBuilder = (() => {
+      const olive    = [0.33, 0.38, 0.24];
+      const oliveDk  = [0.24, 0.28, 0.17];
+      const oliveRim = [0.42, 0.45, 0.30];
+      const tireBlk  = [0.14, 0.14, 0.15];
+      const metalDk  = [0.24, 0.26, 0.28];
+      const glassLt  = [0.68, 0.84, 0.94];
+      const lampWht  = [0.98, 0.98, 0.92];
+      const seatTan  = [0.46, 0.42, 0.30];
+      const ropeCol  = [0.80, 0.68, 0.42];
+      const tealAcc  = [0.18, 0.78, 0.84];
+
+      function buildBody() {
+        const b = new MeshBatch(textures.flatWhite);
+        // Chassis floor & bumpers (length ~5.2m along Z, width ~2.3m along X; front is -Z)
+        b.addBox(0, 0.62,  0.0, 2.05, 0.24, 4.95, oliveDk, 1, 0.78);
+        b.addBox(0, 0.68, -2.55, 2.20, 0.22, 0.28, olive, 1, 0.82); // Front bumper
+        b.addBox(0, 0.68,  2.55, 2.20, 0.22, 0.28, olive, 1, 0.82); // Rear bumper
+
+        // Hood & Engine Bay (front -Z)
+        b.addBox(0, 1.15, -1.55, 1.72, 0.82, 1.75, olive, 1, 0.84);
+        b.addBox(0, 1.59, -1.50, 0.92, 0.10, 1.10, oliveDk, 1, 0.88); // Raised hood vent
+        // Vertical grille slats on front face
+        for (let i = -3; i <= 3; i++) {
+          b.addBox(i * 0.18, 1.12, -2.44, 0.06, 0.54, 0.08, metalDk, 1, 0.82);
+        }
+        // Round glowing headlights
+        b.addBox(-0.68, 1.24, -2.44, 0.28, 0.28, 0.08, lampWht, 1, 0.95);
+        b.addBox( 0.68, 1.24, -2.44, 0.28, 0.28, 0.08, lampWht, 1, 0.95);
+
+        // Flared front & rear fenders
+        b.addBox(-1.08, 1.18, -1.55, 0.42, 0.12, 1.65, olive, 1, 0.86);
+        b.addBox( 1.08, 1.18, -1.55, 0.42, 0.12, 1.65, olive, 1, 0.86);
+        b.addBox(-1.08, 1.14,  1.50, 0.40, 0.12, 1.55, olive, 1, 0.86);
+        b.addBox( 1.08, 1.14,  1.50, 0.40, 0.12, 1.55, olive, 1, 0.86);
+
+        // Side tub walls & rear tailgate
+        b.addBox(-0.98, 1.08,  0.48, 0.16, 0.78, 3.85, olive, 1, 0.82);
+        b.addBox( 0.98, 1.08,  0.48, 0.16, 0.78, 3.85, olive, 1, 0.82);
+        b.addBox( 0.00, 1.08,  2.38, 2.08, 0.78, 0.18, olive, 1, 0.82);
+
+        // Flat split windshield frame + glass
+        b.addBox(-0.94, 2.02, -0.62, 0.10, 0.95, 0.10, olive, 1, 0.86);
+        b.addBox( 0.94, 2.02, -0.62, 0.10, 0.95, 0.10, olive, 1, 0.86);
+        b.addBox( 0.00, 2.02, -0.62, 0.08, 0.92, 0.09, olive, 1, 0.86);
+        b.addBox( 0.00, 2.48, -0.62, 1.98, 0.10, 0.10, olive, 1, 0.88);
+        b.addBox( 0.00, 1.58, -0.62, 1.98, 0.10, 0.10, olive, 1, 0.86);
+        b.addBox(-0.46, 2.02, -0.62, 0.82, 0.82, 0.03, glassLt, 1, 0.95);
+        b.addBox( 0.46, 2.02, -0.62, 0.82, 0.82, 0.03, glassLt, 1, 0.95);
+        // Side mirror on driver side
+        b.addBox(-1.12, 1.78, -0.58, 0.04, 0.36, 0.04, metalDk, 1, 0.85);
+        b.addBox(-1.18, 1.98, -0.58, 0.16, 0.18, 0.06, metalDk, 1, 0.90);
+
+        // Steering wheel column (front-left driver seat)
+        b.addBox(-0.52, 1.38, -0.35, 0.10, 0.42, 0.10, metalDk, 1, 0.84);
+        b.addBox(-0.52, 1.60, -0.18, 0.42, 0.42, 0.08, tireBlk, 1, 0.88);
+
+        // 4 Distinct Seats (front-left Driver, front-right Passenger, rear-left Passenger, rear-right Turret seat)
+        for (const [sx, sz] of [[-0.50, 0.18], [0.50, 0.18], [-0.50, 1.38], [0.50, 1.38]]) {
+          b.addBox(sx, 0.92, sz, 0.68, 0.22, 0.62, seatTan, 1, 0.84);
+          b.addBox(sx, 1.30, sz + 0.26, 0.68, 0.58, 0.14, seatTan, 1, 0.86);
+        }
+
+        // Turret pedestal post in rear cargo bed
+        b.addCylinder(0, 0.74, 1.95, 0.14, 0.12, 1.18, 6, metalDk, metalDk);
+
+        // Spare tire mounted on rear tailgate (+Z)
+        b.addBox(0, 1.24, 2.66, 0.98, 0.98, 0.34, tireBlk, 1, 0.80);
+        b.addBox(0, 1.24, 2.84, 0.48, 0.48, 0.08, oliveRim, 1, 0.86);
+
+        // 4 Chunky Off-Road Tires with olive hubcaps
+        for (const [wx, wz] of [[-1.12, -1.55], [1.12, -1.55], [-1.12, 1.50], [1.12, 1.50]]) {
+          b.addBox(wx, 0.58, wz, 0.44, 1.14, 1.14, tireBlk, 1, 0.76);
+          const hubX = wx < 0 ? wx - 0.23 : wx + 0.23;
+          b.addBox(hubX, 0.58, wz, 0.06, 0.56, 0.56, oliveRim, 1, 0.88);
+        }
+
+        b.upload();
+        return b;
+      }
+
+      function buildTurret() {
+        const b = new MeshBatch(textures.flatWhite);
+        // Swiveling Rope Launcher Mount (centered at pivot [0,0,0], pointing along -Z)
+        b.addBox(0, 0.10, 0.0, 0.42, 0.24, 0.48, metalDk, 1, 0.84);
+        b.addBox(0, 0.24, -0.52, 0.20, 0.18, 1.15, oliveDk, 1, 0.86);     // Launcher barrel housing
+        b.addBox(0, 0.24, -1.12, 0.28, 0.28, 0.18, tealAcc, 1, 0.92);     // Flared grapple muzzle
+        b.addBox(0.24, 0.16, -0.05, 0.20, 0.34, 0.34, ropeCol, 1, 0.88);  // Rope spool coil drum
+        b.addBox(0, 0.40, -0.28, 0.08, 0.16, 0.18, metalDk, 1, 0.90);     // Simple iron sight
+        // Twin rear handles
+        b.addBox(-0.18, 0.16, 0.36, 0.06, 0.22, 0.06, tireBlk, 1, 0.86);
+        b.addBox( 0.18, 0.16, 0.36, 0.06, 0.22, 0.06, tireBlk, 1, 0.86);
+        b.upload();
+        return b;
+      }
+
+      return {
+        bodyMesh: buildBody(),
+        turretMesh: buildTurret()
+      };
+    })();
+
+    // =========================================================================
     // 6B. LOW-POLY DINOSAUR SCULPTOR (All 12 Species from Reference Style)
     // =========================================================================
     const DinoBuilder = (() => {
@@ -4704,18 +4824,18 @@
 
     // Shared Dinosaur Catalog (with exact numeric scale sizes — no Small/Medium/Large!)
     const DINO_CATALOG = [
-      { num:  1, name: 'Brachiosaurus',      diet: 'Herbivore', type: 'brachiosaurus',      kind: 'land', scale: 1.15, colR: 1.45, colH: 4.4, shadowScale: 4.8, labelY: 10.2, spawnDist: 10.0 },
-      { num:  2, name: 'T-Rex',              diet: 'Carnivore', type: 'trex',               kind: 'land', scale: 1.12, colR: 1.30, colH: 3.8, shadowScale: 4.0, labelY:  4.5, spawnDist:  8.0 },
-      { num:  3, name: 'Stegosaurus',        diet: 'Herbivore', type: 'stegosaurus',        kind: 'land', scale: 1.02, colR: 1.20, colH: 2.6, shadowScale: 3.5, labelY:  3.7, spawnDist:  7.5 },
-      { num:  4, name: 'Triceratops',        diet: 'Herbivore', type: 'triceratops',        kind: 'land', scale: 1.04, colR: 1.25, colH: 2.3, shadowScale: 3.6, labelY:  3.1, spawnDist:  7.5 },
-      { num:  5, name: 'Ankylosaurus',       diet: 'Herbivore', type: 'ankylosaurus',       kind: 'land', scale: 1.00, colR: 1.15, colH: 1.6, shadowScale: 3.1, labelY:  2.2, spawnDist:  6.5 },
-      { num:  6, name: 'Spinosaurus',        diet: 'Carnivore', type: 'spinosaurus',        kind: 'land', scale: 1.12, colR: 1.38, colH: 4.6, shadowScale: 4.2, labelY:  5.5, spawnDist:  9.0 },
-      { num:  7, name: 'Iguanodon',          diet: 'Herbivore', type: 'iguanodon',          kind: 'land', scale: 1.02, colR: 1.10, colH: 2.5, shadowScale: 3.1, labelY:  2.8, spawnDist:  7.0 },
-      { num:  8, name: 'Pachycephalosaurus', diet: 'Omnivore',  type: 'pachycephalosaurus', kind: 'land', scale: 1.05, colR: 0.75, colH: 1.6, shadowScale: 2.0, labelY:  2.1, spawnDist:  5.5 },
-      { num:  9, name: 'Velociraptor',       diet: 'Carnivore', type: 'velociraptor',       kind: 'land', scale: 1.08, colR: 0.58, colH: 1.3, shadowScale: 1.5, labelY:  1.8, spawnDist:  5.0 },
-      { num: 10, name: 'Plesiosaurus',       diet: 'Carnivore', type: 'plesiosaurus',       kind: 'swim', scale: 0.85, colR: 1.10, colH: 1.6, shadowScale: 2.4, labelY:  1.75, spawnDist: 7.5 },
-      { num: 11, name: 'Mosasaurus',         diet: 'Carnivore', type: 'mosasaurus',         kind: 'swim', scale: 0.84, colR: 1.25, colH: 1.6, shadowScale: 2.8, labelY:  1.85, spawnDist: 8.5 },
-      { num: 12, name: 'Pteranodon',         diet: 'Carnivore', type: 'pteranodon',         kind: 'fly',  scale: 1.45, colR: 0.80, colH: 1.0, shadowScale: 1.8, labelY:  1.55, spawnDist: 9.0 }
+      { num:  1, name: 'Brachiosaurus',      diet: 'Herbivore', type: 'brachiosaurus',      kind: 'land', scale: 3.0, colR: 3.78, colH: 11.48, shadowScale: 12.5, labelY: 26.6, spawnDist: 22.0 },
+      { num:  2, name: 'T-Rex',              diet: 'Carnivore', type: 'trex',               kind: 'land', scale: 3.0, colR: 3.48, colH: 10.18, shadowScale: 10.7, labelY: 12.0, spawnDist: 18.0 },
+      { num:  3, name: 'Stegosaurus',        diet: 'Herbivore', type: 'stegosaurus',        kind: 'land', scale: 1.2, colR: 1.41, colH:  3.06, shadowScale:  4.1, labelY:  4.35, spawnDist: 9.0 },
+      { num:  4, name: 'Triceratops',        diet: 'Herbivore', type: 'triceratops',        kind: 'land', scale: 3.0, colR: 3.60, colH:  6.63, shadowScale: 10.4, labelY:  8.9, spawnDist: 17.0 },
+      { num:  5, name: 'Ankylosaurus',       diet: 'Herbivore', type: 'ankylosaurus',       kind: 'land', scale: 4.0, colR: 4.60, colH:  6.40, shadowScale: 12.4, labelY:  8.8, spawnDist: 18.0 },
+      { num:  6, name: 'Spinosaurus',        diet: 'Carnivore', type: 'spinosaurus',        kind: 'land', scale: 3.0, colR: 3.70, colH: 12.32, shadowScale: 11.2, labelY: 14.7, spawnDist: 19.0 },
+      { num:  7, name: 'Iguanodon',          diet: 'Herbivore', type: 'iguanodon',          kind: 'land', scale: 1.1, colR: 1.19, colH:  2.70, shadowScale:  3.3, labelY:  3.0, spawnDist: 8.0 },
+      { num:  8, name: 'Pachycephalosaurus', diet: 'Omnivore',  type: 'pachycephalosaurus', kind: 'land', scale: 1.2, colR: 0.86, colH:  1.83, shadowScale:  2.3, labelY:  2.4, spawnDist: 6.5 },
+      { num:  9, name: 'Velociraptor',       diet: 'Carnivore', type: 'velociraptor',       kind: 'land', scale: 1.4, colR: 0.75, colH:  1.68, shadowScale:  1.9, labelY:  2.3, spawnDist: 6.0 },
+      { num: 10, name: 'Plesiosaurus',       diet: 'Carnivore', type: 'plesiosaurus',       kind: 'swim', scale: 4.0, colR: 5.18, colH:  7.53, shadowScale: 11.3, labelY:  8.2, spawnDist: 20.0 },
+      { num: 11, name: 'Mosasaurus',         diet: 'Carnivore', type: 'mosasaurus',         kind: 'swim', scale: 4.0, colR: 5.95, colH:  7.62, shadowScale: 13.3, labelY:  8.8, spawnDist: 22.0 },
+      { num: 12, name: 'Pteranodon',         diet: 'Carnivore', type: 'pteranodon',         kind: 'fly',  scale: 2.0, colR: 1.10, colH:  1.38, shadowScale:  2.5, labelY:  2.14, spawnDist: 12.0 }
     ];
 
     // Build shared dinosaur & Megalodon meshes once (reused across map regenerations & spawns!)
@@ -5133,9 +5253,31 @@
       };
       batches.boat = boatBatch;
 
+      // Optional Ammo Crate on the boat deck (only spawns if player chose Bring Ammo Box = YES!)
+      const ammoBoxX = boatX + 5.8;
+      const ammoBoxZ = boatZ + 2.0;
+      const ammoBoxObj = (window.__missionLoadout ? window.__missionLoadout.bringAmmo : true) ? {
+        x: ammoBoxX, y: boatDeckY + 0.45, z: ammoBoxZ
+      } : null;
+      if (ammoBoxObj) {
+        const abOlive = [0.28, 0.38, 0.22];
+        const abDark  = [0.18, 0.24, 0.14];
+        const abGold  = [0.92, 0.78, 0.24];
+        addBoatBox(ammoBoxX - 0.85, boatDeckY, ammoBoxZ - 0.55, ammoBoxX + 0.85, boatDeckY + 0.85, ammoBoxZ + 0.55, abOlive, 0.82);
+        addBoatBox(ammoBoxX - 0.90, boatDeckY + 0.80, ammoBoxZ - 0.60, ammoBoxX + 0.90, boatDeckY + 0.98, ammoBoxZ + 0.60, abDark, 0.86);
+        addBoatBox(ammoBoxX - 0.28, boatDeckY + 0.96, ammoBoxZ - 0.14, ammoBoxX + 0.28, boatDeckY + 1.06, ammoBoxZ + 0.14, abGold, 0.92);
+        colliders.push({
+          minX: ammoBoxX - 0.9, maxX: ammoBoxX + 0.9,
+          minY: boatDeckY, maxY: boatDeckY + 1.05,
+          minZ: ammoBoxZ - 0.6, maxZ: ammoBoxZ + 0.6,
+          material: 'stone'
+        });
+      }
+      boatObj.ammoBox = ammoBoxObj;
+
       // Player spawns on the big open boat deck facing north toward the southern beach & island!
       const spawnX = boatX;
-      const spawnZ = boatZ - 4.0;
+      const spawnZ = boatZ - 11.5;
       const spawnYaw = 0.0;
 
       // 7C. Scatter Varied Low-Poly Pine Forests — Guaranteed Dense Forest Biome + Island Forests
@@ -5309,10 +5451,10 @@
           // STRICTLY inside the grass area (no sand beaches, no foothills, no mountains!)
           if (hn < TERRAIN_BANDS.SAND || hn >= TERRAIN_BANDS.GRASS) continue;
           const gy = sampleGroundHeight(gx, gz);
-          const edgeFade = Math.max(0.62, 1.0 - (dist / radius) * 0.28);
-          const h = (2.05 + randWorld() * 1.15) * edgeFade; // Tall over-the-head grass!
-          const w = 0.28 + randWorld() * 0.18;              // Wider blades so grass really fills the view
-          const bend = (0.60 + randWorld() * 0.90) * edgeFade;
+          const edgeFade = Math.max(0.65, 1.0 - (dist / radius) * 0.24);
+          const h = (4.0 + randWorld() * 2.3) * edgeFade;   // 2× taller over-the-head grass!
+          const w = 0.54 + randWorld() * 0.36;              // 2× wider blades
+          const bend = (1.10 + randWorld() * 1.60) * edgeFade;
           const bladeAngle = randWorld() * Math.PI * 2;
           const sun = 0.78 + randWorld() * 0.36;
           const goldTip = randWorld() > 0.35 ? 1.18 : 0.96;
@@ -5323,21 +5465,21 @@
         }
       }
 
-      // 1) Guaranteed extra-dense Tall Grass Meadows right ahead of Level 1 spawn!
+      // 1) Guaranteed extra-dense Tall Grass Meadows right ahead of the southern beach!
       const fwdX = -Math.sin(spawnYaw), fwdZ = -Math.cos(spawnYaw);
-      populateTallGrassMeadow(spawnX + fwdX * 14.0, spawnZ + fwdZ * 14.0, 28.0, 1450);
-      populateTallGrassMeadow(spawnX + fwdX * 36.0 + fwdZ * 18.0, spawnZ + fwdZ * 36.0 - fwdX * 18.0, 28.0, 1100);
-      populateTallGrassMeadow(spawnX + fwdX * 34.0 - fwdZ * 20.0, spawnZ + fwdZ * 34.0 + fwdX * 20.0, 26.0, 950);
+      populateTallGrassMeadow(spawnX + fwdX * 48.0, spawnZ + fwdZ * 48.0, 36.0, 1400);
+      populateTallGrassMeadow(spawnX + fwdX * 72.0 + fwdZ * 26.0, spawnZ + fwdZ * 72.0 - fwdX * 26.0, 36.0, 1100);
+      populateTallGrassMeadow(spawnX + fwdX * 70.0 - fwdZ * 26.0, spawnZ + fwdZ * 70.0 + fwdX * 26.0, 34.0, 1100);
 
-      // 2) Sweep of 92 lush dense Tall Grass Meadows strictly inside the island's grass area
+      // 2) Sweep of 240 lush dense Tall Grass Meadows (~3× coverage!) strictly inside grass area
       let meadowCount = 0;
-      for (let i = 0; i < 650 && meadowCount < 92; i++) {
-        const mx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.70);
-        const mz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.70);
+      for (let i = 0; i < 1100 && meadowCount < 240; i++) {
+        const mx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
+        const mz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
         const hn = sampleNormHeight(mx, mz);
         if (hn < TERRAIN_BANDS.SAND + 0.01 || hn >= TERRAIN_BANDS.GRASS - 0.01) continue;
-        const rad = 24.0 + randWorld() * 28.0;
-        const countBlades = Math.round(320 + randWorld() * 240);
+        const rad = 26.0 + randWorld() * 32.0;
+        const countBlades = Math.round(190 + randWorld() * 140);
         populateTallGrassMeadow(mx, mz, rad, countBlades);
         meadowCount++;
       }
@@ -5372,6 +5514,18 @@
         treeDots,
         isDarkWater: (x, z) => boatObj.isOnBoat(x, z) ? false : isDarkWaterAt(x, z),
         boat: boatObj,
+        jeep: (!window.__missionLoadout || window.__missionLoadout.bringCar) ? {
+          x: boatX - 2.6, y: boatDeckY, z: boatZ - 2.5,
+          yaw: 0.0, speed: 0.0,
+          turretYaw: 0.0, turretPitch: 0.0,
+          seatIndex: -1, // -1 = not seated, 0 = Driver, 1 = Front Pass, 2 = Rear Pass, 3 = Rope Turret
+          seats: [
+            { name: 'Driver Seat',     lx: -0.50, ly: 1.48, lz:  0.18 },
+            { name: 'Front Passenger', lx:  0.50, ly: 1.48, lz:  0.18 },
+            { name: 'Rear Passenger',  lx: -0.50, ly: 1.48, lz:  1.38 },
+            { name: 'Rope Turret',     lx:  0.00, ly: 1.78, lz:  2.15 }
+          ]
+        } : null,
         megalodonMesh: sharedMegalodonMesh,
         clearColor: [0.45, 0.77, 0.98, 1.0],
         fogColor: new Float32Array([0.58, 0.83, 0.99]),
@@ -5514,6 +5668,12 @@
       player.landDip = 0;
       player.sprinting = false;
       player.stamina = 100.0;
+      player.hp = 100;
+      player.peakAirY = player.y;
+      const _hf = document.getElementById('hp-fill');
+      const _hv = document.getElementById('hp-value');
+      if (_hf) _hf.style.width = '100%';
+      if (_hv) _hv.textContent = '100';
       player.exhausted = false;
       player.exhaustDelay = 0;
       player.fov = 70.0;
@@ -5612,16 +5772,42 @@
         `<div class="dino-tag-meta">` +
           `<span class="dino-size">Scale: ${d.scale.toFixed(2)}x</span>` +
           `<span class="dino-diet ${dietCls}">${d.diet}</span>` +
+        `</div>` +
+        `<div style="margin-top:4px;">` +
+          `<div style="display:flex;justify-content:space-between;font-size:9px;font-weight:700;color:#d6e9ff;margin-bottom:2px;">` +
+            `<span class="dino-wake-label">WAKE</span>` +
+            `<span class="dino-wake-pct">100%</span>` +
+          `</div>` +
+          `<div style="height:5px;border-radius:3px;background:rgba(0,0,0,0.45);overflow:hidden;">` +
+            `<div class="dino-wake-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#ff6a4a,#ffd24d);"></div>` +
+          `</div>` +
         `</div>`;
       dinoLabelsLayer.appendChild(el);
       d.labelEl = el;
+    }
+
+    function updateDinoWakeUI(d) {
+      if (!d.labelEl) return;
+      const lbl = d.labelEl.querySelector('.dino-wake-label');
+      const pct = d.labelEl.querySelector('.dino-wake-pct');
+      const fill = d.labelEl.querySelector('.dino-wake-fill');
+      const w = Math.max(0, Math.round(d.wake));
+      if (d.asleep || w <= 0) {
+        if (lbl) lbl.textContent = 'ASLEEP';
+        if (pct) pct.textContent = '0%';
+        if (fill) { fill.style.width = '0%'; fill.style.background = '#7b8cff'; }
+      } else {
+        if (lbl) lbl.textContent = 'WAKE';
+        if (pct) pct.textContent = `${w}%`;
+        if (fill) fill.style.width = `${w}%`;
+      }
     }
 
     function spawnDinoInFrontOfPlayer(spec, overrideX = null, overrideZ = null) {
       if (currentScene.id !== 'level1') return;
       const sinY = Math.sin(player.yaw);
       const cosY = Math.cos(player.yaw);
-      const dist = spec.spawnDist || 7.5;
+      const dist = spec.spawnDist || 12.0;
       const rawX = overrideX !== null ? overrideX : (player.x - sinY * dist);
       const rawZ = overrideZ !== null ? overrideZ : (player.z - cosY * dist);
       const sx = Math.max(currentScene.bounds.minX + 2, Math.min(currentScene.bounds.maxX - 2, rawX));
@@ -5636,7 +5822,8 @@
           num: spec.num, name: spec.name, diet: spec.diet, type: spec.type, kind: 'land',
           mesh: sharedDinoMeshes[spec.type],
           x: sx, y: gy, z: sz, curX: sx, curY: gy, curZ: sz,
-          yaw: facingYaw, scale: spec.scale, shadowScale: spec.shadowScale, labelY: spec.labelY, phase
+          yaw: facingYaw, scale: spec.scale, shadowScale: spec.shadowScale, labelY: spec.labelY,
+          colR: spec.colR, colH: spec.colH, wake: 100, asleep: false, sleepRoll: 0, phase
         };
         currentScene.colliders.push({
           isDino: true,
@@ -5652,7 +5839,8 @@
           mesh: sharedDinoMeshes[spec.type],
           cx: sx, cz: sz, curX: sx, curY: wy, curZ: sz,
           orbitRx: 4.5, orbitRz: 3.5, speed: 0.28, waterY: wy,
-          scale: spec.scale, labelY: spec.labelY, phase
+          scale: spec.scale, labelY: spec.labelY,
+          colR: spec.colR, colH: spec.colH, wake: 100, asleep: false, sleepRoll: 0, phase
         };
       } else {
         const flyY = Math.max(gy + 8.5, 16.0);
@@ -5661,7 +5849,8 @@
           mesh: sharedDinoMeshes[spec.type],
           cx: sx, cz: sz, curX: sx, curY: flyY, curZ: sz,
           orbitRx: 14.0, orbitRz: 11.0, speed: 0.30, baseY: flyY,
-          scale: spec.scale, labelY: spec.labelY, phase
+          scale: spec.scale, labelY: spec.labelY,
+          colR: spec.colR, colH: spec.colH, wake: 100, asleep: false, sleepRoll: 0, phase
         };
       }
 
@@ -5676,13 +5865,13 @@
       const rx =  Math.cos(player.yaw);
       const rz = -Math.sin(player.yaw);
       const cols = 4;
-      const colStep = 14.0;
-      const rowStep = 14.0;
+      const colStep = 26.0;
+      const rowStep = 26.0;
       DINO_CATALOG.forEach((spec, idx) => {
         const col = idx % cols;
         const row = Math.floor(idx / cols);
         const lateral = (col - (cols - 1) * 0.5) * colStep;
-        const forward = 14.0 + row * rowStep;
+        const forward = 24.0 + row * rowStep;
         const sx = player.x + fx * forward + rx * lateral;
         const sz = player.z + fz * forward + rz * lateral;
         spawnDinoInFrontOfPlayer(spec, sx, sz);
@@ -6288,6 +6477,7 @@
           }
           currentScene = scenes[sceneId];
           spawnPlayerInScene(currentScene);
+          if (sceneId === 'level1' && typeof syncAmmoForWeapon === 'function') syncAmmoForWeapon();
           isPlaying = true;
           updateUIState();
           canvas.focus();
@@ -6410,22 +6600,86 @@
     const tabletWeaponsView = document.getElementById('tablet-weapons-view');
     const tabletSubtitle = document.querySelector('#tablet-overlay .tablet-subtitle');
     const tabletFooterHint = document.getElementById('tablet-footer-hint');
+    const toggleBringCarBtn = document.getElementById('toggle-bring-car');
+    const toggleBringAmmoBtn = document.getElementById('toggle-bring-ammo');
+    const btnDeployMission = document.getElementById('btn-deploy-mission');
+    const hpFillEl = document.getElementById('hp-fill');
+    const hpValueEl = document.getElementById('hp-value');
+    const ammoHudEl = document.getElementById('ammo-hud');
+    const ammoCurEl = document.getElementById('ammo-cur');
+    const ammoMaxEl = document.getElementById('ammo-max');
+    const damageFlashEl = document.getElementById('damage-flash');
     let pendingLevelTarget = null;
+
+    function updateLoadoutSwitchStyle(btn, enabled) {
+      if (!btn) return;
+      btn.textContent = enabled ? 'YES' : 'NO';
+      btn.style.borderColor = enabled ? '#5ee376' : 'rgba(255,110,110,0.6)';
+      btn.style.background = enabled ? 'rgba(46,160,67,0.38)' : 'rgba(180,45,45,0.34)';
+      btn.style.color = enabled ? '#caffd2' : '#ffd0d0';
+    }
+
+    function updateWeaponPickUI() {
+      const sel = window.__missionLoadout.weapon;
+      document.querySelectorAll('.weapon-pick-btn').forEach((b) => {
+        const isSel = parseInt(b.getAttribute('data-weapon'), 10) === sel;
+        b.style.borderColor = isSel ? '#5ee376' : 'rgba(255,255,255,0.18)';
+        b.style.background = isSel ? 'rgba(46,160,67,0.28)' : 'rgba(20,36,52,0.75)';
+      });
+    }
 
     function showTabletLevelsView() {
       pendingLevelTarget = null;
       if (tabletLevelsGrid) tabletLevelsGrid.classList.remove('hidden');
       if (tabletWeaponsView) tabletWeaponsView.classList.add('hidden');
       if (tabletSubtitle) tabletSubtitle.textContent = 'Cabin Lobby \u2022 Level Select Tablet';
-      if (tabletFooterHint) tabletFooterHint.innerHTML = 'Select <strong>Level 1</strong> to choose a weapon &bull; <strong>Back</strong> or <strong>Esc</strong> to exit';
+      if (tabletFooterHint) tabletFooterHint.innerHTML = 'Select <strong>Level 1</strong> to choose loadout &bull; <strong>Back</strong> or <strong>Esc</strong> to exit';
     }
 
     function showTabletWeaponsView(targetSceneId) {
       pendingLevelTarget = targetSceneId;
       if (tabletLevelsGrid) tabletLevelsGrid.classList.add('hidden');
       if (tabletWeaponsView) tabletWeaponsView.classList.remove('hidden');
-      if (tabletSubtitle) tabletSubtitle.textContent = 'Level 1 \u2022 Choose Your Weapon';
-      if (tabletFooterHint) tabletFooterHint.innerHTML = 'Pick a weapon (<strong>Lv. 1 – Lv. 4</strong>) to deploy &bull; <strong>Back</strong> for levels';
+      if (tabletSubtitle) tabletSubtitle.textContent = 'Level 1 \u2022 Mission Loadout';
+      if (tabletFooterHint) tabletFooterHint.innerHTML = 'Pick 1 weapon, toggle Car &amp; Ammo Box, then click <strong>Deploy</strong>';
+      updateWeaponPickUI();
+      updateLoadoutSwitchStyle(toggleBringCarBtn, window.__missionLoadout.bringCar);
+      updateLoadoutSwitchStyle(toggleBringAmmoBtn, window.__missionLoadout.bringAmmo);
+    }
+
+    document.querySelectorAll('.weapon-pick-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.__missionLoadout.weapon = parseInt(btn.getAttribute('data-weapon'), 10) || 1;
+        updateWeaponPickUI();
+      });
+    });
+
+    if (toggleBringCarBtn) {
+      toggleBringCarBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.__missionLoadout.bringCar = !window.__missionLoadout.bringCar;
+        updateLoadoutSwitchStyle(toggleBringCarBtn, window.__missionLoadout.bringCar);
+      });
+    }
+
+    if (toggleBringAmmoBtn) {
+      toggleBringAmmoBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.__missionLoadout.bringAmmo = !window.__missionLoadout.bringAmmo;
+        updateLoadoutSwitchStyle(toggleBringAmmoBtn, window.__missionLoadout.bringAmmo);
+      });
+    }
+
+    if (btnDeployMission) {
+      btnDeployMission.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const wNum = window.__missionLoadout.weapon || 1;
+        TranquilizerViewModel.setWeapon(wNum);
+        const target = pendingLevelTarget || 'level1';
+        showTabletLevelsView();
+        teleportToScene(target, `DEPLOYING TO LEVEL 1 (LV.${wNum})...`, true);
+      });
     }
 
     btnTabletBack.addEventListener('click', (e) => {
@@ -6440,15 +6694,6 @@
     document.querySelectorAll('.level-card').forEach((card) => {
       card.addEventListener('click', (e) => {
         e.stopPropagation();
-        const weaponId = card.getAttribute('data-weapon');
-        if (weaponId) {
-          const wNum = parseInt(weaponId, 10) || 3;
-          TranquilizerViewModel.setWeapon(wNum);
-          const target = pendingLevelTarget || 'level1';
-          showTabletLevelsView();
-          teleportToScene(target, `EQUIPPING LV.${wNum} & ENTERING LEVEL 1...`, true);
-          return;
-        }
         const target = card.getAttribute('data-target');
         if (target && scenes[target]) {
           showTabletWeaponsView(target);
@@ -6669,6 +6914,21 @@
         e.preventDefault();
       }
       if (e.code === 'KeyE' && !keys[e.code]) {
+        if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) {
+          exitJeepSeat();
+          return;
+        }
+        if (currentScene.jeep) {
+          const seatIdx = getLookedJeepSeat();
+          if (seatIdx >= 0) {
+            enterJeepSeat(seatIdx);
+            return;
+          }
+        }
+        if (canUseAmmoBox()) {
+          reloadFromAmmoBox();
+          return;
+        }
         if (checkAimingAtTablet()) {
           openTablet();
           return;
@@ -6986,14 +7246,25 @@
 
       const effectiveFloorY = inOcean ? Math.max(supportY, swimFloorY) : supportY;
       const wasGrounded = player.onGround;
+      if (!player.onGround && !inOcean) {
+        if (player.peakAirY === undefined || player.y > player.peakAirY) {
+          player.peakAirY = player.y;
+        }
+      }
       if (player.y <= effectiveFloorY + 0.001 && player.vy <= 0) {
         if (!wasGrounded && !inOcean && player.vy < -3.5) {
           player.landDip = Math.min(0.22, -player.vy * 0.016);
           SFX.playLand();
+          const fallDrop = (player.peakAirY !== undefined ? player.peakAirY : player.y) - effectiveFloorY;
+          if (currentScene.id === 'level1' && fallDrop > 7.5 && !player.flying) {
+            const dmg = Math.round((fallDrop - 7.5) * 6.5);
+            if (dmg > 0) applyPlayerDamage(dmg);
+          }
         }
         player.y = effectiveFloorY;
         player.vy = 0;
         player.onGround = !inOcean;
+        player.peakAirY = player.y;
         player.groundMat = supportMat;
       } else {
         player.onGround = false;
@@ -7281,15 +7552,178 @@
     let hudTimer = 0;
     let promptMode = 'none';
     const WEAPON_STATS = {
-      1: { speed: 46.0, gravity: 18.0, cooldown: 0.42, adsFov: 58.0 }, // Lv. 1 Dart Pistol: tiny zoom, noticeable drop
-      2: { speed: 66.0, gravity: 15.0, cooldown: 0.36, adsFov: 48.0 }, // Lv. 2 Scout Carbine
-      3: { speed: 86.0, gravity: 12.5, cooldown: 0.32, adsFov: 34.0 }, // Lv. 3 Ranger Rifle
-      4: { speed: 112.0, gravity: 9.5, cooldown: 0.26, adsFov: 26.0 }  // Lv. 4 Apex Tranq Cannon
+      1: { speed: 46.0, gravity: 18.0, cooldown: 0.42, adsFov: 58.0, magSize: 4,  maxRange: 55.0  }, // Lv. 1 Dart Pistol
+      2: { speed: 66.0, gravity: 15.0, cooldown: 0.36, adsFov: 48.0, magSize: 6,  maxRange: 95.0  }, // Lv. 2 Scout Carbine
+      3: { speed: 86.0, gravity: 12.5, cooldown: 0.32, adsFov: 34.0, magSize: 8,  maxRange: 155.0 }, // Lv. 3 Ranger Rifle
+      4: { speed: 112.0, gravity: 9.5, cooldown: 0.26, adsFov: 26.0, magSize: 10, maxRange: 240.0 }  // Lv. 4 Apex Tranq Cannon
     };
     let adsHeld = false;
     let wheelHoldTime = 0;
     let rangeTimer = 0;
+    let ammoCur = 4;
+    let ammoMax = 4;
+    let damageFlashTimer = 0;
     const vmState = { swayX: 0, swayY: 0, sprintBlend: 0, swimBlend: 0, adsBlend: 0, recoil: 0, fireCooldown: 0 };
+
+    function syncAmmoForWeapon() {
+      const wId = TranquilizerViewModel.getWeapon();
+      const stats = WEAPON_STATS[wId] || WEAPON_STATS[1];
+      ammoMax = stats.magSize;
+      ammoCur = ammoMax;
+      updateAmmoUI();
+    }
+
+    function updateAmmoUI() {
+      if (!ammoHudEl) return;
+      const show = currentScene.id === 'level1' && !tabletOpen && !minimapOpen;
+      ammoHudEl.style.display = show ? 'block' : 'none';
+      if (ammoCurEl) ammoCurEl.textContent = String(ammoCur);
+      if (ammoMaxEl) ammoMaxEl.textContent = String(ammoMax);
+      if (ammoCurEl) ammoCurEl.style.color = ammoCur <= 0 ? '#ff6b6b' : '#ffffff';
+    }
+
+    function applyPlayerDamage(dmg) {
+      player.hp = Math.max(0, (player.hp !== undefined ? player.hp : 100) - dmg);
+      if (hpFillEl) hpFillEl.style.width = player.hp.toFixed(0) + '%';
+      if (hpValueEl) hpValueEl.textContent = String(Math.round(player.hp));
+      damageFlashTimer = 0.35;
+      if (damageFlashEl) damageFlashEl.style.opacity = '1';
+      if (player.hp <= 0) {
+        spawnPlayerInScene(currentScene);
+      }
+    }
+
+    function canUseAmmoBox() {
+      if (!currentScene.boat || !currentScene.boat.ammoBox || !isPlaying || tabletOpen || transitioning) return false;
+      if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) return false;
+      const ab = currentScene.boat.ammoBox;
+      return Math.hypot(player.x - ab.x, (player.y + 1.0) - ab.y, player.z - ab.z) <= 3.6;
+    }
+
+    function reloadFromAmmoBox() {
+      if (!canUseAmmoBox()) return;
+      ammoCur = ammoMax;
+      updateAmmoUI();
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(420, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(760, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.11, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.15);
+        setTimeout(() => { ctx.close().catch(() => {}); }, 250);
+      } catch (_) {}
+    }
+
+    // 4-Seat Safari Jeep helpers
+    function getJeepSeatWorldPos(j, idx) {
+      const s = j.seats[idx];
+      const cy = Math.cos(j.yaw), sy = Math.sin(j.yaw);
+      return {
+        x: j.x + s.lx * cy + s.lz * sy,
+        y: j.y + s.ly,
+        z: j.z - s.lx * sy + s.lz * cy
+      };
+    }
+
+    function getLookedJeepSeat() {
+      const j = currentScene.jeep;
+      if (!j || j.seatIndex >= 0 || !isPlaying || tabletOpen || transitioning) return -1;
+      const dCar = Math.hypot(player.x - j.x, player.y - j.y, player.z - j.z);
+      if (dCar > 5.2) return -1;
+      const eyeY = player.y + PLAYER_EYE_HEIGHT;
+      const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+      const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+      const fx = -sy * cp, fy = sp, fz = -cy * cp;
+      let best = -1, bestScore = 0.72;
+      for (let i = 0; i < j.seats.length; i++) {
+        const p = getJeepSeatWorldPos(j, i);
+        const dx = p.x - player.x, dy = p.y - eyeY, dz = p.z - player.z;
+        const len = Math.hypot(dx, dy, dz) || 1;
+        if (len > 4.6) continue;
+        const dot = (dx * fx + dy * fy + dz * fz) / len;
+        if (dot > bestScore) { bestScore = dot; best = i; }
+      }
+      return best;
+    }
+
+    function enterJeepSeat(idx) {
+      const j = currentScene.jeep;
+      if (!j || idx < 0 || idx >= j.seats.length) return;
+      j.seatIndex = idx;
+      player.flying = false;
+      player.vx = 0; player.vy = 0; player.vz = 0;
+      const p = getJeepSeatWorldPos(j, idx);
+      player.x = p.x; player.y = p.y - PLAYER_EYE_HEIGHT + 0.15; player.z = p.z;
+      player.yaw = j.yaw;
+      player.pitch = -0.04;
+      adsHeld = false;
+    }
+
+    function exitJeepSeat() {
+      const j = currentScene.jeep;
+      if (!j || j.seatIndex < 0) return;
+      const idx = j.seatIndex;
+      j.seatIndex = -1;
+      j.speed *= 0.25;
+      const side = (idx === 0 || idx === 2) ? -2.3 : 2.3;
+      const cy = Math.cos(j.yaw), sy = Math.sin(j.yaw);
+      player.x = j.x + side * cy;
+      player.z = j.z - side * sy;
+      player.y = currentScene.groundHeight(player.x, player.z);
+      player.peakAirY = player.y;
+      player.onGround = true;
+    }
+
+    function updateJeep(dt) {
+      const j = currentScene.jeep;
+      if (!j) return;
+      if (j.seatIndex === 0 && isPlaying && !tabletOpen && !transitioning) {
+        // First-person driving: W/S throttle, A/D steer independent of mouse look!
+        const throttle = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
+        const steer = (keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0);
+        const maxFwd = 22.0, maxRev = -9.0;
+        if (throttle !== 0) {
+          j.speed += throttle * 20.0 * dt;
+        } else {
+          j.speed *= Math.max(0, 1.0 - 4.2 * dt);
+        }
+        j.speed = Math.max(maxRev, Math.min(maxFwd, j.speed));
+        if (Math.abs(j.speed) > 0.35 && steer !== 0) {
+          const dirSign = j.speed >= 0 ? 1 : -1;
+          j.yaw += steer * 1.95 * dirSign * Math.min(1, Math.abs(j.speed) / 8.0) * dt;
+        }
+        const fx = -Math.sin(j.yaw), fz = -Math.cos(j.yaw);
+        const nx = Math.max(currentScene.bounds.minX + 3, Math.min(currentScene.bounds.maxX - 3, j.x + fx * j.speed * dt));
+        const nz = Math.max(currentScene.bounds.minZ + 3, Math.min(currentScene.bounds.maxZ - 3, j.z + fz * j.speed * dt));
+        // Don't drive into deep ocean
+        if (!currentScene.isDarkWater || !currentScene.isDarkWater(nx, nz)) {
+          j.x = nx; j.z = nz;
+        } else {
+          j.speed = 0;
+        }
+        j.y = currentScene.groundHeight(j.x, j.z);
+      } else {
+        j.speed *= Math.max(0, 1.0 - 5.0 * dt);
+      }
+      if (j.seatIndex >= 0) {
+        const sp = getJeepSeatWorldPos(j, j.seatIndex);
+        player.x = sp.x;
+        player.y = sp.y - PLAYER_EYE_HEIGHT + 0.15;
+        player.z = sp.z;
+        player.peakAirY = player.y;
+        player.onGround = true;
+        if (j.seatIndex === 3) {
+          // Rope launcher turret rotates 360° with gunner look!
+          j.turretYaw = player.yaw;
+          j.turretPitch = player.pitch;
+        }
+      }
+    }
 
     // Shared low-poly tranquilizer dart projectile mesh (cyan body + orange tail + steel needle)
     const dartMesh = (() => {
@@ -7320,10 +7754,31 @@
 
     function fireDart() {
       if (vmState.fireCooldown > 0 || currentScene.id !== 'level1') return;
+      // Gun is put away while driving or manning the rear Rope Turret
+      if (currentScene.jeep && (currentScene.jeep.seatIndex === 0 || currentScene.jeep.seatIndex === 3)) return;
+      if (ammoCur <= 0) {
+        // Empty click feedback
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(160, ctx.currentTime);
+          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(); osc.stop(ctx.currentTime + 0.05);
+          setTimeout(() => { ctx.close().catch(() => {}); }, 150);
+        } catch (_) {}
+        return;
+      }
+
       const wId = TranquilizerViewModel.getWeapon();
-      const stats = WEAPON_STATS[wId] || WEAPON_STATS[3];
+      const stats = WEAPON_STATS[wId] || WEAPON_STATS[1];
       vmState.fireCooldown = stats.cooldown;
       vmState.recoil = 1.0;
+      ammoCur = Math.max(0, ammoCur - 1);
+      updateAmmoUI();
 
       const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
       const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
@@ -7333,10 +7788,13 @@
       const eyeY = player.y + PLAYER_EYE_HEIGHT;
       const sideOff = 0.14 * (1.0 - vmState.adsBlend);
       const downOff = 0.08 * (1.0 - vmState.adsBlend);
+      const sx = player.x + rx * sideOff + fx * 0.85;
+      const syPos = eyeY - downOff + fy * 0.85;
+      const sz = player.z + rz * sideOff + fz * 0.85;
       firedDarts.push({
-        x: player.x + rx * sideOff + fx * 0.85,
-        y: eyeY - downOff + fy * 0.85,
-        z: player.z + rz * sideOff + fz * 0.85,
+        x: sx, y: syPos, z: sz,
+        ox: sx, oz: sz,
+        maxRange: stats.maxRange,
         vx: fx * stats.speed, vy: fy * stats.speed, vz: fz * stats.speed,
         gravity: stats.gravity,
         stuck: false,
@@ -7360,6 +7818,40 @@
         const ny = d.y + d.vy * dt;
         const nz = d.z + d.vz * dt;
 
+        // Hard horizontal max-range cap so shooting up into the sky cannot cheat extra distance!
+        const horizDist = Math.hypot(nx - d.ox, nz - d.oz);
+        if (horizDist >= d.maxRange) {
+          firedDarts.splice(i, 1);
+          continue;
+        }
+
+        // Check Dinosaur hits (5 hits = 100 -> 0 wake = ASLEEP!)
+        let hitDino = false;
+        if (currentScene.dinos) {
+          for (const dino of currentScene.dinos) {
+            const rad = (dino.colR || 2.0) * 1.15;
+            const hgt = (dino.colH || 3.0) * (dino.asleep ? 0.55 : 1.08);
+            const dx = nx - dino.curX;
+            const dz = nz - dino.curZ;
+            if (dx * dx + dz * dz <= rad * rad && ny >= dino.curY - 0.5 && ny <= dino.curY + hgt) {
+              hitDino = true;
+              if (!dino.asleep) {
+                dino.wake = Math.max(0, (dino.wake !== undefined ? dino.wake : 100) - 20);
+                if (dino.wake <= 0) {
+                  dino.asleep = true;
+                }
+                updateDinoWakeUI(dino);
+              }
+              break;
+            }
+          }
+        }
+        if (hitDino) {
+          d.x = nx; d.y = ny; d.z = nz;
+          d.stuck = true;
+          continue;
+        }
+
         const gy = currentScene.groundHeight(nx, nz);
         if (ny <= gy) {
           d.x = nx; d.y = gy + 0.06; d.z = nz;
@@ -7368,6 +7860,7 @@
         }
         let hit = false;
         for (const box of currentScene.colliders) {
+          if (box.isDino) continue;
           if (nx >= box.minX && nx <= box.maxX && ny >= box.minY && ny <= box.maxY && nz >= box.minZ && nz <= box.maxZ) {
             hit = true; break;
           }
@@ -7382,6 +7875,7 @@
 
     function canUseBoatWheel() {
       if (!currentScene.boat || !isPlaying || tabletOpen || transitioning) return false;
+      if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) return false;
       const b = currentScene.boat;
       const dist = Math.hypot(player.x - b.wheelX, (player.y + PLAYER_EYE_HEIGHT) - b.wheelY, player.z - b.wheelZ);
       return dist <= 4.2;
@@ -7431,12 +7925,23 @@
       vmState.adsBlend += (targetAds - vmState.adsBlend) * Math.min(1, dt * 12.0);
       updateDarts(dt);
 
+      if (damageFlashTimer > 0) {
+        damageFlashTimer = Math.max(0, damageFlashTimer - dt);
+        if (damageFlashEl && damageFlashTimer <= 0) damageFlashEl.style.opacity = '0';
+      }
+
+      const inJeep = !!(currentScene.jeep && currentScene.jeep.seatIndex >= 0);
       if (isPlaying && !tabletOpen && !transitioning) {
         worldTime += dt;
-        updatePlayer(dt);
-        updateDarkWaterAndMegalodon(dt);
+        if (!inJeep) {
+          updatePlayer(dt);
+          updateDarkWaterAndMegalodon(dt);
+        }
+        updateJeep(dt);
         updateBasketball(dt);
       }
+
+      updateAmmoUI();
 
       // Boat steering wheel "Hold E to leave mission" hold progress
       const nearWheel = canUseBoatWheel();
@@ -7464,10 +7969,17 @@
       }
       const ease = tabletBlend * tabletBlend * (3 - 2 * tabletBlend);
 
-      // Update context-sensitive interaction prompt (Boat Wheel vs Tablet vs Reset Button vs Basketball)
+      // Update context-sensitive interaction prompt (Jeep / Ammo Box / Boat Wheel / Tablet / Reset / Ball)
       let nextPrompt = 'none';
+      let jeepSeatHover = -1;
       if (isPlaying && !tabletOpen && !transitioning) {
-        if (nearWheel) {
+        if (inJeep) {
+          nextPrompt = 'exitJeep';
+        } else if (currentScene.jeep && (jeepSeatHover = getLookedJeepSeat()) >= 0) {
+          nextPrompt = 'jeepSeat:' + jeepSeatHover;
+        } else if (canUseAmmoBox()) {
+          nextPrompt = 'ammoBox';
+        } else if (nearWheel) {
           nextPrompt = 'boatWheel';
         } else if (tab && checkAimingAtTablet()) {
           nextPrompt = 'tablet';
@@ -7480,7 +7992,22 @@
       if (nextPrompt !== promptMode) {
         promptMode = nextPrompt;
         aimingAtTablet = (nextPrompt === 'tablet');
-        if (nextPrompt === 'boatWheel') {
+        if (nextPrompt === 'exitJeep') {
+          const sName = currentScene.jeep.seats[currentScene.jeep.seatIndex].name;
+          interactPrompt.innerHTML = `${sName} &bull; <span class="keycap">E</span> Exit`;
+          interactPrompt.classList.add('visible');
+          crosshair.classList.remove('targeting');
+        } else if (nextPrompt.startsWith('jeepSeat:')) {
+          const sIdx = parseInt(nextPrompt.split(':')[1], 10);
+          const sName = currentScene.jeep.seats[sIdx].name;
+          interactPrompt.innerHTML = `<span class="keycap">E</span> ${sName}`;
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'ammoBox') {
+          interactPrompt.innerHTML = '<span class="keycap">E</span> Reload Ammo';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'boatWheel') {
           interactPrompt.innerHTML = 'Hold <span class="keycap">E</span> to leave mission';
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
@@ -7714,63 +8241,96 @@
           if (d.kind === 'land') {
             const bob = Math.sin(worldTime * 2.1 + d.phase) * 0.025;
             const swayYaw = d.yaw + Math.sin(worldTime * 0.68 + d.phase) * 0.075;
-            const pitch = Math.sin(worldTime * 1.35 + d.phase) * 0.022;
-            const roll = Math.cos(worldTime * 1.05 + d.phase) * 0.015;
+            const pitch = d.asleep ? 0 : Math.sin(worldTime * 1.35 + d.phase) * 0.022;
+            const rollTarget = d.asleep ? Math.PI * 0.48 : Math.cos(worldTime * 1.05 + d.phase) * 0.015;
+            d.sleepRoll = (d.sleepRoll || 0) + (rollTarget - (d.sleepRoll || 0)) * Math.min(1, dt * 4.5);
+            const sleepLift = (d.sleepRoll / (Math.PI * 0.48)) * (d.colR || 1.0) * 0.35;
 
-            d.curX = d.x; d.curY = d.y + bob; d.curZ = d.z;
+            d.curX = d.x; d.curY = d.y + (d.asleep ? sleepLift : bob); d.curZ = d.z;
 
             // Grounded soft contact shadow
             const shMat = Mat4.trs(d.x, d.y + 0.04, d.z, 0, 0, 0, d.shadowScale);
             drawBatch(shadowMesh, shMat);
 
-            const mat = Mat4.trs(d.x, d.y + bob, d.z, pitch, swayYaw, roll, d.scale);
+            const mat = Mat4.trs(d.x, d.curY, d.z, pitch, d.asleep ? d.yaw : swayYaw, d.sleepRoll, d.scale);
             for (const p of d.mesh.parts) drawBatch(p.batch, mat);
           } else if (d.kind === 'swim') {
-            const ang = worldTime * d.speed + d.phase;
-            const x = d.cx + Math.cos(ang) * d.orbitRx;
-            const z = d.cz + Math.sin(ang) * d.orbitRz;
-            const vx = -Math.sin(ang) * d.orbitRx * d.speed;
-            const vz =  Math.cos(ang) * d.orbitRz * d.speed;
-            const yaw = Math.atan2(vx, vz);
-            const bob = Math.sin(worldTime * 2.6 + d.phase) * 0.05;
-            const pitch = Math.cos(worldTime * 2.6 + d.phase) * 0.04;
-            const roll = Math.sin(worldTime * 1.9 + d.phase) * 0.06;
+            if (d.asleep) {
+              d.sleepRoll = (d.sleepRoll || 0) + (Math.PI * 0.48 - (d.sleepRoll || 0)) * Math.min(1, dt * 4.5);
+              const mat = Mat4.trs(d.curX, d.waterY, d.curZ, 0, d.yaw || 0, d.sleepRoll, d.scale);
+              for (const p of d.mesh.parts) drawBatch(p.batch, mat);
+            } else {
+              const ang = worldTime * d.speed + d.phase;
+              const x = d.cx + Math.cos(ang) * d.orbitRx;
+              const z = d.cz + Math.sin(ang) * d.orbitRz;
+              const vx = -Math.sin(ang) * d.orbitRx * d.speed;
+              const vz =  Math.cos(ang) * d.orbitRz * d.speed;
+              const yaw = Math.atan2(vx, vz);
+              const bob = Math.sin(worldTime * 2.6 + d.phase) * 0.05;
+              const pitch = Math.cos(worldTime * 2.6 + d.phase) * 0.04;
+              const roll = Math.sin(worldTime * 1.9 + d.phase) * 0.06;
 
-            d.curX = x; d.curY = d.waterY + bob; d.curZ = z;
+              d.curX = x; d.curY = d.waterY + bob; d.curZ = z; d.yaw = yaw;
 
-            const mat = Mat4.trs(x, d.waterY + bob, z, pitch, yaw, roll, d.scale);
-            for (const p of d.mesh.parts) drawBatch(p.batch, mat);
-          } else if (d.kind === 'fly') {
-            const ang = worldTime * d.speed + d.phase;
-            const x = d.cx + Math.cos(ang) * d.orbitRx;
-            const z = d.cz + Math.sin(ang) * d.orbitRz;
-            const y = d.baseY + Math.sin(worldTime * 1.4 + d.phase) * 0.65;
-            const vx = -Math.sin(ang) * d.orbitRx * d.speed;
-            const vz =  Math.cos(ang) * d.orbitRz * d.speed;
-            const yaw = Math.atan2(vx, vz);
-            const bank = -0.22;
-            const pitch = Math.cos(worldTime * 1.4 + d.phase) * 0.06;
-
-            d.curX = x; d.curY = y; d.curZ = z;
-
-            const bodyMat = Mat4.trs(x, y, z, pitch, yaw, bank, d.scale);
-            for (const p of d.mesh.parts) drawBatch(p.batch, bodyMat);
-
-            const flap = Math.sin(worldTime * 4.6 + d.phase) * 0.42;
-            if (d.mesh.leftWing) {
-              drawBatch(d.mesh.leftWing, Mat4.multiply(bodyMat, Mat4.trs(0, 0, 0, 0, 0, flap, 1)));
+              const mat = Mat4.trs(x, d.waterY + bob, z, pitch, yaw, roll, d.scale);
+              for (const p of d.mesh.parts) drawBatch(p.batch, mat);
             }
-            if (d.mesh.rightWing) {
-              drawBatch(d.mesh.rightWing, Mat4.multiply(bodyMat, Mat4.trs(0, 0, 0, 0, 0, -flap, 1)));
+          } else if (d.kind === 'fly') {
+            if (d.asleep) {
+              const gy = currentScene.groundHeight(d.curX, d.curZ);
+              d.curY += (gy + 0.35 - d.curY) * Math.min(1, dt * 5.0);
+              d.sleepRoll = (d.sleepRoll || 0) + (Math.PI * 0.48 - (d.sleepRoll || 0)) * Math.min(1, dt * 4.5);
+              const bodyMat = Mat4.trs(d.curX, d.curY, d.curZ, 0, d.yaw || 0, d.sleepRoll, d.scale);
+              for (const p of d.mesh.parts) drawBatch(p.batch, bodyMat);
+              if (d.mesh.leftWing) drawBatch(d.mesh.leftWing, bodyMat);
+              if (d.mesh.rightWing) drawBatch(d.mesh.rightWing, bodyMat);
+            } else {
+              const ang = worldTime * d.speed + d.phase;
+              const x = d.cx + Math.cos(ang) * d.orbitRx;
+              const z = d.cz + Math.sin(ang) * d.orbitRz;
+              const y = d.baseY + Math.sin(worldTime * 1.4 + d.phase) * 0.65;
+              const vx = -Math.sin(ang) * d.orbitRx * d.speed;
+              const vz =  Math.cos(ang) * d.orbitRz * d.speed;
+              const yaw = Math.atan2(vx, vz);
+              const bank = -0.22;
+              const pitch = Math.cos(worldTime * 1.4 + d.phase) * 0.06;
+
+              d.curX = x; d.curY = y; d.curZ = z; d.yaw = yaw;
+
+              const bodyMat = Mat4.trs(x, y, z, pitch, yaw, bank, d.scale);
+              for (const p of d.mesh.parts) drawBatch(p.batch, bodyMat);
+
+              const flap = Math.sin(worldTime * 4.6 + d.phase) * 0.42;
+              if (d.mesh.leftWing) {
+                drawBatch(d.mesh.leftWing, Mat4.multiply(bodyMat, Mat4.trs(0, 0, 0, 0, 0, flap, 1)));
+              }
+              if (d.mesh.rightWing) {
+                drawBatch(d.mesh.rightWing, Mat4.multiply(bodyMat, Mat4.trs(0, 0, 0, 0, 0, -flap, 1)));
+              }
             }
           }
         }
       }
 
+      // Pass 4A-2: 4-Seat Low-Poly Safari Jeep + Swiveling Rope Launcher Turret
+      if (currentScene.jeep) {
+        const j = currentScene.jeep;
+        const jeepMat = Mat4.trs(j.x, j.y, j.z, 0, j.yaw, 0, 1.0);
+        drawBatch(JeepBuilder.bodyMesh, jeepMat);
+        // Turret pedestal pivot in world coordinates (rotates 360° with gunner!)
+        const cyJ = Math.cos(j.yaw), syJ = Math.sin(j.yaw);
+        const tX = j.x + 1.95 * syJ;
+        const tY = j.y + 1.88;
+        const tZ = j.z + 1.95 * cyJ;
+        const tYaw = (j.seatIndex === 3) ? j.turretYaw : j.yaw;
+        const tPitch = (j.seatIndex === 3) ? j.turretPitch * 0.65 : 0;
+        const turretMat = Mat4.trs(tX, tY, tZ, tPitch, tYaw, 0, 1.0);
+        drawBatch(JeepBuilder.turretMesh, turretMat);
+      }
+
       // Pass 4B: Breaching Megalodon Erupting from Deep Dark Water!
       if (mega.active && currentScene.megalodonMesh) {
         const wobble = Math.sin(mega.attackTime * 22.0) * 0.08;
-        // Dramatic forward-upward lunge so open toothed jaws, eyes, and dorsal fin erupt straight at the player!
         const megaMat = Mat4.trs(mega.x, mega.y, mega.z, -Math.PI * 0.20, mega.yaw, wobble, 1.32);
         for (const p of currentScene.megalodonMesh.parts) drawBatch(p.batch, megaMat);
       }
@@ -7783,8 +8343,10 @@
         }
       }
 
-      // Pass 5: First-Person Low-Poly Tranquilizer Gun + Safari Explorer Hands (Active inside Levels!)
-      if (currentScene.id !== 'lobby' && !tabletOpen && !mega.active) {
+      // Pass 5: First-Person Low-Poly Tranquilizer Gun + Safari Explorer Hands
+      // (Put away when driving Jeep seat 0 or manning Rope Turret seat 3; kept in passenger seats 1 & 2!)
+      const hideGunForSeat = !!(currentScene.jeep && (currentScene.jeep.seatIndex === 0 || currentScene.jeep.seatIndex === 3));
+      if (currentScene.id !== 'lobby' && !tabletOpen && !mega.active && !hideGunForSeat) {
         const decay = Math.min(1, dt * 9.5);
         vmState.swayX += (0 - vmState.swayX) * decay;
         vmState.swayY += (0 - vmState.swayY) * decay;
