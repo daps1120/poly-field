@@ -1508,11 +1508,7 @@
                   <span style="font-size:12px;font-weight:700;color:#eaf4ff;">Bring Ammo Box</span>
                   <button type="button" id="toggle-bring-ammo" style="min-width:60px;padding:4px 10px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
                 </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
-                  <span style="font-size:12px;font-weight:700;color:#eaf4ff;">Ammo Pack (2x)</span>
-                  <button type="button" id="toggle-bring-ammo-pack" style="min-width:60px;padding:4px 10px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
-                </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);grid-column:1 / span 2;">
                   <span style="font-size:12px;font-weight:700;color:#eaf4ff;">Map iPad</span>
                   <button type="button" id="toggle-bring-ipad" style="min-width:60px;padding:4px 10px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
                 </div>
@@ -3722,18 +3718,24 @@
         return activeWeaponId;
       }
 
-      function draw(camX, camY, camZ, camYaw, camPitch, bobPhase, bobAmount, sprintBlend, swimBlend, worldTime, swayX, swayY, adsBlend = 0, recoil = 0) {
+      function draw(camX, camY, camZ, camYaw, camPitch, bobPhase, bobAmount, sprintBlend, swimBlend, worldTime, swayX, swayY, adsBlend = 0, recoil = 0, reloadProgress = 0) {
         const camWorld = Mat4.trs(camX, camY, camZ, camPitch, camYaw, 0, 1.0);
 
-        const idleScale = 1.0 - adsBlend * 0.72;
+        // Smooth reload animation curve: dips down, tilts sideways like swapping a magazine, snaps back up!
+        const relSin = reloadProgress > 0 ? Math.sin(reloadProgress * Math.PI) : 0;
+        const relDip = Math.pow(relSin, 0.85);
+        const relWiggle = reloadProgress > 0 ? Math.sin(reloadProgress * Math.PI * 3.0) * 0.04 * relSin : 0;
+        const effAds = adsBlend * (1.0 - Math.min(1.0, relDip * 1.4));
+
+        const idleScale = 1.0 - effAds * 0.72;
         const idleX = Math.sin(worldTime * 1.6) * 0.003 * idleScale;
         const idleY = Math.cos(worldTime * 2.1) * 0.004 * idleScale;
         const walkX = Math.cos(bobPhase * 0.5) * 0.015 * bobAmount * idleScale;
         const walkY = -Math.abs(Math.sin(bobPhase * 0.5)) * 0.016 * bobAmount * idleScale;
 
-        const sprintTiltY = sprintBlend * 0.16 * (1.0 - adsBlend);
-        const sprintTiltX = sprintBlend * -0.07 * (1.0 - adsBlend);
-        const sprintDropY = sprintBlend * -0.024 * (1.0 - adsBlend);
+        const sprintTiltY = sprintBlend * 0.16 * (1.0 - effAds);
+        const sprintTiltX = sprintBlend * -0.07 * (1.0 - effAds);
+        const sprintDropY = sprintBlend * -0.024 * (1.0 - effAds);
         const swimDropY   = swimBlend * -0.075;
         const swimPitch   = swimBlend * -0.24;
 
@@ -3747,13 +3749,13 @@
         const target = adsOffsets[activeWeaponId] || adsOffsets[3];
 
         const hipX = 0.195, hipY = -0.190, hipZ = -0.47;
-        const offX = (hipX + (target.x - hipX) * adsBlend) + idleX + walkX + swayX * idleScale;
-        const offY = (hipY + (target.y - hipY) * adsBlend) + idleY + walkY + sprintDropY + swimDropY + swayY * idleScale;
-        const offZ = (hipZ + (target.z - hipZ) * adsBlend) + recoil * 0.065;
+        const offX = (hipX + (target.x - hipX) * effAds) + idleX + walkX + swayX * idleScale - relDip * 0.065;
+        const offY = (hipY + (target.y - hipY) * effAds) + idleY + walkY + sprintDropY + swimDropY + swayY * idleScale - relDip * 0.165 + relWiggle * 0.18;
+        const offZ = (hipZ + (target.z - hipZ) * effAds) + recoil * 0.065 + relDip * 0.08;
 
-        const rotX = (0.02 * (1.0 - adsBlend)) + sprintTiltX + swimPitch + swayY * 1.4 * idleScale + recoil * 0.14;
-        const rotY = (0.065 * (1.0 - adsBlend)) + sprintTiltY - swayX * 1.8 * idleScale;
-        const rotZ = sprintBlend * 0.09 * (1.0 - adsBlend) - swayX * 0.9 * idleScale;
+        const rotX = (0.02 * (1.0 - effAds)) + sprintTiltX + swimPitch + swayY * 1.4 * idleScale + recoil * 0.14 - relDip * 0.62 + relWiggle;
+        const rotY = (0.065 * (1.0 - effAds)) + sprintTiltY - swayX * 1.8 * idleScale + relDip * 0.28;
+        const rotZ = sprintBlend * 0.09 * (1.0 - effAds) - swayX * 0.9 * idleScale + relDip * 0.42;
 
         const localMat = Mat4.trs(offX, offY, offZ, rotX, rotY, rotZ, 1.0);
         const vmMat = Mat4.multiply(camWorld, localMat);
@@ -3768,7 +3770,7 @@
     // =========================================================================
     // 6A-4. LOW-POLY 4-SEAT SAFARI JEEP + SWIVELING ROPE LAUNCHER TURRET
     // =========================================================================
-    window.__missionLoadout = { weapon: 1, bringCar: true, bringAmmo: true, bringAmmoPack: true, bringIpad: true };
+    window.__missionLoadout = { weapon: 1, bringCar: true, bringAmmo: true, bringIpad: true };
 
     const JeepBuilder = (() => {
       const olive    = [0.33, 0.38, 0.24];
@@ -5656,9 +5658,10 @@
       const spawnZ = boatZ - 11.5;
       const spawnYaw = 0.0;
 
-      // 7C. Scatter Varied Low-Poly Pine Forests — Guaranteed Dense Forest Biome + Island Forests
+      // 7C. Scatter Varied Low-Poly Pine Forests — Real Destructible Tree Objects!
       const treeDots = [];
       const placedTrees = [];
+      const worldTrees = [];
       function tryPlaceTree(x, z, scale, minSpacing) {
         const hn = sampleNormHeight(x, z);
         if (hn < TERRAIN_BANDS.SAND + 0.02 || hn >= TERRAIN_BANDS.GRASS + 0.04) return false;
@@ -5672,18 +5675,19 @@
         const gy = sampleGroundHeight(x, z);
         const baseY = gy - 0.35;
         const trunkH = 2.2 * scale;
-        const shade = 0.78 + randWorld() * 0.32;
-        batches.bark.addCylinder(x, baseY, z, 0.44 * scale, 0.28 * scale, trunkH, 6, [0.82, 0.75, 0.70], [1.0, 0.95, 0.90]);
-        batches.foliage.addCone(x, baseY + trunkH * 0.72, z, 2.15 * scale, 2.65 * scale, 7, [0.64 * shade, 0.88 * shade, 0.62 * shade], [0.94 * shade, 1.12 * shade, 0.82 * shade]);
-        batches.foliage.addCone(x, baseY + trunkH * 1.45, z, 1.66 * scale, 2.45 * scale, 7, [0.70 * shade, 0.94 * shade, 0.68 * shade], [1.02 * shade, 1.18 * shade, 0.88 * shade]);
-        batches.foliage.addCone(x, baseY + trunkH * 2.10, z, 1.16 * scale, 2.05 * scale, 6, [0.80 * shade, 1.04 * shade, 0.74 * shade], [1.14 * shade, 1.24 * shade, 0.96 * shade]);
-
         const rad = 0.50 * scale;
-        colliders.push({
+        const col = {
           minX: x - rad, maxX: x + rad,
           minY: baseY, maxY: baseY + trunkH + 4.2 * scale,
           minZ: z - rad, maxZ: z + rad,
           material: 'wood'
+        };
+        colliders.push(col);
+        worldTrees.push({
+          x, baseY, z, scale,
+          yaw: randWorld() * Math.PI * 2,
+          collider: col,
+          removed: false
         });
         return true;
       }
@@ -5888,6 +5892,7 @@
         sampleForestNoise,
         sampleForestBiome,
         treeDots,
+        worldTrees,
         isDarkWater: (x, z) => boatObj.isOnBoat(x, z) ? false : isDarkWaterAt(x, z),
         boat: boatObj,
         jeep: (!window.__missionLoadout || window.__missionLoadout.bringCar) ? {
@@ -7218,9 +7223,7 @@
       updateWeaponPickUI();
       updateLoadoutSwitchStyle(toggleBringCarBtn, window.__missionLoadout.bringCar);
       updateLoadoutSwitchStyle(toggleBringAmmoBtn, window.__missionLoadout.bringAmmo);
-      const _tPack = document.getElementById('toggle-bring-ammo-pack');
       const _tIpad = document.getElementById('toggle-bring-ipad');
-      updateLoadoutSwitchStyle(_tPack, window.__missionLoadout.bringAmmoPack);
       updateLoadoutSwitchStyle(_tIpad, window.__missionLoadout.bringIpad);
     }
 
@@ -7245,15 +7248,6 @@
         e.stopPropagation();
         window.__missionLoadout.bringAmmo = !window.__missionLoadout.bringAmmo;
         updateLoadoutSwitchStyle(toggleBringAmmoBtn, window.__missionLoadout.bringAmmo);
-      });
-    }
-
-    const toggleBringAmmoPackBtn = document.getElementById('toggle-bring-ammo-pack');
-    if (toggleBringAmmoPackBtn) {
-      toggleBringAmmoPackBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        window.__missionLoadout.bringAmmoPack = !window.__missionLoadout.bringAmmoPack;
-        updateLoadoutSwitchStyle(toggleBringAmmoPackBtn, window.__missionLoadout.bringAmmoPack);
       });
     }
 
@@ -7564,19 +7558,10 @@
       }
       if (e.code === 'KeyR' && !keys[e.code]) {
         if (currentScene.id === 'level1') {
-          if ((window.__ammoPackUses || 0) > 0 && ammoCur < ammoMax) {
-            window.__ammoPackUses -= 1;
-            ammoCur = ammoMax;
-            updateHotbarLabels();
-            updateAmmoUI();
-          }
+          startReload();
         } else {
           spawnPlayerInScene(currentScene);
         }
-      }
-      if (e.code === 'KeyL' && !keys[e.code] && currentScene.id === 'level1') {
-        ammoCur = ammoMax;
-        updateAmmoUI();
       }
       if (currentScene.id === 'level1' && isPlaying && !tabletOpen && !minimapOpen) {
         if (e.code === 'Digit1') setHotbarSlot(0);
@@ -8229,7 +8214,7 @@
     let hudTimer = 0;
     let promptMode = 'none';
     const WEAPON_STATS = {
-      1: { speed: 46.0, gravity: 18.0, cooldown: 0.42, adsFov: 58.0, magSize: 4,  maxRange: 55.0  }, // Lv. 1 Dart Pistol
+      1: { speed: 46.0, gravity: 18.0, cooldown: 0.95, adsFov: 58.0, magSize: 4,  maxRange: 55.0  }, // Lv. 1 Dart Pistol (deliberate pace between shots!)
       2: { speed: 66.0, gravity: 15.0, cooldown: 0.36, adsFov: 48.0, magSize: 6,  maxRange: 95.0  }, // Lv. 2 Scout Carbine
       3: { speed: 86.0, gravity: 12.5, cooldown: 0.32, adsFov: 34.0, magSize: 8,  maxRange: 155.0 }, // Lv. 3 Ranger Rifle
       4: { speed: 112.0, gravity: 9.5, cooldown: 0.26, adsFov: 26.0, magSize: 10, maxRange: 240.0 }  // Lv. 4 Apex Tranq Cannon
@@ -8240,11 +8225,17 @@
     let ammoCur = 4;
     let ammoMax = 4;
     let damageFlashTimer = 0;
-    const vmState = { swayX: 0, swayY: 0, sprintBlend: 0, swimBlend: 0, adsBlend: 0, recoil: 0, fireCooldown: 0 };
+    const vmState = { swayX: 0, swayY: 0, sprintBlend: 0, swimBlend: 0, adsBlend: 0, recoil: 0, fireCooldown: 0, reloading: false, reloadTimer: 0, reloadDuration: 1.05 };
+
+    function startReload() {
+      if (currentScene.id !== 'level1' || vmState.reloading || ammoCur >= ammoMax) return;
+      vmState.reloading = true;
+      vmState.reloadTimer = 0;
+      adsHeld = false;
+    }
 
     window.__activeHotbarSlot = 0;
-    window.__hotbarItems = ['gun', 'ammoPack', 'ipad', null];
-    window.__ammoPackUses = 2;
+    window.__hotbarItems = ['gun', 'ipad', null, null];
     const hotbarEl = document.getElementById('hotbar');
     const hbSlot0LabelEl = document.getElementById('hb-slot-0-label');
     const ipadMapOverlayEl = document.getElementById('ipad-map-overlay');
@@ -8252,14 +8243,8 @@
     const ipadMapCtx = ipadMapCanvasEl ? ipadMapCanvasEl.getContext('2d') : null;
 
     function rebuildHotbarItems() {
-      const lo = window.__missionLoadout || { bringAmmoPack: true, bringIpad: true };
+      const lo = window.__missionLoadout || { bringIpad: true };
       const items = ['gun'];
-      if (lo.bringAmmoPack !== false) {
-        items.push('ammoPack');
-        window.__ammoPackUses = 2;
-      } else {
-        window.__ammoPackUses = 0;
-      }
       if (lo.bringIpad !== false) {
         items.push('ipad');
       }
@@ -8289,10 +8274,6 @@
         if (item === 'gun') {
           label.innerHTML = `GUN<br>Lv.${wId}`;
           label.style.color = '#cfeaff';
-        } else if (item === 'ammoPack') {
-          const u = window.__ammoPackUses || 0;
-          label.innerHTML = `AMMO<br>${u}/2`;
-          label.style.color = u > 0 ? '#ffe08a' : '#ff8a8a';
         } else if (item === 'ipad') {
           label.innerHTML = `MAP<br>iPad`;
           label.style.color = '#9ef0b8';
@@ -8709,38 +8690,57 @@
     })();
     const firedDarts = [];
 
-    // Shared low-poly uprooted tree projectile (launched toward player by #3 Stegosaurus & #5 Ankylosaurus tail swings!)
+    // Shared unit-scale 3-tier low-poly pine mesh (used for BOTH real Level 1 trees AND thrown tree projectiles!)
     const flyingTreeMesh = (() => {
       const b = new MeshBatch(textures.flatWhite);
-      b.addCylinder(0, 0.0, 0, 0.28, 0.34, 2.8, 6, [0.44, 0.28, 0.16], [0.34, 0.20, 0.12]);
-      b.addCylinder(0, 2.1, 0, 0.10, 1.45, 2.2, 6, [0.16, 0.56, 0.24], [0.12, 0.42, 0.18]);
-      b.addCylinder(0, 3.2, 0, 0.06, 1.05, 1.7, 6, [0.22, 0.68, 0.28], [0.14, 0.48, 0.20]);
+      const trunkH = 2.2;
+      b.addCylinder(0, 0.0, 0, 0.44, 0.28, trunkH, 6, [0.46, 0.30, 0.18], [0.36, 0.22, 0.13]);
+      b.addCone(0, trunkH * 0.72, 0, 2.15, 2.65, 7, [0.16, 0.50, 0.20], [0.22, 0.64, 0.26]);
+      b.addCone(0, trunkH * 1.45, 0, 1.66, 2.45, 7, [0.19, 0.56, 0.23], [0.26, 0.70, 0.30]);
+      b.addCone(0, trunkH * 2.10, 0, 1.16, 2.05, 6, [0.23, 0.62, 0.26], [0.30, 0.76, 0.34]);
       b.upload();
       return b;
     })();
     const flyingTrees = [];
 
-    function launchTreeProjectile(d) {
-      if (currentScene.id !== 'level1') return;
-      const dx = player.x - d.curX;
-      const dz = player.z - d.curZ;
+    function findNearestTree(x, z, maxDist = 55.0) {
+      if (!currentScene || !currentScene.worldTrees) return null;
+      let best = null, bestSq = maxDist * maxDist;
+      for (const tr of currentScene.worldTrees) {
+        if (tr.removed) continue;
+        const dx = tr.x - x, dz = tr.z - z;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < bestSq) { bestSq = dSq; best = tr; }
+      }
+      return best;
+    }
+
+    function launchTreeProjectile(d, treeObj) {
+      if (currentScene.id !== 'level1' || !treeObj || treeObj.removed) return false;
+      // Truly despawn the real tree from the world & remove its trunk collider!
+      treeObj.removed = true;
+      if (treeObj.collider && currentScene.colliders) {
+        const ci = currentScene.colliders.indexOf(treeObj.collider);
+        if (ci >= 0) currentScene.colliders.splice(ci, 1);
+      }
+      const dx = player.x - treeObj.x;
+      const dz = player.z - treeObj.z;
       const dist = Math.hypot(dx, dz) || 1;
       const speed = Math.min(34.0, Math.max(16.0, dist * 1.15));
-      const sx = d.curX + (dx / dist) * (d.colR || 2.0) * 0.9;
-      const sz = d.curZ + (dz / dist) * (d.colR || 2.0) * 0.9;
-      const sy = d.curY + Math.max(1.8, (d.colH || 3.0) * 0.55);
       flyingTrees.push({
-        x: sx, y: sy, z: sz,
+        x: treeObj.x, y: treeObj.baseY + 1.4 * treeObj.scale, z: treeObj.z,
+        scale: Math.min(1.65, Math.max(0.85, treeObj.scale * 0.75)),
         vx: (dx / dist) * speed,
-        vy: 6.5 + Math.min(6.0, dist * 0.14),
+        vy: 7.0 + Math.min(6.5, dist * 0.14),
         vz: (dz / dist) * speed,
-        rx: 0, ry: Math.random() * Math.PI * 2, rz: 0,
+        rx: 0, ry: treeObj.yaw || 0, rz: 0,
         vrx: 3.5 + Math.random() * 2.5,
         vrz: (Math.random() - 0.5) * 4.5,
-        life: 6.0,
+        life: 6.5,
         hitPlayer: false
       });
-      if (flyingTrees.length > 10) flyingTrees.shift();
+      if (flyingTrees.length > 12) flyingTrees.shift();
+      return true;
     }
 
     function updateFlyingTrees(dt) {
@@ -8792,7 +8792,7 @@
     }
 
     function fireDart() {
-      if (vmState.fireCooldown > 0 || currentScene.id !== 'level1') return;
+      if (vmState.fireCooldown > 0 || vmState.reloading || currentScene.id !== 'level1') return;
       if (window.__activeHotbarSlot !== 0) return;
       // Gun is put away while driving or manning the rear Rope Turret
       if (currentScene.jeep && (currentScene.jeep.seatIndex === 0 || currentScene.jeep.seatIndex === 3)) return;
@@ -8907,12 +8907,29 @@
               dino.hitsTaken = (dino.hitsTaken || 0) + 1;
               dino.provoked = true;
               if (!dino.asleep && (dino.num === 8 || dino.num === 3 || dino.num === 5)) {
-                if (dino.hitsTaken >= 2 || dino.wake < 65) {
+                if (dino.hitsTaken >= 3 || dino.wake < 55) {
                   dino.animState = 'flee';
-                  dino.stateTimer = 10.0;
+                  dino.stateTimer = 9.0;
+                } else if (dino.num === 8) {
+                  dino.animState = 'charge';
+                  dino.stateTimer = 3.6;
+                  dino.angryTime = 0;
                 } else {
-                  dino.animState = (dino.num === 8) ? 'charge' : 'tailSwing';
-                  dino.stateTimer = 3.2;
+                  const dP = Math.hypot(player.x - dino.x, player.z - dino.z);
+                  if (dP <= (dino.colR || 2.5) + 4.8) {
+                    dino.animState = 'tailSwing';
+                    dino.stateTimer = 2.8;
+                  } else {
+                    const nearTree = findNearestTree(dino.x, dino.z, 55.0);
+                    if (nearTree && Math.random() < 0.65) {
+                      dino.animState = 'seekTree';
+                      dino.targetTree = nearTree;
+                      dino.stateTimer = 7.0;
+                    } else {
+                      dino.animState = 'approachPlayer';
+                      dino.stateTimer = 5.0;
+                    }
+                  }
                   dino.angryTime = 0;
                 }
                 // Alert pack/family mates!
@@ -8921,8 +8938,21 @@
                     if (mate === dino || mate.asleep) continue;
                     mate.provoked = true;
                     if (mate.animState !== 'flee') {
-                      mate.animState = (mate.num === 8) ? 'charge' : 'tailSwing';
-                      mate.stateTimer = 2.8;
+                      if (mate.num === 8) {
+                        mate.animState = 'charge';
+                        mate.stateTimer = 3.0;
+                      } else {
+                        const dM = Math.hypot(player.x - mate.x, player.z - mate.z);
+                        if (dM <= (mate.colR || 2.5) + 4.8) {
+                          mate.animState = 'tailSwing';
+                          mate.stateTimer = 2.5;
+                        } else {
+                          const mTree = findNearestTree(mate.x, mate.z, 55.0);
+                          mate.animState = (mTree && Math.random() < 0.55) ? 'seekTree' : 'approachPlayer';
+                          mate.targetTree = mTree;
+                          mate.stateTimer = 5.5;
+                        }
+                      }
                     }
                   }
                 }
@@ -9007,6 +9037,15 @@
       lastTime = now;
 
       if (vmState.fireCooldown > 0) vmState.fireCooldown = Math.max(0, vmState.fireCooldown - dt);
+      if (vmState.reloading) {
+        vmState.reloadTimer += dt;
+        if (vmState.reloadTimer >= vmState.reloadDuration) {
+          vmState.reloading = false;
+          vmState.reloadTimer = 0;
+          ammoCur = ammoMax;
+          updateAmmoUI();
+        }
+      }
       vmState.recoil = Math.max(0, vmState.recoil - dt * 5.2);
       const targetAds = (adsHeld && isPlaying && !tabletOpen && !transitioning && currentScene.id === 'level1' && !mega.active) ? 1.0 : 0.0;
       vmState.adsBlend += (targetAds - vmState.adsBlend) * Math.min(1, dt * 12.0);
@@ -9359,32 +9398,64 @@
               const isFighter = (d.num === 8 || d.num === 3 || d.num === 5);
 
               // Proximity provocation for #8 Pachycephalosaurus (<14m) and #3 Stego / #5 Anky (<13m)
-              if (isFighter && d.animState !== 'flee' && d.animState !== 'charge' && d.animState !== 'tailSwing') {
+              if (isFighter && d.animState !== 'flee' && d.animState !== 'charge' && d.animState !== 'tailSwing' && d.animState !== 'seekTree' && d.animState !== 'approachPlayer') {
                 const aggroDist = (d.num === 8) ? 14.0 : 13.0;
                 if (distToPlayer < aggroDist && !player.flying) {
                   d.provoked = true;
                   d.angryTime = 0;
-                  d.animState = (d.num === 8) ? 'charge' : 'tailSwing';
-                  d.stateTimer = 4.0;
+                  if (d.num === 8) {
+                    d.animState = 'charge';
+                    d.stateTimer = 4.0;
+                  } else if (distToPlayer <= (d.colR || 2.5) + 4.8) {
+                    d.animState = 'tailSwing';
+                    d.stateTimer = 2.6;
+                  } else {
+                    const nearTree = findNearestTree(d.x, d.z, 55.0);
+                    d.animState = (nearTree && Math.random() < 0.65) ? 'seekTree' : 'approachPlayer';
+                    d.targetTree = nearTree;
+                    d.stateTimer = 6.5;
+                  }
                 }
               }
 
               d.stateTimer -= dt;
               if (d.stateTimer <= 0) {
                 if (d.animState === 'flee') {
-                  if (distToPlayer > 75) {
+                  if (distToPlayer > 68) {
+                    // Calm down once far enough away from the player — return to eating/walking/regrouping!
                     d.animState = 'walk';
                     d.stateTimer = 4.0;
                     d.provoked = false;
+                    d.hitsTaken = 0;
+                    d.angryTime = 0;
                   } else {
-                    d.stateTimer = 4.0;
+                    d.stateTimer = 3.5;
                   }
-                } else if (d.animState === 'charge' || d.animState === 'tailSwing') {
-                  if ((d.angryTime || 0) > (d.num === 8 ? 11.5 : 13.5) || (d.hitsTaken || 0) >= 2 || distToPlayer > 36) {
+                } else if (d.animState === 'charge' || d.animState === 'tailSwing' || d.animState === 'approachPlayer' || d.animState === 'seekTree') {
+                  if ((d.angryTime || 0) > (d.num === 8 ? 11.5 : 14.0) || (d.hitsTaken || 0) >= 3) {
                     d.animState = 'flee';
                     d.stateTimer = 9.0;
-                  } else {
+                  } else if (d.num === 8) {
+                    d.animState = 'charge';
                     d.stateTimer = 3.0;
+                  } else if (distToPlayer > 52) {
+                    // Too far to bother — calm back down
+                    d.animState = 'walk';
+                    d.provoked = false;
+                    d.stateTimer = 4.0;
+                  } else if (distToPlayer <= (d.colR || 2.5) + 4.8) {
+                    d.animState = 'tailSwing';
+                    d.stateTimer = 2.6;
+                  } else {
+                    const nearTree = findNearestTree(d.x, d.z, 55.0);
+                    if (nearTree && Math.random() < 0.60) {
+                      d.animState = 'seekTree';
+                      d.targetTree = nearTree;
+                      d.stateTimer = 6.5;
+                    } else {
+                      d.animState = 'approachPlayer';
+                      d.stateTimer = 4.5;
+                    }
                   }
                 } else {
                   const isHerbOrOmni = (d.diet === 'Herbivore' || d.diet === 'Omnivore');
@@ -9422,12 +9493,49 @@
               }
 
               // Update targetYaw for active combat/flee states
-              if (d.animState === 'charge' || d.animState === 'tailSwing') {
+              if (d.animState === 'charge' || d.animState === 'tailSwing' || d.animState === 'approachPlayer') {
                 d.angryTime = (d.angryTime || 0) + dt;
                 d.targetYaw = Math.atan2(dxP, dzP);
-                if (d.angryTime > (d.num === 8 ? 12.0 : 14.0)) {
+                // Only tailSwing while really close! If player backs out, pursue or seek a real tree.
+                if (d.animState === 'tailSwing' && distToPlayer > (d.colR || 2.5) + 5.8) {
+                  const nt = findNearestTree(d.x, d.z, 55.0);
+                  if (nt && d.treeThrowCooldown <= 0 && Math.random() < 0.65) {
+                    d.animState = 'seekTree';
+                    d.targetTree = nt;
+                    d.stateTimer = 6.5;
+                  } else {
+                    d.animState = 'approachPlayer';
+                    d.stateTimer = 4.5;
+                  }
+                } else if (d.animState === 'approachPlayer' && distToPlayer <= (d.colR || 2.5) + 4.8) {
+                  d.animState = 'tailSwing';
+                  d.stateTimer = 2.6;
+                }
+                if (d.angryTime > (d.num === 8 ? 12.0 : 14.5)) {
                   d.animState = 'flee';
                   d.stateTimer = 9.0;
+                }
+              } else if (d.animState === 'seekTree') {
+                d.angryTime = (d.angryTime || 0) + dt;
+                if (!d.targetTree || d.targetTree.removed) {
+                  d.targetTree = findNearestTree(d.x, d.z, 55.0);
+                }
+                if (d.targetTree && !d.targetTree.removed) {
+                  const dxT = d.targetTree.x - d.x;
+                  const dzT = d.targetTree.z - d.z;
+                  const distT = Math.hypot(dxT, dzT);
+                  d.targetYaw = Math.atan2(dxT, dzT);
+                  if (distT < 6.8) {
+                    // Reached a REAL tree! Despawn it from the world and throw it at the player!
+                    launchTreeProjectile(d, d.targetTree);
+                    d.targetTree = null;
+                    d.treeThrowCooldown = 3.5;
+                    d.animState = (distToPlayer <= (d.colR || 2.5) + 5.0) ? 'tailSwing' : 'approachPlayer';
+                    d.stateTimer = 3.2;
+                  }
+                } else {
+                  d.animState = 'approachPlayer';
+                  d.stateTimer = 4.0;
                 }
               } else if (d.animState === 'flee') {
                 d.targetYaw = Math.atan2(-dxP, -dzP);
@@ -9437,14 +9545,14 @@
               let dyaw = (d.targetYaw !== undefined ? d.targetYaw : d.yaw) - (d.yaw || 0);
               while (dyaw >  Math.PI) dyaw -= Math.PI * 2;
               while (dyaw < -Math.PI) dyaw += Math.PI * 2;
-              const turnMult = (d.animState === 'charge' || d.animState === 'flee' || d.animState === 'run') ? 4.8 : (d.animState === 'tailSwing' ? 3.5 : 1.9);
+              const turnMult = (d.animState === 'charge' || d.animState === 'flee' || d.animState === 'run') ? 4.8 : (d.animState === 'tailSwing' ? 3.5 : 2.2);
               d.yaw = (d.yaw || 0) + dyaw * Math.min(1, dt * turnMult);
 
               const sc = Math.max(0.5, Math.min(2.2, d.scale || 1.0));
-              if (d.animState === 'walk' || d.animState === 'run' || d.animState === 'charge' || d.animState === 'flee') {
+              if (d.animState === 'walk' || d.animState === 'run' || d.animState === 'charge' || d.animState === 'flee' || d.animState === 'approachPlayer' || d.animState === 'seekTree') {
                 const isFast = (d.animState === 'run' || d.animState === 'charge' || d.animState === 'flee');
-                const baseSpeed = (d.animState === 'charge' ? 8.8 : (isFast ? 7.2 : 2.5)) * (0.72 + sc * 0.28);
-                const gaitFreq = d.animState === 'charge' ? 9.2 : (isFast ? 7.8 : 4.2);
+                const baseSpeed = (d.animState === 'charge' ? 8.8 : (isFast ? 7.2 : (d.animState === 'approachPlayer' || d.animState === 'seekTree' ? 3.8 : 2.5))) * (0.72 + sc * 0.28);
+                const gaitFreq = d.animState === 'charge' ? 9.2 : (isFast ? 7.8 : (d.animState === 'approachPlayer' || d.animState === 'seekTree' ? 5.6 : 4.2));
                 d.gaitPhase = (d.gaitPhase || 0) + dt * gaitFreq;
 
                 const fxD = Math.sin(d.yaw);
@@ -9486,7 +9594,7 @@
                 animYawOff = Math.sin(d.gaitPhase) * (isFast ? 0.14 : 0.088);
                 animPitch = (d.animState === 'charge' ? 0.26 : (isFast ? 0.10 : 0.015)) + Math.cos(d.gaitPhase * 2.0) * (isFast ? 0.045 : 0.025);
               } else if (d.animState === 'tailSwing') {
-                // #3 Stegosaurus & #5 Ankylosaurus defensive tail swing!
+                // #3 Stegosaurus & #5 Ankylosaurus CLOSE-RANGE defensive tail swing!
                 const swingSpeed = 7.2;
                 d.gaitPhase = (d.gaitPhase || 0) + dt * swingSpeed;
                 animYawOff = Math.sin(d.gaitPhase) * 0.72; // Big dramatic sweeping tail whip!
@@ -9494,31 +9602,13 @@
                 animPitch = -0.05 + Math.sin(d.gaitPhase * 0.5) * 0.05;
                 stepBob = Math.abs(Math.sin(d.gaitPhase)) * 0.08;
 
-                // Slowly stalk closer if player is mid-range
-                if (distToPlayer > (d.colR || 2.5) + 3.2 && distToPlayer < 26) {
-                  const sSpd = 2.8 * (0.7 + sc * 0.22);
-                  const nx = d.x + (dxP / distToPlayer) * sSpd * dt;
-                  const nz = d.z + (dzP / distToPlayer) * sSpd * dt;
-                  const hN = currentScene.sampleNormHeight ? currentScene.sampleNormHeight(nx, nz) : 0.5;
-                  if (hN >= TERRAIN_BANDS.SAND && hN < TERRAIN_BANDS.FOOTHILLS) {
-                    d.x = nx; d.z = nz;
-                    d.y = d.y + (currentScene.groundHeight(nx, nz) - d.y) * Math.min(1, dt * 8.0);
-                  }
-                }
-
                 // Close tail-whip collision damage (20% HP + knockback!)
-                if (d.attackCooldown <= 0 && distToPlayer < (d.colR || 2.5) + 4.4 && Math.abs(player.y - d.y) < 3.5 && (!currentScene.jeep || currentScene.jeep.seatIndex < 0)) {
+                if (d.attackCooldown <= 0 && distToPlayer < (d.colR || 2.5) + 4.8 && Math.abs(player.y - d.y) < 3.5 && (!currentScene.jeep || currentScene.jeep.seatIndex < 0)) {
                   applyPlayerDamage(20);
                   d.attackCooldown = 1.9;
                   player.vx += (dxP / distToPlayer) * 18.0;
                   player.vz += (dzP / distToPlayer) * 18.0;
                   player.vy = Math.max(player.vy, 6.2);
-                }
-
-                // Periodically smash & launch an uprooted tree projectile toward the player!
-                if (d.treeThrowCooldown <= 0 && distToPlayer > 7.5 && distToPlayer < 48.0) {
-                  launchTreeProjectile(d);
-                  d.treeThrowCooldown = 4.2 + Math.random() * 2.0;
                 }
               } else if (d.animState === 'eat') {
                 // Herbivore/omnivore grazing: small dinos dip down for grass; big dinos reach up for trees!
@@ -9550,10 +9640,6 @@
             const sleepLift = (d.sleepRoll / (Math.PI * 0.48)) * (d.colR || 1.0) * 0.35;
 
             d.curX = d.x; d.curY = d.y + (d.asleep ? sleepLift : stepBob); d.curZ = d.z;
-
-            // Grounded soft contact shadow
-            const shMat = Mat4.trs(d.x, d.y + 0.04, d.z, 0, 0, 0, d.shadowScale);
-            drawBatch(shadowMesh, shMat);
 
             const drawPitch = d.asleep ? 0 : animPitch;
             const drawYaw = d.asleep ? d.yaw : ((d.yaw || 0) + animYawOff);
@@ -9674,10 +9760,21 @@
           drawBatch(dartMesh, dm);
         }
       }
-      // Pass 4D: Flying Tree Projectiles launched by #3 Stegosaurus & #5 Ankylosaurus tail swings!
+      // Pass 4D-0: Real Destructible Level 1 Pine Trees (despawn immediately when uprooted & thrown!)
+      if (currentScene.worldTrees && currentScene.worldTrees.length > 0) {
+        const treeCullDist = (currentScene.fogStart || 140) + (currentScene.fogRange || 22) + 45;
+        const treeCullSq = treeCullDist * treeCullDist;
+        for (const tr of currentScene.worldTrees) {
+          if (tr.removed) continue;
+          const dx = tr.x - camX, dz = tr.z - camZ;
+          if (dx * dx + dz * dz > treeCullSq) continue;
+          drawBatch(flyingTreeMesh, Mat4.trs(tr.x, tr.baseY, tr.z, 0, tr.yaw || 0, 0, tr.scale));
+        }
+      }
+      // Pass 4D: Flying Tree Projectiles (real trees uprooted & launched toward player!)
       if (flyingTrees.length > 0 && currentScene.id === 'level1') {
         for (const tr of flyingTrees) {
-          const tm = Mat4.trs(tr.x, tr.y, tr.z, tr.rx, tr.ry, tr.rz, 1.0);
+          const tm = Mat4.trs(tr.x, tr.y, tr.z, tr.rx, tr.ry, tr.rz, tr.scale || 1.0);
           drawBatch(flyingTreeMesh, tm);
         }
       }
@@ -9693,12 +9790,14 @@
         vmState.sprintBlend += ((player.sprinting ? 1 : 0) - vmState.sprintBlend) * Math.min(1, dt * 8.0);
         vmState.swimBlend += ((player.inWater ? 1 : 0) - vmState.swimBlend) * Math.min(1, dt * 6.5);
 
+        const reloadProgress = vmState.reloading ? Math.min(1, vmState.reloadTimer / vmState.reloadDuration) : 0;
         TranquilizerViewModel.draw(
           camX, camY, camZ, camYaw, camPitch,
           player.bobPhase, player.bobAmount,
           vmState.sprintBlend, vmState.swimBlend,
           worldTime, vmState.swayX, vmState.swayY,
-          vmState.adsBlend, vmState.recoil
+          vmState.adsBlend, vmState.recoil,
+          reloadProgress
         );
       }
 
