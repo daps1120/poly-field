@@ -1526,47 +1526,68 @@
               </div>
             </div>
 
-            <div class="hidden" id="tablet-weapons-view" style="display:flex;flex-direction:column;gap:14px;">
+            <div class="hidden" id="tablet-weapons-view" style="display:flex;flex-direction:column;gap:12px;">
               <div style="font-size:12px;font-weight:800;letter-spacing:0.8px;color:#9ed4ff;text-transform:uppercase;">Select 1 Weapon</div>
               <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;">
                 <button type="button" class="weapon-pick-btn selected" data-weapon="1" style="padding:10px 8px;border-radius:10px;border:2px solid #5ee376;background:rgba(46,160,67,0.28);color:#fff;cursor:pointer;text-align:center;">
                   <div style="font-size:10px;font-weight:800;color:#9bf2a9;">LV. 1</div>
                   <div style="font-size:12px;font-weight:800;margin-top:2px;">Dart Pistol</div>
                   <div style="font-size:10px;color:#cbe5d2;margin-top:2px;">4 darts</div>
+                  <div style="font-size:11px;font-weight:900;color:#7dff9a;margin-top:4px;">FREE</div>
                 </button>
                 <button type="button" class="weapon-pick-btn" data-weapon="2" style="padding:10px 8px;border-radius:10px;border:2px solid rgba(255,255,255,0.18);background:rgba(20,36,52,0.75);color:#fff;cursor:pointer;text-align:center;">
                   <div style="font-size:10px;font-weight:800;color:#9cc2e6;">LV. 2</div>
                   <div style="font-size:12px;font-weight:800;margin-top:2px;">Scout Carbine</div>
                   <div style="font-size:10px;color:#a8c0d4;margin-top:2px;">6 darts</div>
+                  <div style="font-size:11px;font-weight:900;color:#ffe46b;margin-top:4px;">$400</div>
                 </button>
                 <button type="button" class="weapon-pick-btn" data-weapon="3" style="padding:10px 8px;border-radius:10px;border:2px solid rgba(255,255,255,0.18);background:rgba(20,36,52,0.75);color:#fff;cursor:pointer;text-align:center;">
                   <div style="font-size:10px;font-weight:800;color:#ffd082;">LV. 3</div>
                   <div style="font-size:12px;font-weight:800;margin-top:2px;">Ranger Rifle</div>
                   <div style="font-size:10px;color:#a8c0d4;margin-top:2px;">8 darts</div>
+                  <div style="font-size:11px;font-weight:900;color:#ffe46b;margin-top:4px;">$1,000</div>
                 </button>
                 <button type="button" class="weapon-pick-btn" data-weapon="4" style="padding:10px 8px;border-radius:10px;border:2px solid rgba(255,255,255,0.18);background:rgba(20,36,52,0.75);color:#fff;cursor:pointer;text-align:center;">
                   <div style="font-size:10px;font-weight:800;color:#7bf4ff;">LV. 4</div>
                   <div style="font-size:12px;font-weight:800;margin-top:2px;">Apex Cannon</div>
                   <div style="font-size:10px;color:#a8c0d4;margin-top:2px;">10 darts</div>
+                  <div style="font-size:11px;font-weight:900;color:#ffe46b;margin-top:4px;">$5,000</div>
                 </button>
               </div>
 
-              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
-                  <span style="font-size:12px;font-weight:700;color:#eaf4ff;">Bring Car</span>
+                  <div>
+                    <div style="font-size:12px;font-weight:700;color:#eaf4ff;">Safari Jeep</div>
+                    <div style="font-size:10px;font-weight:800;color:#7dff9a;">FREE</div>
+                  </div>
                   <button type="button" id="toggle-bring-car" style="min-width:52px;padding:4px 9px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
                 </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
-                  <span style="font-size:12px;font-weight:700;color:#eaf4ff;">Bring Heli</span>
-                  <button type="button" id="toggle-bring-heli" style="min-width:52px;padding:4px 9px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.48);border:1px dashed rgba(255,228,94,0.35);opacity:0.78;">
+                  <div>
+                    <div style="font-size:12px;font-weight:700;color:#cbd5df;">Armored Car</div>
+                    <div style="font-size:10px;font-weight:800;color:#ffe45e;">Coming Soon</div>
+                  </div>
+                  <span style="padding:3px 8px;border-radius:999px;border:1px solid rgba(255,228,94,0.45);color:#ffe45e;font-weight:800;font-size:10px;">LOCKED</span>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
-                  <span style="font-size:12px;font-weight:700;color:#eaf4ff;">Map iPad</span>
-                  <button type="button" id="toggle-bring-ipad" style="min-width:52px;padding:4px 9px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
+                  <div>
+                    <div style="font-size:12px;font-weight:700;color:#eaf4ff;">Helicopter</div>
+                    <div style="font-size:10px;font-weight:800;color:#ffe46b;">$1,000</div>
+                  </div>
+                  <button type="button" id="toggle-bring-heli" style="min-width:52px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);background:rgba(20,30,40,0.65);color:#9fb6c9;font-weight:800;font-size:11px;cursor:pointer;">NO</button>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
+                  <div>
+                    <div style="font-size:12px;font-weight:700;color:#eaf4ff;">Map iPad</div>
+                    <div style="font-size:10px;font-weight:800;color:#ffe46b;">$400</div>
+                  </div>
+                  <button type="button" id="toggle-bring-ipad" style="min-width:52px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);background:rgba(20,30,40,0.65);color:#9fb6c9;font-weight:800;font-size:11px;cursor:pointer;">NO</button>
                 </div>
               </div>
 
-              <button type="button" id="btn-deploy-mission" style="margin-top:4px;padding:12px 18px;border-radius:10px;border:1px solid #75f08b;background:linear-gradient(180deg,#3fb950,#238636);color:#fff;font-size:15px;font-weight:800;letter-spacing:0.6px;cursor:pointer;">DEPLOY TO LEVEL 1 &rarr;</button>
+              <div id="loadout-error" style="display:none;padding:7px 10px;border-radius:8px;background:rgba(217,56,56,0.24);border:1px solid rgba(255,107,107,0.65);color:#ffb3b3;font-size:12px;font-weight:800;text-align:center;"></div>
+              <button type="button" id="btn-deploy-mission" style="margin-top:2px;padding:12px 18px;border-radius:10px;border:1px solid #75f08b;background:linear-gradient(180deg,#3fb950,#238636);color:#fff;font-size:15px;font-weight:800;letter-spacing:0.6px;cursor:pointer;">DEPLOY TO LEVEL 1 &mdash; FREE &rarr;</button>
             </div>
           </div>
 
@@ -3824,7 +3845,7 @@
     // =========================================================================
     // 6A-4. LOW-POLY 4-SEAT SAFARI JEEP + SWIVELING ROPE LAUNCHER TURRET
     // =========================================================================
-    window.__missionLoadout = { weapon: 1, bringCar: true, bringHeli: true, bringAmmo: false, bringIpad: true };
+    window.__missionLoadout = { weapon: 1, bringCar: true, bringHeli: false, bringAmmo: false, bringIpad: false };
 
     const JeepBuilder = (() => {
       const olive    = [0.33, 0.38, 0.24];
@@ -3983,6 +4004,14 @@
         b.addBox(-1.34, 2.22,  1.88, 0.22, 1.52, 0.42, yellow, 1, 0.86);
         b.addBox( 1.34, 2.22,  1.88, 0.22, 1.52, 0.42, yellow, 1, 0.86);
         b.addBox( 0.00, 2.18,  2.06, 2.74, 1.58, 0.26, yellowDk, 1, 0.84);
+        // Rear Rope Winch Model (steel bracket + coiled tan rope reel + hook!)
+        const ropeTan = [0.80, 0.68, 0.42];
+        b.addBox( 0.00, 1.56, 2.26, 0.92, 0.36, 0.28, metalDk, 1, 0.82);   // Winch bracket
+        b.addBox( 0.00, 1.56, 2.38, 0.68, 0.30, 0.30, ropeTan, 1, 0.90);   // Coiled rope drum
+        b.addBox(-0.36, 1.56, 2.38, 0.08, 0.38, 0.38, charcoal, 1, 0.82);  // Left drum flange
+        b.addBox( 0.36, 1.56, 2.38, 0.08, 0.38, 0.38, charcoal, 1, 0.82);  // Right drum flange
+        b.addBox( 0.00, 1.24, 2.42, 0.08, 0.36, 0.08, ropeTan, 1, 0.90);   // Hanging rope leader
+        b.addBox( 0.00, 1.00, 2.42, 0.20, 0.16, 0.16, stripeWht, 1, 0.94); // Winch hook clip
         // Angled charcoal accent stripe sweeping up the rear flank
         for (const sx of [-1.47, 1.47]) {
           b.addBox(sx, 1.72, 1.65, 0.08, 0.85, 0.18, charcoal, 1, 0.80);
@@ -7447,6 +7476,34 @@
       btn.style.color = enabled ? '#caffd2' : '#ffd0d0';
     }
 
+    const LOADOUT_WEAPON_COSTS = { 1: 0, 2: 400, 3: 1000, 4: 5000 };
+    const LOADOUT_HELI_COST = 1000;
+    const LOADOUT_IPAD_COST = 400;
+    const loadoutErrorEl = document.getElementById('loadout-error');
+
+    function getLoadoutCost() {
+      const ml = window.__missionLoadout || {};
+      let total = LOADOUT_WEAPON_COSTS[ml.weapon || 1] || 0;
+      if (ml.bringHeli) total += LOADOUT_HELI_COST;
+      if (ml.bringIpad) total += LOADOUT_IPAD_COST;
+      return total;
+    }
+
+    function updateDeployUI() {
+      const cost = getLoadoutCost();
+      if (btnDeployMission) {
+        btnDeployMission.innerHTML = cost > 0
+          ? `DEPLOY TO LEVEL 1 &mdash; $${cost.toLocaleString()} &rarr;`
+          : `DEPLOY TO LEVEL 1 &mdash; FREE &rarr;`;
+      }
+      if (loadoutErrorEl) {
+        const have = window.__savedMoney || 0;
+        if (cost <= have) {
+          loadoutErrorEl.style.display = 'none';
+        }
+      }
+    }
+
     function updateWeaponPickUI() {
       const sel = window.__missionLoadout.weapon;
       document.querySelectorAll('.weapon-pick-btn').forEach((b) => {
@@ -7454,12 +7511,14 @@
         b.style.borderColor = isSel ? '#5ee376' : 'rgba(255,255,255,0.18)';
         b.style.background = isSel ? 'rgba(46,160,67,0.28)' : 'rgba(20,36,52,0.75)';
       });
+      updateDeployUI();
     }
 
     function showTabletLevelsView() {
       pendingLevelTarget = null;
       if (tabletLevelsGrid) tabletLevelsGrid.classList.remove('hidden');
       if (tabletWeaponsView) tabletWeaponsView.classList.add('hidden');
+      if (loadoutErrorEl) loadoutErrorEl.style.display = 'none';
       if (tabletSubtitle) tabletSubtitle.textContent = 'Cabin Lobby \u2022 Level Select Tablet';
       if (tabletFooterHint) tabletFooterHint.innerHTML = 'Select <strong>Level 1</strong> to choose loadout &bull; <strong>Back</strong> or <strong>Esc</strong> to exit';
     }
@@ -7469,7 +7528,8 @@
       if (tabletLevelsGrid) tabletLevelsGrid.classList.add('hidden');
       if (tabletWeaponsView) tabletWeaponsView.classList.remove('hidden');
       if (tabletSubtitle) tabletSubtitle.textContent = 'Level 1 \u2022 Mission Loadout';
-      if (tabletFooterHint) tabletFooterHint.innerHTML = 'Pick 1 weapon, toggle vehicles &amp; Map iPad, then click <strong>Deploy</strong>';
+      if (tabletFooterHint) tabletFooterHint.innerHTML = '';
+      if (loadoutErrorEl) loadoutErrorEl.style.display = 'none';
       updateWeaponPickUI();
       updateLoadoutSwitchStyle(toggleBringCarBtn, window.__missionLoadout.bringCar);
       const _tHeli = document.getElementById('toggle-bring-heli');
@@ -7477,6 +7537,7 @@
       updateLoadoutSwitchStyle(toggleBringAmmoBtn, window.__missionLoadout.bringAmmo);
       const _tIpad = document.getElementById('toggle-bring-ipad');
       updateLoadoutSwitchStyle(_tIpad, window.__missionLoadout.bringIpad);
+      updateDeployUI();
     }
 
     document.querySelectorAll('.weapon-pick-btn').forEach((btn) => {
@@ -7492,6 +7553,7 @@
         e.stopPropagation();
         window.__missionLoadout.bringCar = !window.__missionLoadout.bringCar;
         updateLoadoutSwitchStyle(toggleBringCarBtn, window.__missionLoadout.bringCar);
+        updateDeployUI();
       });
     }
 
@@ -7501,6 +7563,7 @@
         e.stopPropagation();
         window.__missionLoadout.bringHeli = !window.__missionLoadout.bringHeli;
         updateLoadoutSwitchStyle(toggleBringHeliBtn, window.__missionLoadout.bringHeli);
+        updateDeployUI();
       });
     }
 
@@ -7518,6 +7581,7 @@
         e.stopPropagation();
         window.__missionLoadout.bringIpad = !window.__missionLoadout.bringIpad;
         updateLoadoutSwitchStyle(toggleBringIpadBtn, window.__missionLoadout.bringIpad);
+        updateDeployUI();
       });
     }
 
@@ -7538,6 +7602,26 @@
     if (btnDeployMission) {
       btnDeployMission.addEventListener('click', (e) => {
         e.stopPropagation();
+        const cost = getLoadoutCost();
+        const have = window.__savedMoney || 0;
+        if (cost > have) {
+          if (loadoutErrorEl) {
+            loadoutErrorEl.textContent = `Not enough money! Need $${cost.toLocaleString()}, you have $${have.toLocaleString()}.`;
+            loadoutErrorEl.style.display = 'block';
+          }
+          return;
+        }
+        if (cost > 0) {
+          window.__savedMoney = have - cost;
+          try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify({
+              money: window.__savedMoney,
+              caught: Array.from(window.__caughtDinos || [])
+            }));
+          } catch (_) {}
+          if (typeof updateMoneyHUD === 'function') updateMoneyHUD();
+        }
+        if (loadoutErrorEl) loadoutErrorEl.style.display = 'none';
         const wNum = window.__missionLoadout.weapon || 1;
         TranquilizerViewModel.setWeapon(wNum);
         const target = pendingLevelTarget || 'level1';
@@ -7810,8 +7894,19 @@
         if (currentScene.heli && currentScene.heli.ropeHolding) {
           const sleepDino = getNearbySleepingDinoForHeliRope();
           if (sleepDino) {
+            const wp = getHeliWinchWorldPos(currentScene.heli);
+            const rawDist = Math.hypot((sleepDino.curX || sleepDino.x) - wp.x, (sleepDino.curY || sleepDino.y) - wp.y, (sleepDino.curZ || sleepDino.z) - wp.z);
+            const minClear = Math.max(10.0, (sleepDino.colR || 1.5) * 2.2 + 5.5);
+            currentScene.heli.ropeLen = Math.max(minClear, Math.min(24.0, rawDist));
             currentScene.heli.ropeTarget = sleepDino;
             currentScene.heli.ropeHolding = false;
+            return;
+          }
+        }
+        if (currentScene.heli) {
+          const hSeatIdx = getLookedHeliSeat();
+          if (hSeatIdx >= 0) {
+            enterHeliSeat(hSeatIdx);
             return;
           }
         }
@@ -7822,13 +7917,6 @@
             currentScene.heli.ropeHolding = !currentScene.heli.ropeHolding;
           }
           return;
-        }
-        if (currentScene.heli) {
-          const hSeatIdx = getLookedHeliSeat();
-          if (hSeatIdx >= 0) {
-            enterHeliSeat(hSeatIdx);
-            return;
-          }
         }
         if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) {
           exitJeepSeat();
@@ -8674,6 +8762,10 @@
 
     function setHotbarSlot(idx) {
       const next = Math.max(0, Math.min(3, idx));
+      // Switching to a weapon or any other tool automatically drops the helicopter winch rope!
+      if (currentScene && currentScene.heli && currentScene.heli.ropeHolding) {
+        currentScene.heli.ropeHolding = false;
+      }
       window.__activeHotbarSlot = next;
       const curItem = (window.__hotbarItems || [])[next];
       if (curItem !== 'gun') adsHeld = false;
@@ -9047,9 +9139,9 @@
     function getHeliWinchWorldPos(h) {
       const cy = Math.cos(h.yaw), sy = Math.sin(h.yaw);
       return {
-        x: h.x + 2.05 * sy,
-        y: h.y + 1.15,
-        z: h.z + 2.05 * cy
+        x: h.x + 2.38 * sy,
+        y: h.y + 1.48,
+        z: h.z + 2.38 * cy
       };
     }
 
@@ -9058,8 +9150,19 @@
       if (!h || h.seatIndex >= 0 || !isPlaying || tabletOpen || transitioning) return false;
       if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) return false;
       const wp = getHeliWinchWorldPos(h);
-      const dist = Math.hypot(player.x - wp.x, (player.y + 1.0) - wp.y, player.z - wp.z);
-      return dist <= 5.2;
+      const eyeY = player.y + PLAYER_EYE_HEIGHT;
+      const vx = wp.x - player.x, vy = wp.y - eyeY, vz = wp.z - player.z;
+      const dist = Math.hypot(vx, vy, vz);
+      if (dist > 5.0) return false;
+      // MUST actually look directly at the rear winch model!
+      const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+      const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+      const fx = -sy * cp, fy = sp, fz = -cy * cp;
+      const proj = vx * fx + vy * fy + vz * fz;
+      if (proj < 0.25) return false;
+      const px = vx - fx * proj, py = vy - fy * proj, pz = vz - fz * proj;
+      const perp = Math.hypot(px, py, pz);
+      return perp <= 0.92;
     }
 
     function getNearbySleepingDinoForHeliRope() {
@@ -9183,12 +9286,12 @@
         player.onGround = true;
       }
 
-      // Helicopter Rear Rope Winch: carry sleeping dinosaur, auto-detach if it wakes up!
+      // Helicopter Rear Rope Winch: taut-string towing constraint (keeps rope length, pulls dino across ground or up into the air!)
       if (h.ropeTarget) {
         const d = h.ropeTarget;
         const stillExists = currentScene.dinos && currentScene.dinos.includes(d);
         if (!stillExists || !d.asleep) {
-          // Dinosaur woke up (or was cashed in): drop cleanly back to the ground!
+          // Dinosaur woke up (or was cashed in): detach and drop cleanly back to the ground!
           if (stillExists) {
             d.y = currentScene.groundHeight(d.x, d.z);
             d.curY = d.y;
@@ -9196,15 +9299,30 @@
           h.ropeTarget = null;
         } else {
           const wp = getHeliWinchWorldPos(h);
-          const hangLen = 4.2 + Math.min(2.8, (d.colR || 1.2) * 0.45);
-          const targetX = wp.x;
-          const targetZ = wp.z;
-          const gD = currentScene.groundHeight(targetX, targetZ);
-          const targetY = Math.max(gD, wp.y - hangLen);
-          const k = Math.min(1, dt * 8.0);
-          d.x += (targetX - d.x) * k;
-          d.z += (targetZ - d.z) * k;
-          d.y += (targetY - d.y) * k;
+          const minClear = Math.max(10.0, (d.colR || 1.5) * 2.2 + 5.5);
+          const ropeLen = Math.max(minClear, h.ropeLen || 13.0);
+          const dx = d.x - wp.x;
+          const dy = (d.y + 0.55) - wp.y;
+          const dz = d.z - wp.z;
+          const dist = Math.hypot(dx, dy, dz) || 0.001;
+          if (dist > ropeLen) {
+            // Pull taut along the exact rope vector (like the Jeep tow rope, plus vertical lift when flying high!)
+            const pull = Math.min(dist - ropeLen, 42.0 * dt);
+            const ux = dx / dist, uy = dy / dist, uz = dz / dist;
+            d.x -= ux * pull;
+            d.y -= uy * pull;
+            d.z -= uz * pull;
+          }
+          const gD = currentScene.groundHeight(d.x, d.z);
+          // When hanging in air above ground, let gravity gently pull downward within rope length
+          if (d.y > gD + 0.05) {
+            const dNow = Math.hypot(d.x - wp.x, (d.y + 0.55) - wp.y, d.z - wp.z);
+            if (dNow < ropeLen - 0.15) {
+              d.y = Math.max(gD, d.y - 12.0 * dt);
+            }
+          } else {
+            d.y = gD;
+          }
           d.curX = d.x; d.curY = d.y; d.curZ = d.z;
         }
       }
@@ -9958,7 +10076,9 @@
             if (inside) {
               hitDinoObj = dino;
               hitLX = lx; hitLY = ly; hitLZ = lz;
-              const wakeDmg = (dino.num === 13 || dino.num === 14) ? 60 : 20;
+              const wakeDmg = (dino.num === 13 || dino.num === 14) ? 36.0
+                : (dino.num === 8 ? 5.2
+                : ((dino.num === 3 || dino.num === 5) ? 2.9 : 20.0));
               dino.wake = Math.max(0, (dino.wake !== undefined ? dino.wake : 100) - wakeDmg);
               dino.asleep = (dino.wake < 30);
               dino.hitsTaken = (dino.hitsTaken || 0) + 1;
@@ -10207,10 +10327,10 @@
           nextPrompt = 'exitJeep';
         } else if (currentScene.heli && currentScene.heli.ropeHolding && getNearbySleepingDinoForHeliRope()) {
           nextPrompt = 'heliAttach';
-        } else if (canUseHeliWinch()) {
-          nextPrompt = 'heliWinch';
         } else if (currentScene.heli && (heliSeatHover = getLookedHeliSeat()) >= 0) {
           nextPrompt = 'heliSeat:' + heliSeatHover;
+        } else if (canUseHeliWinch()) {
+          nextPrompt = 'heliWinch';
         } else if (currentScene.jeep && (jeepSeatHover = getLookedJeepSeat()) >= 0) {
           nextPrompt = 'jeepSeat:' + jeepSeatHover;
         } else if (getNearbyApple()) {
@@ -10600,7 +10720,8 @@
                     d.stateTimer = 3.5;
                   }
                 } else if (d.animState === 'charge' || d.animState === 'tailSwing' || d.animState === 'approachPlayer' || d.animState === 'seekTree') {
-                  if ((d.angryTime || 0) > (d.num === 8 ? 11.5 : 14.0) || (d.hitsTaken || 0) >= 3) {
+                  const curWake = (d.wake !== undefined ? d.wake : 100);
+                  if (curWake < 45 && ((d.angryTime || 0) > 6.5 || (d.hitsTaken || 0) >= 3)) {
                     d.animState = 'flee';
                     d.stateTimer = 9.0;
                   } else if (d.num === 8) {
@@ -10679,7 +10800,8 @@
                   d.stateTimer = 2.6;
                 }
                 const maxAngry = d.num === 13 ? 9.0 : (d.num === 8 ? 12.0 : 14.5);
-                if (d.angryTime > maxAngry) {
+                const canFleeByWake = (d.num === 13) || ((d.wake !== undefined ? d.wake : 100) < 45);
+                if (canFleeByWake && d.angryTime > maxAngry) {
                   d.animState = 'flee';
                   d.stateTimer = 9.0;
                 }
