@@ -6608,9 +6608,10 @@
         const targetBatch = isMountain ? batches.mountain : batches.stone;
         targetBatch.addRock(rx, gy + sy * 0.34, rz, sx, sy, sz, tint, randWorld);
         colliders.push({
-          minX: rx - sx * 0.72, maxX: rx + sx * 0.72,
-          minY: gy - 0.5, maxY: gy + sy * 1.15,
-          minZ: rz - sz * 0.72, maxZ: rz + sz * 0.72,
+          minX: rx - sx * 0.58, maxX: rx + sx * 0.58,
+          minY: gy - 0.5, maxY: gy + sy * 1.12,
+          minZ: rz - sz * 0.58, maxZ: rz + sz * 0.58,
+          isEllipse: true, cx: rx, cz: rz, erx: sx * 0.56, erz: sz * 0.56,
           material: 'stone'
         });
       }
@@ -6633,9 +6634,10 @@
         // Brown mountain rock batch only — sink partially so it juts out naturally from slopes
         batches.mountain.addRock(rx, gy + sy * 0.14, rz, sx, sy, sz, col, randWorld);
         colliders.push({
-          minX: rx - sx * 0.78, maxX: rx + sx * 0.78,
-          minY: gy - sy * 0.6, maxY: gy + sy * 1.0,
-          minZ: rz - sz * 0.78, maxZ: rz + sz * 0.78,
+          minX: rx - sx * 0.62, maxX: rx + sx * 0.62,
+          minY: gy - sy * 0.6, maxY: gy + sy * 0.98,
+          minZ: rz - sz * 0.62, maxZ: rz + sz * 0.62,
+          isEllipse: true, cx: rx, cz: rz, erx: sx * 0.60, erz: sz * 0.60,
           material: 'stone'
         });
         mtnRocks++;
@@ -9190,6 +9192,7 @@
         const _revTarget = (typeof getNearbyDownedPlayer === 'function') ? getNearbyDownedPlayer() : null;
         if (_revTarget) {
           _revTarget.downed = false;
+          _revTarget._lastReviveMs = Date.now();
           if (typeof window.mpBroadcastRevive === 'function') {
             window.mpBroadcastRevive(_revTarget.id);
           }
@@ -9482,6 +9485,19 @@
       const stepUpAllowance = 0.35;
       for (const box of currentScene.colliders) {
         if (player.y + PLAYER_EYE_HEIGHT > box.minY && player.y + stepUpAllowance < box.maxY) {
+          if (box.isEllipse) {
+            const rx = box.erx + PLAYER_RADIUS;
+            const rz = box.erz + PLAYER_RADIUS;
+            const ex = (player.x - box.cx) / rx;
+            const ez = (player.z - box.cz) / rz;
+            const edSq = ex * ex + ez * ez;
+            if (edSq < 1.0) {
+              const ed = Math.sqrt(edSq) || 0.0001;
+              player.x = box.cx + (ex / ed) * rx;
+              player.z = box.cz + (ez / ed) * rz;
+            }
+            continue;
+          }
           const nearX = Math.max(box.minX, Math.min(player.x, box.maxX));
           const nearZ = Math.max(box.minZ, Math.min(player.z, box.maxZ));
           const dx = player.x - nearX;
@@ -11122,6 +11138,20 @@
               if (sd.asleep && sd.collider === box) { isSleeping = true; break; }
             }
             if (isSleeping) continue;
+          }
+          if (box.isEllipse) {
+            const rx = box.erx + carRad;
+            const rz = box.erz + carRad;
+            const ex = (nx - box.cx) / rx;
+            const ez = (nz - box.cz) / rz;
+            const edSq = ex * ex + ez * ez;
+            if (edSq < 1.0) {
+              hitObstacle = true;
+              const ed = Math.sqrt(edSq) || 0.0001;
+              nx = box.cx + (ex / ed) * rx;
+              nz = box.cz + (ez / ed) * rz;
+            }
+            continue;
           }
           const nearX = Math.max(box.minX, Math.min(nx, box.maxX));
           const nearZ = Math.max(box.minZ, Math.min(nz, box.maxZ));
@@ -12929,8 +12959,7 @@
           nextPrompt = 'apple';
         } else if (!player.downed && typeof getNearbyDownedPlayer === 'function' && getNearbyDownedPlayer()) {
           const _dp = getNearbyDownedPlayer();
-          interactPrompt.innerHTML = `<span class="keycap">E</span> Revive P${_dp.slot || 2}`;
-          interactPrompt.classList.add('visible');
+          nextPrompt = 'revive:' + (_dp.slot || 2);
         } else if (canUseAmmoBox()) {
           nextPrompt = 'ammoBox';
         } else if (canUseTracker()) {
@@ -13020,6 +13049,11 @@
           const sIdx = parseInt(nextPrompt.split(':')[1], 10);
           const sName = currentScene.jeep.seats[sIdx].name;
           interactPrompt.innerHTML = `<span class="keycap">E</span> ${sName}`;
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt.startsWith('revive:')) {
+          const rSlot = nextPrompt.split(':')[1] || '2';
+          interactPrompt.innerHTML = `<span class="keycap">E</span> Revive P${rSlot}`;
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
         } else if (nextPrompt === 'apple') {
@@ -14816,7 +14850,9 @@
         r.bobPhase = Number(data.bobPhase) || 0;
         r.bobAmount = Number(data.bobAmount) || 0;
         r.onGround = (data.onGround !== false);
-        r.downed = !!data.downed;
+        if (!data.downed || (Date.now() - (r._lastReviveMs || 0) > 1500)) {
+          r.downed = !!data.downed;
+        }
         r.jeepSeat = (typeof data.jeepSeat === 'number') ? data.jeepSeat : -1;
         if (Array.isArray(data.cloth) && data.cloth.length === 3) r.cloth = data.cloth;
         if (typeof data.headwear === 'string') r.headwear = data.headwear;
@@ -14835,7 +14871,9 @@
         if (data.targetId === mpMyId && typeof window.reviveLocalPlayer === 'function') {
           window.reviveLocalPlayer();
         } else if (data.targetId && mpRemotes.has(data.targetId)) {
-          mpRemotes.get(data.targetId).downed = false;
+          const rr = mpRemotes.get(data.targetId);
+          rr.downed = false;
+          rr._lastReviveMs = Date.now();
         }
         return;
       }
