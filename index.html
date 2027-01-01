@@ -7137,7 +7137,8 @@
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         e.preventDefault();
       }
-      if (e.code === 'KeyE' && !keys[e.code]) {
+      if (e.code === 'KeyE' && !e.repeat && !keys[e.code]) {
+        keys[e.code] = true;
         if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) {
           exitJeepSeat();
           return;
