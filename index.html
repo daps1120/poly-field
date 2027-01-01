@@ -1471,11 +1471,16 @@
     </div>
 
     <div id="hud-top">
-      <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">
+      <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;">
         <div class="hud-pill" id="hud-status">
           <span id="scene-label">CABIN LOBBY</span> &bull; <span id="coords-readout">X 0.0  Y 0.0  Z 0.0</span>
         </div>
-        <div id="mp-players-coords" style="display:none;flex-direction:column;gap:2px;background:rgba(10,20,28,0.68);border:1px solid rgba(134,255,157,0.32);border-radius:9px;padding:4px 9px;font-size:11px;font-weight:800;color:#e6fff0;line-height:1.35;pointer-events:none;font-variant-numeric:tabular-nums;"></div>
+        <div id="mp-code-badge" style="display:none;pointer-events:auto;background:rgba(10,20,28,0.82);border:1px solid rgba(94,227,118,0.52);border-radius:10px;padding:5px 11px;font-size:12px;font-weight:800;letter-spacing:0.6px;color:#e8fff0;box-shadow:0 4px 14px rgba(0,0,0,0.32);cursor:pointer;" title="Click to copy room code">
+          <span id="mp-code-text">CODE: ----</span>
+          <span style="margin:0 6px;opacity:0.45;">&bull;</span>
+          <span id="mp-player-count" style="color:#7dff9a;">1P</span>
+        </div>
+        <div id="mp-players-coords" style="display:none;flex-direction:column;gap:2px;background:rgba(10,20,28,0.72);border:1px solid rgba(134,255,157,0.32);border-radius:9px;padding:5px 10px;font-size:11px;font-weight:800;color:#e6fff0;line-height:1.4;pointer-events:none;font-variant-numeric:tabular-nums;white-space:nowrap;"></div>
       </div>
       <div class="hud-badge-row">
         <div class="hud-pill" id="hoop-pill">Hoops: <span id="hoop-score">0</span></div>
@@ -1673,13 +1678,6 @@
 
     <!-- Floating Remote Player Name Tags (P1, P2, P3...) -->
     <div id="remote-labels-layer" style="position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden;"></div>
-
-    <!-- Multiplayer Room Code Badge (visible in Lobby & Levels once hosting or joined) -->
-    <div id="mp-code-badge" style="display:none;position:fixed;top:56px;left:16px;z-index:20;background:rgba(10,20,28,0.82);border:1px solid rgba(94,227,118,0.52);border-radius:10px;padding:6px 12px;font-size:12px;font-weight:800;letter-spacing:0.6px;color:#e8fff0;box-shadow:0 4px 14px rgba(0,0,0,0.32);cursor:pointer;" title="Click to copy room code">
-      <span id="mp-code-text">CODE: ----</span>
-      <span style="margin:0 6px;opacity:0.45;">&bull;</span>
-      <span id="mp-player-count" style="color:#7dff9a;">1P</span>
-    </div>
 
     <!-- Title Screen Overlay (full-bleed top-down island minimap background, zero dinosaurs, zero HUD!) -->
     <div id="title-screen" style="position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1f38;padding:24px;text-align:center;overflow:hidden;">
@@ -9027,6 +9025,10 @@
             _holdAtv.ropeLen = Math.max(5.5, Math.min(14.0, rawDist));
             _holdAtv.ropeTarget = sleepDino;
             _holdAtv.ropeHolding = false;
+            if (typeof window.mpBroadcastRope === 'function') {
+              const aIdx = (currentScene.atvs || []).indexOf(_holdAtv);
+              window.mpBroadcastRope('atv', aIdx, sleepDino, _holdAtv.ropeLen);
+            }
             return;
           }
         }
@@ -9034,6 +9036,10 @@
         if (_lookAtvWinch) {
           if (_lookAtvWinch.ropeTarget) {
             _lookAtvWinch.ropeTarget = null;
+            if (typeof window.mpBroadcastRope === 'function') {
+              const aIdx = (currentScene.atvs || []).indexOf(_lookAtvWinch);
+              window.mpBroadcastRope('atv', aIdx, null, 0);
+            }
           } else {
             _lookAtvWinch.ropeHolding = !_lookAtvWinch.ropeHolding;
           }
@@ -9057,6 +9063,9 @@
             currentScene.heli.ropeLen = Math.max(minClear, Math.min(24.0, rawDist));
             currentScene.heli.ropeTarget = sleepDino;
             currentScene.heli.ropeHolding = false;
+            if (typeof window.mpBroadcastRope === 'function') {
+              window.mpBroadcastRope('heli', 0, sleepDino, currentScene.heli.ropeLen);
+            }
             return;
           }
         }
@@ -9070,6 +9079,9 @@
         if (canUseHeliWinch()) {
           if (currentScene.heli.ropeTarget) {
             currentScene.heli.ropeTarget = null;
+            if (typeof window.mpBroadcastRope === 'function') {
+              window.mpBroadcastRope('heli', 0, null, 0);
+            }
           } else {
             currentScene.heli.ropeHolding = !currentScene.heli.ropeHolding;
           }
@@ -11341,6 +11353,7 @@
       // If rope is already attached, left-click releases it!
       if (j.ropeTarget) {
         j.ropeTarget = null;
+        if (typeof window.mpBroadcastRope === 'function') window.mpBroadcastRope('jeep', 0, null, 0);
         return;
       }
       // Raycast from turret camera toward crosshair to attach rope to a dinosaur!
@@ -11368,6 +11381,7 @@
         j.ropeTarget = bestDino;
         j.ropeAnim = null;
         j.ropeLen = Math.min(26.0, Math.max(7.5, Math.hypot(bestDino.curX - j.x, bestDino.curZ - j.z)));
+        if (typeof window.mpBroadcastRope === 'function') window.mpBroadcastRope('jeep', 0, bestDino, j.ropeLen);
       } else {
         // Missed! Play visible rope launch-out and retract-back animation so it's obvious you fired!
         j.ropeAnim = {
@@ -11657,6 +11671,9 @@
           } else {
             window.__trackedBossNum = num;
             window.__trackedBossRef = pickTrackedBossInstance(num);
+          }
+          if (typeof window.mpBroadcastTracker === 'function') {
+            window.mpBroadcastTracker(window.__trackedBossNum);
           }
           renderTrackerUI();
           updateTrackerHUD();
@@ -13100,8 +13117,31 @@
               d.attackCooldown = Math.max(0, (d.attackCooldown || 0) - dt);
               d.treeThrowCooldown = Math.max(0, (d.treeThrowCooldown || 0) - dt);
               d.rockThrowCooldown = Math.max(0, (d.rockThrowCooldown || 0) - dt);
-              const dxP = player.x - d.x;
-              const dzP = player.z - d.z;
+              // Pick aggro target: last shooter if connected & nearby, otherwise closest player (Host or any Client!)
+              let tgtX = player.x, tgtY = player.y, tgtZ = player.z, tgtIsLocal = true;
+              if (typeof mpRemotes !== 'undefined' && mpRemotes && mpRemotes.size > 0 && currentScene) {
+                let bestD = Math.hypot(player.x - d.x, player.z - d.z);
+                if (d.aggroTargetId && mpRemotes.has(d.aggroTargetId)) {
+                  const shooter = mpRemotes.get(d.aggroTargetId);
+                  if (shooter && shooter.sceneId === currentScene.id && Math.hypot(shooter.x - d.x, shooter.z - d.z) < 130.0) {
+                    tgtX = shooter.x; tgtY = shooter.y; tgtZ = shooter.z; tgtIsLocal = false;
+                  } else {
+                    d.aggroTargetId = null;
+                  }
+                }
+                if (tgtIsLocal && !d.aggroTargetId) {
+                  for (const r of mpRemotes.values()) {
+                    if (r.sceneId !== currentScene.id) continue;
+                    const rd = Math.hypot(r.x - d.x, r.z - d.z);
+                    if (rd < bestD) {
+                      bestD = rd;
+                      tgtX = r.x; tgtY = r.y; tgtZ = r.z; tgtIsLocal = false;
+                    }
+                  }
+                }
+              }
+              const dxP = tgtX - d.x;
+              const dzP = tgtZ - d.z;
               const distToPlayer = Math.hypot(dxP, dzP) || 0.001;
               const isFighter = (d.num === 8 || d.num === 3 || d.num === 5 || d.num === 4);
 
@@ -13113,10 +13153,10 @@
                 d.patrolPhase = (d.patrolPhase || 0) + dt * 0.85;
                 d.swimPhase = (d.swimPhase || 0) + dt * 3.4;
                 const waterLvl = (currentScene.waterLevel !== undefined) ? currentScene.waterLevel : 0;
-                const playerInWater = (player.y < waterLvl + 0.65) && (!currentScene.heli || currentScene.heli.seatIndex < 0);
+                const playerInWater = (tgtY < waterLvl + 0.65) && (!tgtIsLocal || !currentScene.heli || currentScene.heli.seatIndex < 0);
                 const curWake = (d.wake !== undefined ? d.wake : 100);
-                const rdxP = player.x - d.x;
-                const rdzP = player.z - d.z;
+                const rdxP = tgtX - d.x;
+                const rdzP = tgtZ - d.z;
                 const rDistP = Math.hypot(rdxP, rdzP) || 0.001;
                 const aggro10 = d.provoked || rDistP < 48.0;
 
@@ -14215,6 +14255,25 @@
     }
     window.mpBroadcastMoney = mpBroadcastMoney;
 
+    function mpBroadcastTracker(bossNum) {
+      if (mpRole === 'solo') return;
+      mpWsSend({ type: 'tracker', bossNum: (bossNum === null || bossNum === undefined) ? null : Number(bossNum) });
+    }
+    window.mpBroadcastTracker = mpBroadcastTracker;
+
+    function mpBroadcastRope(kind, idx, dinoRef, ropeLen) {
+      if (mpRole === 'solo' || !currentScene) return;
+      const dIdx = (dinoRef && currentScene.dinos) ? currentScene.dinos.indexOf(dinoRef) : -1;
+      mpWsSend({
+        type: 'ropeState',
+        kind: kind || 'jeep',
+        idx: Number(idx) || 0,
+        dinoIdx: dIdx,
+        ropeLen: Number(ropeLen) || 12.0
+      });
+    }
+    window.mpBroadcastRope = mpBroadcastRope;
+
     function mpSendDartHit(dinoIdx, baseWakeDmg) {
       if (mpRole === 'client') {
         mpWsSend({ type: 'dartHit', idx: dinoIdx, wakeDmg: baseWakeDmg });
@@ -14302,6 +14361,21 @@
         if (titleStatusEl) titleStatusEl.textContent = '';
         if (window.__titleActive) {
           enterLobbyFromTitle(data.sceneId || 'lobby', data.seed, data.loadout || null);
+        }
+        if (data.trackerBossNum !== undefined) {
+          window.__trackedBossNum = (data.trackerBossNum === null) ? null : Number(data.trackerBossNum);
+          window.__trackedBossRef = null;
+          if (typeof updateTrackerHUD === 'function') updateTrackerHUD();
+        }
+        if (data.ropes && typeof data.ropes === 'object' && isMissionScene(currentScene) && currentScene.dinos) {
+          for (const key of Object.keys(data.ropes)) {
+            const rs = data.ropes[key];
+            if (!rs) continue;
+            const td = (rs.dinoIdx >= 0) ? (currentScene.dinos[rs.dinoIdx] || null) : null;
+            if (rs.kind === 'jeep' && currentScene.jeep) currentScene.jeep.ropeTarget = td;
+            else if (rs.kind === 'heli' && currentScene.heli) currentScene.heli.ropeTarget = td;
+            else if (rs.kind === 'atv' && currentScene.atvs && currentScene.atvs[rs.idx]) currentScene.atvs[rs.idx].ropeTarget = td;
+          }
         }
         mpUpdateBadge();
         return;
@@ -14436,6 +14510,31 @@
         if (typeof data.headwear === 'string') r.headwear = data.headwear;
         return;
       }
+      if (data.type === 'tracker') {
+        window.__trackedBossNum = (data.bossNum === null || data.bossNum === undefined) ? null : Number(data.bossNum);
+        window.__trackedBossRef = null;
+        if (typeof renderTrackerUI === 'function' && typeof trackerOpen !== 'undefined' && trackerOpen) renderTrackerUI();
+        if (typeof updateTrackerHUD === 'function') updateTrackerHUD();
+        return;
+      }
+      if (data.type === 'ropeState') {
+        if (data.id === mpMyId || !isMissionScene(currentScene) || !currentScene.dinos) return;
+        const targetDino = (typeof data.dinoIdx === 'number' && data.dinoIdx >= 0) ? (currentScene.dinos[data.dinoIdx] || null) : null;
+        if (data.kind === 'jeep' && currentScene.jeep) {
+          currentScene.jeep.ropeTarget = targetDino;
+          if (targetDino && data.ropeLen) currentScene.jeep.ropeLen = Number(data.ropeLen);
+        } else if (data.kind === 'heli' && currentScene.heli) {
+          currentScene.heli.ropeTarget = targetDino;
+          if (targetDino && data.ropeLen) currentScene.heli.ropeLen = Number(data.ropeLen);
+        } else if (data.kind === 'atv' && currentScene.atvs) {
+          const a = currentScene.atvs[data.idx];
+          if (a) {
+            a.ropeTarget = targetDino;
+            if (targetDino && data.ropeLen) a.ropeLen = Number(data.ropeLen);
+          }
+        }
+        return;
+      }
       if (data.type === 'dartHit' && mpRole === 'host') {
         const dinos = currentScene && currentScene.dinos;
         if (dinos && dinos[data.idx]) {
@@ -14446,6 +14545,7 @@
           dino.asleep = (dino.wake < 30);
           dino.hitsTaken = (dino.hitsTaken || 0) + 1;
           dino.provoked = true;
+          if (data.id) dino.aggroTargetId = data.id;
         }
         return;
       }
@@ -14473,6 +14573,7 @@
       }
       if (data.type === 'vehicles' && mpRole === 'client' && isMissionScene(currentScene)) {
         const nowTs = Date.now();
+        const dinos = currentScene.dinos || [];
         if (data.jeep && currentScene.jeep && currentScene.jeep.seatIndex !== 0 && (nowTs - (currentScene.jeep._lastVehStateMs || 0) > 400)) {
           const j = currentScene.jeep;
           j.x = data.jeep[0]; j.y = data.jeep[1]; j.z = data.jeep[2]; j.yaw = data.jeep[3];
@@ -14481,17 +14582,26 @@
           if (data.jeep[6] !== undefined) j.steerAngle = data.jeep[6];
           if (data.jeep[7] !== undefined) j.wheelSpin = data.jeep[7];
         }
+        if (currentScene.jeep && data.jRope !== undefined && currentScene.jeep.seatIndex !== 3) {
+          currentScene.jeep.ropeTarget = (data.jRope >= 0 && dinos[data.jRope]) ? dinos[data.jRope] : null;
+        }
         if (data.heli && currentScene.heli && currentScene.heli.seatIndex !== 0 && (nowTs - (currentScene.heli._lastVehStateMs || 0) > 400)) {
           const h = currentScene.heli;
           h.x = data.heli[0]; h.y = data.heli[1]; h.z = data.heli[2]; h.yaw = data.heli[3];
           if (data.heli[4] !== undefined) h.pitch = data.heli[4];
           if (data.heli[5] !== undefined) h.roll = data.heli[5];
         }
+        if (currentScene.heli && data.hRope !== undefined) {
+          currentScene.heli.ropeTarget = (data.hRope >= 0 && dinos[data.hRope]) ? dinos[data.hRope] : null;
+        }
         if (Array.isArray(data.atvs) && currentScene.atvs) {
           for (let i = 0; i < data.atvs.length && i < currentScene.atvs.length; i++) {
             const a = currentScene.atvs[i];
             if (!a.seated && (nowTs - (a._lastVehStateMs || 0) > 400)) {
               a.x = data.atvs[i][0]; a.y = data.atvs[i][1]; a.z = data.atvs[i][2]; a.yaw = data.atvs[i][3];
+            }
+            if (Array.isArray(data.aRopes) && data.aRopes[i] !== undefined) {
+              a.ropeTarget = (data.aRopes[i] >= 0 && dinos[data.aRopes[i]]) ? dinos[data.aRopes[i]] : null;
             }
           }
         }
@@ -14849,11 +14959,12 @@
             }
             mpBroadcast({ type: 'dinos', list });
           }
-          // 3) Host streams vehicle positions ~15 Hz (including bodyPitch/roll/steer/wheelSpin)
+          // 3) Host streams vehicle positions & active ropes ~15 Hz
           mpVehTimer += dt;
           if (mpVehTimer >= 0.065) {
             mpVehTimer = 0;
             const payload = { type: 'vehicles' };
+            const dinosArr = currentScene.dinos || [];
             if (currentScene.jeep) {
               const j = currentScene.jeep;
               payload.jeep = [
@@ -14861,6 +14972,7 @@
                 Number((j.yaw || 0).toFixed(3)), Number((j.bodyPitch || 0).toFixed(3)), Number((j.bodyRoll || 0).toFixed(3)),
                 Number((j.steerAngle || 0).toFixed(3)), Number((j.wheelSpin || 0).toFixed(2))
               ];
+              payload.jRope = j.ropeTarget ? dinosArr.indexOf(j.ropeTarget) : -1;
             }
             if (currentScene.heli) {
               const h = currentScene.heli;
@@ -14868,8 +14980,12 @@
                 Number(h.x.toFixed(2)), Number(h.y.toFixed(2)), Number(h.z.toFixed(2)),
                 Number((h.yaw || 0).toFixed(3)), Number((h.pitch || 0).toFixed(3)), Number((h.roll || 0).toFixed(3))
               ];
+              payload.hRope = h.ropeTarget ? dinosArr.indexOf(h.ropeTarget) : -1;
             }
-            if (currentScene.atvs) payload.atvs = currentScene.atvs.map(a => [Number(a.x.toFixed(2)), Number(a.y.toFixed(2)), Number(a.z.toFixed(2)), Number((a.yaw || 0).toFixed(3))]);
+            if (currentScene.atvs) {
+              payload.atvs = currentScene.atvs.map(a => [Number(a.x.toFixed(2)), Number(a.y.toFixed(2)), Number(a.z.toFixed(2)), Number((a.yaw || 0).toFixed(3))]);
+              payload.aRopes = currentScene.atvs.map(a => a.ropeTarget ? dinosArr.indexOf(a.ropeTarget) : -1);
+            }
             mpBroadcast(payload);
           }
         }

@@ -123,6 +123,8 @@ wss.on('connection', (ws) => {
         seed: msg.seed || null,
         loadout: (msg.loadout && typeof msg.loadout === 'object') ? msg.loadout : null,
         money: Number(msg.money) || 0,
+        trackerBossNum: null,
+        ropes: {},
         clients: new Map()
       };
       rooms.set(code, room);
@@ -153,7 +155,9 @@ wss.on('connection', (ws) => {
         sceneId: room.sceneId || 'lobby',
         seed: room.seed,
         loadout: room.loadout,
-        money: room.money
+        money: room.money,
+        trackerBossNum: room.trackerBossNum,
+        ropes: room.ropes
       });
       sendJson(room.host, { type: 'peerJoined', id: ws._peerId, slot });
       broadcastRoster(room);
@@ -165,11 +169,27 @@ wss.on('connection', (ws) => {
     const room = rooms.get(code);
     if (!room) return;
 
+    if (msg.type === 'tracker') {
+      room.trackerBossNum = (msg.bossNum === null || msg.bossNum === undefined) ? null : Number(msg.bossNum);
+    }
+    if (msg.type === 'ropeState') {
+      const rKey = `${msg.kind || 'jeep'}:${Number(msg.idx) || 0}`;
+      if (msg.dinoIdx === null || msg.dinoIdx === undefined || msg.dinoIdx < 0) {
+        delete room.ropes[rKey];
+      } else {
+        room.ropes[rKey] = { kind: msg.kind, idx: Number(msg.idx) || 0, dinoIdx: Number(msg.dinoIdx), ropeLen: Number(msg.ropeLen) || 12 };
+      }
+    }
+
     if (ws._isHost) {
       if (msg.type === 'scene') {
         room.sceneId = msg.sceneId || 'lobby';
         room.seed = msg.seed || null;
         if (msg.loadout && typeof msg.loadout === 'object') room.loadout = msg.loadout;
+        if (room.sceneId === 'lobby') {
+          room.trackerBossNum = null;
+          room.ropes = {};
+        }
       }
       if (msg.type === 'moneySync' && typeof msg.money === 'number') {
         room.money = msg.money;
@@ -184,7 +204,7 @@ wss.on('connection', (ws) => {
       }
     } else {
       const payload = { ...msg, id: ws._peerId, slot: ws._slot };
-      if (msg.type === 'pos' || msg.type === 'bball' || msg.type === 'vehState' || msg.type === 'cashIn') {
+      if (msg.type === 'pos' || msg.type === 'bball' || msg.type === 'vehState' || msg.type === 'cashIn' || msg.type === 'tracker' || msg.type === 'ropeState') {
         // Relay to Host and all other clients
         const encoded = JSON.stringify(payload);
         if (room.host.readyState === 1) {
