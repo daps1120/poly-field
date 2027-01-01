@@ -8111,9 +8111,13 @@
       return best;
     }
 
+    let lastSeatToggleTime = 0;
     function enterJeepSeat(idx) {
+      const now = performance.now();
+      if (now - lastSeatToggleTime < 350) return;
       const j = currentScene.jeep;
       if (!j || idx < 0 || idx >= j.seats.length) return;
+      lastSeatToggleTime = now;
       j.seatIndex = idx;
       player.flying = false;
       player.vx = 0; player.vy = 0; player.vz = 0;
@@ -8125,8 +8129,11 @@
     }
 
     function exitJeepSeat() {
+      const now = performance.now();
+      if (now - lastSeatToggleTime < 350) return;
       const j = currentScene.jeep;
       if (!j || j.seatIndex < 0) return;
+      lastSeatToggleTime = now;
       const idx = j.seatIndex;
       j.seatIndex = -1;
       j.speed *= 0.25;
