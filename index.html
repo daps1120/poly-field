@@ -8212,7 +8212,7 @@
         tabletOverlay.classList.add('hidden');
         minimapOverlay.classList.add('hidden');
         dinoSpawnerPanel.classList.toggle('open', spawnerOpen && isMissionScene(currentScene));
-        pauseControlsGrid.style.display = (spawnerOpen && isMissionScene(currentScene)) ? 'none' : '';
+        pauseControlsGrid.style.display = isMissionScene(currentScene) ? 'none' : '';
         crosshair.classList.remove('visible');
         interactPrompt.classList.remove('visible');
         lockBanner.classList.remove('visible');
@@ -13010,7 +13010,37 @@
             let animPitch = 0;
             let animRoll = 0;
 
-            if (!d.asleep && isPlaying && !tabletOpen && !transitioning) {
+            if (window.__mpRole === 'client') {
+              // Smoothly interpolate toward Host's authoritative dino position (no fighting local AI!)
+              if (d.netX !== undefined) {
+                const k = Math.min(1, dt * 11.5);
+                const dxN = d.netX - d.x;
+                const dzN = d.netZ - d.z;
+                const moveDist = Math.hypot(dxN, dzN);
+                if (moveDist > 25.0) {
+                  d.x = d.netX; d.y = d.netY; d.z = d.netZ;
+                } else {
+                  d.x += dxN * k;
+                  d.y += (d.netY - d.y) * k;
+                  d.z += dzN * k;
+                }
+                let dy = (d.netYaw || 0) - (d.yaw || 0);
+                while (dy >  Math.PI) dy -= Math.PI * 2;
+                while (dy < -Math.PI) dy += Math.PI * 2;
+                d.yaw = (d.yaw || 0) + dy * k;
+                if (!d.asleep && (d.animState === 'walk' || d.animState === 'flee' || d.animState === 'charge' || d.animState === 'bite' || moveDist > 0.08)) {
+                  const fast = (d.animState === 'flee' || d.animState === 'charge' || d.animState === 'bite');
+                  d.gaitPhase = (d.gaitPhase || 0) + dt * (fast ? 10.5 : 5.6);
+                  const amp = fast ? 0.13 : 0.065;
+                  stepBob = Math.abs(Math.sin(d.gaitPhase)) * amp * Math.min(1.5, d.scale || 1.0);
+                  animRoll = Math.sin(d.gaitPhase) * (amp * 0.45);
+                  animYawOff = Math.sin(d.gaitPhase) * 0.055;
+                } else {
+                  stepBob = Math.sin(worldTime * 2.1 + (d.phase || 0)) * 0.024;
+                  animYawOff = Math.sin(worldTime * 0.72 + (d.phase || 0)) * 0.045;
+                }
+              }
+            } else if (!d.asleep && isPlaying && !tabletOpen && !transitioning) {
               d.attackCooldown = Math.max(0, (d.attackCooldown || 0) - dt);
               d.treeThrowCooldown = Math.max(0, (d.treeThrowCooldown || 0) - dt);
               d.rockThrowCooldown = Math.max(0, (d.rockThrowCooldown || 0) - dt);
@@ -14018,6 +14048,7 @@
     let mpMyId = 'local';
     window.__mpMyId = mpMyId;
     let mpRole = 'solo'; // 'solo' | 'host' | 'client'
+    window.__mpRole = mpRole;
     let mpRoomCode = '';
     let mpMySlot = 1;
     let mpRosterCount = 1;
@@ -14308,18 +14339,24 @@
       }
       if (data.type === 'vehState') {
         if (data.id === mpMyId || !isMissionScene(currentScene)) return;
-        if (data.kind === 'jeep' && currentScene.jeep && currentScene.jeep.seatIndex < 0) {
+        const nowTs = Date.now();
+        if (data.kind === 'jeep' && currentScene.jeep && currentScene.jeep.seatIndex !== 0) {
           const j = currentScene.jeep;
+          j._lastVehStateMs = nowTs;
           j.x = Number(data.x) || j.x; j.y = Number(data.y) || j.y; j.z = Number(data.z) || j.z;
-          j.yaw = Number(data.yaw) || 0; j.pitch = Number(data.pitch) || 0; j.roll = Number(data.roll) || 0;
+          j.yaw = Number(data.yaw) || 0;
+          if (data.pitch !== undefined) j.bodyPitch = Number(data.pitch) || 0;
+          if (data.roll !== undefined) j.bodyRoll = Number(data.roll) || 0;
           j.steerAngle = Number(data.steerAngle) || 0; j.wheelSpin = Number(data.wheelSpin) || 0;
-        } else if (data.kind === 'heli' && currentScene.heli && currentScene.heli.seatIndex < 0) {
+        } else if (data.kind === 'heli' && currentScene.heli && currentScene.heli.seatIndex !== 0) {
           const h = currentScene.heli;
+          h._lastVehStateMs = nowTs;
           h.x = Number(data.x) || h.x; h.y = Number(data.y) || h.y; h.z = Number(data.z) || h.z;
           h.yaw = Number(data.yaw) || 0; h.pitch = Number(data.pitch) || 0; h.roll = Number(data.roll) || 0;
         } else if (data.kind === 'atv' && currentScene.atvs) {
           const a = currentScene.atvs[data.idx];
           if (a && !a.seated) {
+            a._lastVehStateMs = nowTs;
             a.x = Number(data.x) || a.x; a.y = Number(data.y) || a.y; a.z = Number(data.z) || a.z;
             a.yaw = Number(data.yaw) || 0; a.pitch = Number(data.pitch) || 0; a.roll = Number(data.roll) || 0;
             a.steerAngle = Number(data.steerAngle) || 0; a.wheelSpin = Number(data.wheelSpin) || 0;
@@ -14362,9 +14399,15 @@
           for (const row of list) {
             const d = currentScene.dinos[row[0]];
             if (!d) continue;
-            d.x = row[1]; d.y = row[2]; d.z = row[3];
-            d.curX = row[1]; d.curY = row[2]; d.curZ = row[3];
-            d.yaw = row[4]; d.targetYaw = row[4];
+            const nx = row[1], ny = row[2], nz = row[3], nyaw = row[4];
+            if (d.netX === undefined || Math.hypot(nx - d.x, nz - d.z) > 25.0) {
+              d.x = nx; d.y = ny; d.z = nz;
+              d.curX = nx; d.curY = ny; d.curZ = nz;
+              d.yaw = nyaw;
+            }
+            d.netX = nx; d.netY = ny; d.netZ = nz;
+            d.netYaw = nyaw;
+            d.targetYaw = nyaw;
             d.wake = row[5];
             d.asleep = !!row[6];
             if (row[7]) d.animState = row[7];
@@ -14373,16 +14416,27 @@
         return;
       }
       if (data.type === 'vehicles' && mpRole === 'client' && isMissionScene(currentScene)) {
-        if (data.jeep && currentScene.jeep && currentScene.jeep.seatIndex < 0) {
-          currentScene.jeep.x = data.jeep[0]; currentScene.jeep.y = data.jeep[1]; currentScene.jeep.z = data.jeep[2]; currentScene.jeep.yaw = data.jeep[3];
+        const nowTs = Date.now();
+        if (data.jeep && currentScene.jeep && currentScene.jeep.seatIndex !== 0 && (nowTs - (currentScene.jeep._lastVehStateMs || 0) > 400)) {
+          const j = currentScene.jeep;
+          j.x = data.jeep[0]; j.y = data.jeep[1]; j.z = data.jeep[2]; j.yaw = data.jeep[3];
+          if (data.jeep[4] !== undefined) j.bodyPitch = data.jeep[4];
+          if (data.jeep[5] !== undefined) j.bodyRoll = data.jeep[5];
+          if (data.jeep[6] !== undefined) j.steerAngle = data.jeep[6];
+          if (data.jeep[7] !== undefined) j.wheelSpin = data.jeep[7];
         }
-        if (data.heli && currentScene.heli && currentScene.heli.seatIndex < 0) {
-          currentScene.heli.x = data.heli[0]; currentScene.heli.y = data.heli[1]; currentScene.heli.z = data.heli[2]; currentScene.heli.yaw = data.heli[3];
+        if (data.heli && currentScene.heli && currentScene.heli.seatIndex !== 0 && (nowTs - (currentScene.heli._lastVehStateMs || 0) > 400)) {
+          const h = currentScene.heli;
+          h.x = data.heli[0]; h.y = data.heli[1]; h.z = data.heli[2]; h.yaw = data.heli[3];
+          if (data.heli[4] !== undefined) h.pitch = data.heli[4];
+          if (data.heli[5] !== undefined) h.roll = data.heli[5];
         }
         if (Array.isArray(data.atvs) && currentScene.atvs) {
           for (let i = 0; i < data.atvs.length && i < currentScene.atvs.length; i++) {
             const a = currentScene.atvs[i];
-            if (!a.seated) { a.x = data.atvs[i][0]; a.y = data.atvs[i][1]; a.z = data.atvs[i][2]; a.yaw = data.atvs[i][3]; }
+            if (!a.seated && (nowTs - (a._lastVehStateMs || 0) > 400)) {
+              a.x = data.atvs[i][0]; a.y = data.atvs[i][1]; a.z = data.atvs[i][2]; a.yaw = data.atvs[i][3];
+            }
           }
         }
       }
@@ -14518,6 +14572,7 @@
       const code = mpGenCode();
       mpRoomCode = code;
       mpRole = 'host';
+      window.__mpRole = mpRole;
       mpMySlot = 1;
       mpRosterCount = 1;
       mpWantConnected = true;
@@ -14548,6 +14603,7 @@
       }
       mpRoomCode = code;
       mpRole = 'client';
+      window.__mpRole = mpRole;
       mpWantConnected = true;
       mpReconnectAttempts = 0;
       mpSignalState = 'connecting';
@@ -14693,16 +14749,16 @@
           mpDrivenVehTimer += dt;
           if (mpDrivenVehTimer >= 0.055) {
             mpDrivenVehTimer = 0;
-            if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) {
+            if (currentScene.jeep && currentScene.jeep.seatIndex === 0) {
               const j = currentScene.jeep;
               mpWsSend({
                 type: 'vehState', kind: 'jeep', idx: 0,
                 x: Number(j.x.toFixed(2)), y: Number(j.y.toFixed(2)), z: Number(j.z.toFixed(2)),
-                yaw: Number((j.yaw || 0).toFixed(3)), pitch: Number((j.pitch || 0).toFixed(3)), roll: Number((j.roll || 0).toFixed(3)),
+                yaw: Number((j.yaw || 0).toFixed(3)), pitch: Number((j.bodyPitch || 0).toFixed(3)), roll: Number((j.bodyRoll || 0).toFixed(3)),
                 steerAngle: Number((j.steerAngle || 0).toFixed(3)), wheelSpin: Number((j.wheelSpin || 0).toFixed(2))
               });
             }
-            if (currentScene.heli && currentScene.heli.seatIndex >= 0) {
+            if (currentScene.heli && currentScene.heli.seatIndex === 0) {
               const h = currentScene.heli;
               mpWsSend({
                 type: 'vehState', kind: 'heli', idx: 0,
@@ -14725,10 +14781,10 @@
             }
           }
         }
-        // 2) Host streams dinosaur states ~8 Hz
+        // 2) Host streams dinosaur states ~15 Hz for smooth client interpolation
         if (mpRole === 'host' && isMissionScene(currentScene) && currentScene.dinos) {
           mpDinoTimer += dt;
-          if (mpDinoTimer >= 0.12) {
+          if (mpDinoTimer >= 0.065) {
             mpDinoTimer = 0;
             const list = [];
             for (let i = 0; i < currentScene.dinos.length; i++) {
@@ -14737,14 +14793,27 @@
             }
             mpBroadcast({ type: 'dinos', list });
           }
-          // 3) Host streams vehicle positions ~10 Hz
+          // 3) Host streams vehicle positions ~15 Hz (including bodyPitch/roll/steer/wheelSpin)
           mpVehTimer += dt;
-          if (mpVehTimer >= 0.10) {
+          if (mpVehTimer >= 0.065) {
             mpVehTimer = 0;
             const payload = { type: 'vehicles' };
-            if (currentScene.jeep) payload.jeep = [currentScene.jeep.x, currentScene.jeep.y, currentScene.jeep.z, currentScene.jeep.yaw];
-            if (currentScene.heli) payload.heli = [currentScene.heli.x, currentScene.heli.y, currentScene.heli.z, currentScene.heli.yaw];
-            if (currentScene.atvs) payload.atvs = currentScene.atvs.map(a => [a.x, a.y, a.z, a.yaw]);
+            if (currentScene.jeep) {
+              const j = currentScene.jeep;
+              payload.jeep = [
+                Number(j.x.toFixed(2)), Number(j.y.toFixed(2)), Number(j.z.toFixed(2)),
+                Number((j.yaw || 0).toFixed(3)), Number((j.bodyPitch || 0).toFixed(3)), Number((j.bodyRoll || 0).toFixed(3)),
+                Number((j.steerAngle || 0).toFixed(3)), Number((j.wheelSpin || 0).toFixed(2))
+              ];
+            }
+            if (currentScene.heli) {
+              const h = currentScene.heli;
+              payload.heli = [
+                Number(h.x.toFixed(2)), Number(h.y.toFixed(2)), Number(h.z.toFixed(2)),
+                Number((h.yaw || 0).toFixed(3)), Number((h.pitch || 0).toFixed(3)), Number((h.roll || 0).toFixed(3))
+              ];
+            }
+            if (currentScene.atvs) payload.atvs = currentScene.atvs.map(a => [Number(a.x.toFixed(2)), Number(a.y.toFixed(2)), Number(a.z.toFixed(2)), Number((a.yaw || 0).toFixed(3))]);
             mpBroadcast(payload);
           }
         }
