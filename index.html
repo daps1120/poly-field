@@ -1725,6 +1725,17 @@
           <button type="button" id="btn-join-cancel" style="background:none;border:none;color:#b8ccc0;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;">Back</button>
         </div>
 
+        <!-- Save File Choice Drawer (shown when hosting with an existing save) -->
+        <div id="title-save-panel" style="display:none;flex-direction:column;align-items:center;gap:10px;background:rgba(12,24,18,0.88);border:1.5px solid rgba(134,255,157,0.58);border-radius:14px;padding:14px 18px;width:min(360px,92vw);backdrop-filter:blur(4px);">
+          <div style="font-size:13px;font-weight:900;letter-spacing:0.8px;color:#b8ffca;text-transform:uppercase;">Save File Found</div>
+          <div id="title-save-summary" style="font-size:12.5px;color:#e6f6ea;font-weight:700;">—</div>
+          <div style="display:flex;gap:10px;width:100%;justify-content:center;flex-wrap:wrap;">
+            <button type="button" id="btn-save-continue" style="flex:1;min-width:130px;padding:10px 14px;border-radius:9px;border:1.5px solid #86ff9d;background:#2ea043;color:#ffffff;font-size:13px;font-weight:900;cursor:pointer;">CONTINUE SAVE</button>
+            <button type="button" id="btn-save-new" style="flex:1;min-width:130px;padding:10px 14px;border-radius:9px;border:1.5px solid #ffba66;background:#a85d1a;color:#ffffff;font-size:13px;font-weight:900;cursor:pointer;">NEW GAME ($0)</button>
+          </div>
+          <button type="button" id="btn-save-cancel" style="background:none;border:none;color:#b8ccc0;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;">Back</button>
+        </div>
+
         <div id="title-status" style="min-height:20px;font-size:13px;font-weight:800;color:#ffe58a;text-shadow:0 2px 6px rgba(0,0,0,0.65);"></div>
       </div>
     </div>
@@ -1797,6 +1808,7 @@
             <button class="spawner-small-btn" id="btn-dino-info-toggle" style="min-width:116px;padding:6px 12px;font-size:12px;">Dino Info: ON</button>
             <button class="spawner-small-btn" id="btn-instant-sleep-toggle" style="min-width:126px;padding:6px 12px;font-size:12px;opacity:0.72;">1-Hit Sleep: OFF</button>
             <button class="spawner-small-btn" id="btn-boss-dots-toggle" style="min-width:122px;padding:6px 12px;font-size:12px;opacity:0.72;">Boss Dots: OFF</button>
+            <button class="spawner-small-btn" id="btn-cheat-money" style="min-width:116px;padding:6px 12px;font-size:12px;border-color:#ffd86b;color:#ffe9a8;">+$100,000</button>
           </div>
         </div>
       </div>
@@ -7763,7 +7775,8 @@
     }
 
     function updateDinoLabels(viewProj, camX, camY, camZ) {
-      const show = (window.__showDinoLabels !== false) && isPlaying && !tabletOpen && !minimapOpen && !transitioning && currentScene.dinos && currentScene.dinos.length > 0;
+      const isHostLocal = (typeof mpIsHost !== 'function') || mpIsHost();
+      const show = isHostLocal && (window.__showDinoLabels !== false) && isPlaying && !tabletOpen && !minimapOpen && !transitioning && currentScene.dinos && currentScene.dinos.length > 0;
       const vw = canvas.clientWidth || window.innerWidth;
       const vh = canvas.clientHeight || window.innerHeight;
       const allDinos = []
@@ -7890,6 +7903,8 @@
       rotX: 0, rotY: 0, rotZ: 0,
       vRotX: 0, vRotZ: 0,
       held: false,
+      heldBy: null,
+      lastThrowerId: null,
       charging: false,
       charge: 0,
       touchedTarget: false,
@@ -7898,7 +7913,7 @@
       resetBtnPress: 0
     };
 
-    function resetBasketball() {
+    function resetBasketball(fromNet = false) {
       const hoop = scenes.lobby.hoop;
       bball.x = hoop ? hoop.ballStart.x : 9.2;
       bball.y = BALL_RADIUS;
@@ -7906,11 +7921,16 @@
       bball.vx = 0; bball.vy = 0; bball.vz = 0;
       bball.vRotX = 0; bball.vRotZ = 0;
       bball.held = false;
+      bball.heldBy = null;
+      bball.lastThrowerId = null;
       bball.charging = false;
       bball.charge = 0;
       bball.touchedTarget = false;
       bball.scoreCooldown = 0;
       throwMeter.classList.remove('visible');
+      if (!fromNet && typeof window.mpBroadcastBball === 'function') {
+        window.mpBroadcastBball('reset');
+      }
     }
 
     resetBasketball();
@@ -8008,6 +8028,7 @@
 
     function canPickupBasketball() {
       if (!currentScene.hoop || bball.held) return false;
+      if (bball.heldBy && bball.heldBy !== window.__mpMyId) return false;
       const camX = player.x;
       const camY = player.y + PLAYER_EYE_HEIGHT;
       const camZ = player.z;
@@ -8027,13 +8048,18 @@
 
     function pickupBasketball() {
       if (!currentScene.hoop || bball.held) return;
+      if (bball.heldBy && bball.heldBy !== window.__mpMyId) return;
       SFX.unlock();
       bball.held = true;
+      bball.heldBy = window.__mpMyId || 'local';
       bball.charging = false;
       bball.charge = 0;
       bball.vx = 0; bball.vy = 0; bball.vz = 0;
       bball.vRotX = 0; bball.vRotZ = 0;
       SFX.playPickup();
+      if (typeof window.mpBroadcastBball === 'function') {
+        window.mpBroadcastBball('pickup');
+      }
       updateUIState();
     }
 
@@ -8041,6 +8067,8 @@
       if (!bball.held) return;
       const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
       bball.held = false;
+      bball.heldBy = null;
+      bball.lastThrowerId = null;
       bball.charging = false;
       bball.charge = 0;
       bball.x = player.x - sinY * 0.85;
@@ -8051,6 +8079,9 @@
       bball.vz = -cosY * 1.4;
       bball.touchedTarget = false;
       throwMeter.classList.remove('visible');
+      if (typeof window.mpBroadcastBball === 'function') {
+        window.mpBroadcastBball('drop');
+      }
       updateUIState();
     }
 
@@ -8067,6 +8098,8 @@
       const camZ = player.z;
 
       bball.held = false;
+      bball.heldBy = null;
+      bball.lastThrowerId = window.__mpMyId || 'local';
       bball.charging = false;
       bball.charge = 0;
       bball.touchedTarget = false;
@@ -8086,6 +8119,9 @@
 
       throwMeter.classList.remove('visible');
       SFX.playThrow(p);
+      if (typeof window.mpBroadcastBball === 'function') {
+        window.mpBroadcastBball('throw');
+      }
       updateUIState();
     }
 
@@ -8199,7 +8235,7 @@
       }
     }
 
-    function teleportToScene(sceneId, labelText, tryLock = true, forcedSeed = undefined, fromNet = false) {
+    function teleportToScene(sceneId, labelText, tryLock = true, forcedSeed = undefined, fromNet = false, forcedLoadout = null) {
       if (transitioning || !scenes[sceneId]) return;
       transitioning = true;
       SFX.unlock();
@@ -8249,6 +8285,22 @@
 
       setTimeout(() => {
         try {
+          if (forcedLoadout && typeof forcedLoadout === 'object') {
+            window.__missionLoadout = {
+              weapon: Math.max(1, Math.min(4, Number(forcedLoadout.weapon) || 1)),
+              atvCount: Math.max(1, Math.min(3, Number(forcedLoadout.atvCount) || 1)),
+              bringCar: !!forcedLoadout.bringCar,
+              bringHeli: !!forcedLoadout.bringHeli,
+              bringAmmo: !!forcedLoadout.bringAmmo,
+              bringIpad: !!forcedLoadout.bringIpad
+            };
+          }
+          if (sceneId === 'level1' || sceneId === 'level2') {
+            const wNum = (window.__missionLoadout && window.__missionLoadout.weapon) ? window.__missionLoadout.weapon : 1;
+            if (typeof TranquilizerViewModel !== 'undefined' && TranquilizerViewModel.setWeapon) {
+              TranquilizerViewModel.setWeapon(wNum);
+            }
+          }
           if (sceneId === 'level1') {
             // Generate a fresh random 0.00–1.00 heightmap island (or Host's exact seed in multiplayer!)
             regenerateLevel1(forcedSeed);
@@ -8273,7 +8325,7 @@
           spawnPlayerInScene(currentScene);
           if ((sceneId === 'level1' || sceneId === 'level2') && typeof syncAmmoForWeapon === 'function') syncAmmoForWeapon();
           if (!fromNet && typeof mpBroadcastScene === 'function') {
-            mpBroadcastScene(sceneId, currentScene.seed);
+            mpBroadcastScene(sceneId, currentScene.seed, window.__missionLoadout ? { ...window.__missionLoadout } : null);
           }
           isPlaying = true;
           updateUIState();
@@ -8708,6 +8760,19 @@
       });
     }
 
+    const btnCheatMoney = document.getElementById('btn-cheat-money');
+    if (btnCheatMoney) {
+      btnCheatMoney.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (typeof mpIsHost === 'function' && !mpIsHost()) return;
+        window.__savedMoney = (window.__savedMoney || 0) + 100000;
+        if (typeof persistSaveData === 'function') persistSaveData();
+        if (typeof updateMoneyHUD === 'function') updateMoneyHUD();
+        if (typeof spawnMoneyBurst === 'function') spawnMoneyBurst(100000);
+        if (typeof window.mpBroadcastMoney === 'function') window.mpBroadcastMoney();
+      });
+    }
+
     document.addEventListener('pointerlockchange', () => {
       const nowLocked = (document.pointerLockElement === canvas);
       if (nowLocked) {
@@ -9030,7 +9095,8 @@
       }
       if (e.code === 'Space' && !e.repeat && !keys[e.code]) {
         const now = performance.now();
-        if (now - player.lastSpaceTap < 320) {
+        const canFly = (typeof mpIsHost !== 'function') || mpIsHost();
+        if (canFly && now - player.lastSpaceTap < 320) {
           player.flying = !player.flying;
           player.vy = 0;
           player.jumpBuffer = 0;
@@ -9542,6 +9608,9 @@
         }
         return;
       }
+      if (bball.heldBy && bball.heldBy !== (window.__mpMyId || 'local')) {
+        return;
+      }
 
       // 2 sub-steps per frame for crisp backboard & rim collision accuracy
       const steps = 2;
@@ -9653,19 +9722,50 @@
           }
         }
 
+        // Bounce basketball off remote players in the Lobby
+        if (typeof mpRemotes !== 'undefined' && mpRemotes && mpRemotes.size > 0 && currentScene.id === 'lobby') {
+          const pRad = 0.42;
+          const minR = pRad + BALL_RADIUS;
+          for (const r of mpRemotes.values()) {
+            if (r.sceneId !== 'lobby') continue;
+            if (bball.y < r.y - 0.1 || bball.y > r.y + 1.95) continue;
+            const pdx = bball.x - r.x;
+            const pdz = bball.z - r.z;
+            const pd = Math.hypot(pdx, pdz);
+            if (pd < minR && pd > 0.0001) {
+              const nx = pdx / pd, nz = pdz / pd;
+              bball.x = r.x + nx * minR;
+              bball.z = r.z + nz * minR;
+              const vn = bball.vx * nx + bball.vz * nz;
+              if (vn < 0) {
+                const rest = 0.72;
+                bball.vx -= (1 + rest) * vn * nx;
+                bball.vz -= (1 + rest) * vn * nz;
+                if (Math.abs(vn) > 1.0) SFX.playBounce(Math.min(0.85, Math.abs(vn) / 10));
+              } else if (Math.hypot(bball.vx, bball.vz) < 1.2) {
+                bball.vx += nx * 1.4;
+                bball.vz += nz * 1.4;
+              }
+            }
+          }
+        }
+
         // Basket / Swish scoring detection (ball passing downward through rim ring)
         if (prevY >= hoop.rimY && bball.y < hoop.rimY && bball.vy < 0 && bball.scoreCooldown <= 0) {
           const distCenter = Math.hypot(bball.x - hoop.rimX, bball.z - hoop.rimZ);
           if (distCenter < hoop.rimR - 0.02) {
-            bball.hoopScore += 1;
             bball.scoreCooldown = 0.9;
             // Realistic net catch slowdown
             bball.vx *= 0.35;
             bball.vz *= 0.35;
             bball.vy *= 0.72;
-            hoopScoreEl.textContent = String(bball.hoopScore);
+            const isMyBucket = !bball.lastThrowerId || bball.lastThrowerId === (window.__mpMyId || 'local');
+            if (isMyBucket) {
+              bball.hoopScore += 1;
+              hoopScoreEl.textContent = String(bball.hoopScore);
+              showScorePopup(bball.touchedTarget ? `BUCKET! (${bball.hoopScore})` : `SWISH! (${bball.hoopScore})`);
+            }
             SFX.playSwish();
-            showScorePopup(bball.touchedTarget ? `BUCKET! (${bball.hoopScore})` : `SWISH! (${bball.hoopScore})`);
           }
         }
 
@@ -11268,7 +11368,7 @@
     };
 
     const SAVE_KEY = 'my_dino_collection_save_v2';
-    const START_TEST_MONEY = 1000000;
+    const START_TEST_MONEY = 0;
     const LEVEL1_DINO_LIST = [13, 14, 8, 3, 5];
     const DINO_ICON_SVGS = {
       13: `<svg viewBox="0 0 32 32" fill="none"><path d="M9 22l4-10 5-5 5 2-2 4-4 1-1 6 3 2v4h-2l-1-3-3 1-1 2H9l1-4h-1z" fill="#e89a4c"/><path d="M23 9l4 1-3 2-1-3z" fill="#ffe169"/><circle cx="20.5" cy="9.2" r="1.2" fill="#182028"/></svg>`,
@@ -11819,24 +11919,53 @@
       }
     }
 
-    function cashInCapturedDino(dino, idx) {
-      const base = DINO_BASE_VALUES[dino.num] || 50;
-      const sc = Number(dino.scale || 1.0);
-      const value = Math.round(base * (0.85 + Math.min(1.5, sc) * 0.25));
-      window.__pendingMoney = (window.__pendingMoney || 0) + value;
-      if (window.__pendingCaughtDinos && dino.num !== undefined) {
-        const dNum = Number(dino.num);
-        window.__pendingCaughtDinos.add(dNum);
-        const cur = window.__pendingCaughtStats[dNum];
+    function applyCashInReward(value, dNum, sc) {
+      window.__pendingMoney = (window.__pendingMoney || 0) + (Number(value) || 0);
+      if (window.__pendingCaughtDinos && dNum !== undefined && dNum !== null) {
+        const n = Number(dNum);
+        const s = Number(sc || 1.0);
+        window.__pendingCaughtDinos.add(n);
+        const cur = window.__pendingCaughtStats[n];
         if (!cur) {
-          window.__pendingCaughtStats[dNum] = { min: sc, max: sc, count: 1 };
+          window.__pendingCaughtStats[n] = { min: s, max: s, count: 1 };
         } else {
-          cur.min = Math.min(cur.min, sc);
-          cur.max = Math.max(cur.max, sc);
+          cur.min = Math.min(cur.min, s);
+          cur.max = Math.max(cur.max, s);
           cur.count += 1;
         }
       }
       updateMoneyHUD();
+      spawnMoneyBurst(value);
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        const freqs = [[1320, 0.00, 0.14, 0.14], [1760, 0.07, 0.28, 0.18], [2637, 0.07, 0.34, 0.09]];
+        for (const [f, delay, dur, vol] of freqs) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = f > 2000 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f, now + delay);
+          g.gain.setValueAtTime(0.001, now + delay);
+          g.gain.linearRampToValueAtTime(vol, now + delay + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + delay + dur);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now + delay);
+          osc.stop(now + delay + dur + 0.02);
+        }
+        setTimeout(() => { ctx.close().catch(() => {}); }, 600);
+      } catch (_) {}
+    }
+    window.applyCashInReward = applyCashInReward;
+
+    function cashInCapturedDino(dino, idx) {
+      const base = DINO_BASE_VALUES[dino.num] || 50;
+      const sc = Number(dino.scale || 1.0);
+      const value = Math.round(base * (0.85 + Math.min(1.5, sc) * 0.25));
+      const dNum = dino.num !== undefined ? Number(dino.num) : undefined;
+      applyCashInReward(value, dNum, sc);
+      if (typeof window.mpBroadcastCashIn === 'function') {
+        window.mpBroadcastCashIn(value, dNum, sc);
+      }
 
       if (currentScene.jeep && currentScene.jeep.ropeTarget === dino) {
         currentScene.jeep.ropeTarget = null;
@@ -11857,26 +11986,6 @@
         if (ci >= 0) currentScene.colliders.splice(ci, 1);
       }
       currentScene.dinos.splice(idx, 1);
-      spawnMoneyBurst(value);
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const now = ctx.currentTime;
-        // Bright cash-register "ka-" chime + "-ching!" metallic bell harmonic
-        const freqs = [[1320, 0.00, 0.14, 0.14], [1760, 0.07, 0.28, 0.18], [2637, 0.07, 0.34, 0.09]];
-        for (const [f, delay, dur, vol] of freqs) {
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.type = f > 2000 ? 'sine' : 'triangle';
-          osc.frequency.setValueAtTime(f, now + delay);
-          g.gain.setValueAtTime(0.001, now + delay);
-          g.gain.linearRampToValueAtTime(vol, now + delay + 0.012);
-          g.gain.exponentialRampToValueAtTime(0.0008, now + delay + dur);
-          osc.connect(g); g.connect(ctx.destination);
-          osc.start(now + delay);
-          osc.stop(now + delay + dur + 0.02);
-        }
-        setTimeout(() => { ctx.close().catch(() => {}); }, 600);
-      } catch (_) {}
     }
 
     // Translucent flat circular capture drop-off zone ring (radius 1.0, scaled dynamically)
@@ -12758,6 +12867,17 @@
 
           const heldMat = Mat4.trs(hx, hy, hz, -bball.charge * 0.7, camYaw, 0, 0.88);
           drawBatch(ballMesh, heldMat);
+        } else if (bball.heldBy && bball.heldBy !== (window.__mpMyId || 'local') && typeof mpRemotes !== 'undefined' && mpRemotes.has(bball.heldBy)) {
+          const holder = mpRemotes.get(bball.heldBy);
+          if (holder && holder.sceneId === 'lobby') {
+            const hyaw = holder.yaw || 0;
+            const bx = holder.x - Math.sin(hyaw) * 0.58 + Math.cos(hyaw) * 0.22;
+            const by = holder.y + 1.24;
+            const bz = holder.z - Math.cos(hyaw) * 0.58 - Math.sin(hyaw) * 0.22;
+            bball.x = bx; bball.y = by; bball.z = bz;
+            const heldRemoteMat = Mat4.trs(bx, by, bz, 0, hyaw, 0, 0.96);
+            drawBatch(ballMesh, heldRemoteMat);
+          }
         } else if (!bball.held) {
           // Soft blob shadow directly beneath basketball on floor
           const shScale = Math.max(0.35, 1.0 - (bball.y - BALL_RADIUS) * 0.13);
@@ -13896,6 +14016,7 @@
 
     let mpWs = null;
     let mpMyId = 'local';
+    window.__mpMyId = mpMyId;
     let mpRole = 'solo'; // 'solo' | 'host' | 'client'
     let mpRoomCode = '';
     let mpMySlot = 1;
@@ -13904,6 +14025,11 @@
     let mpPosTimer = 0;
     let mpDinoTimer = 0;
     let mpVehTimer = 0;
+    let mpDrivenVehTimer = 0;
+    let mpPingTimer = 0;
+    let mpReconnectTimer = null;
+    let mpReconnectAttempts = 0;
+    let mpWantConnected = false;
 
     function mpGenCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -13918,7 +14044,7 @@
     }
     window.mpGetPlayerCount = mpGetPlayerCount;
 
-    let mpSignalState = 'idle'; // 'idle' | 'connecting' | 'online' | 'error'
+    let mpSignalState = 'idle'; // 'idle' | 'connecting' | 'reconnecting' | 'online' | 'error'
     function mpUpdateBadge() {
       if (!mpCodeBadgeEl || !mpCodeTextEl || !mpPlayerCountEl) return;
       if (!mpRoomCode || window.__titleActive) {
@@ -13927,8 +14053,8 @@
       }
       mpCodeTextEl.textContent = `CODE: ${mpRoomCode}`;
       const cnt = mpGetPlayerCount();
-      if (mpSignalState === 'connecting') {
-        mpPlayerCountEl.textContent = 'opening...';
+      if (mpSignalState === 'connecting' || mpSignalState === 'reconnecting') {
+        mpPlayerCountEl.textContent = mpSignalState === 'reconnecting' ? 'reconnecting...' : 'opening...';
         mpPlayerCountEl.style.color = '#ffe27a';
         mpCodeBadgeEl.style.borderColor = 'rgba(255,226,122,0.55)';
       } else if (mpSignalState === 'error') {
@@ -13964,11 +14090,43 @@
       mpWsSend(msg);
     }
 
-    function mpBroadcastScene(sceneId, seed) {
+    function mpBroadcastScene(sceneId, seed, loadout = null) {
       if (mpRole !== 'host') return;
-      mpWsSend({ type: 'scene', sceneId, seed });
+      const lo = loadout || (window.__missionLoadout ? { ...window.__missionLoadout } : null);
+      mpWsSend({ type: 'scene', sceneId, seed, loadout: lo });
     }
     window.mpBroadcastScene = mpBroadcastScene;
+
+    function mpBroadcastBball(action) {
+      if (mpRole === 'solo') return;
+      mpWsSend({
+        type: 'bball',
+        action: action || 'sync',
+        x: Number(bball.x.toFixed(3)),
+        y: Number(bball.y.toFixed(3)),
+        z: Number(bball.z.toFixed(3)),
+        vx: Number(bball.vx.toFixed(3)),
+        vy: Number(bball.vy.toFixed(3)),
+        vz: Number(bball.vz.toFixed(3)),
+        vRotX: Number((bball.vRotX || 0).toFixed(2)),
+        vRotZ: Number((bball.vRotZ || 0).toFixed(2)),
+        heldBy: bball.heldBy || null,
+        lastThrowerId: bball.lastThrowerId || null
+      });
+    }
+    window.mpBroadcastBball = mpBroadcastBball;
+
+    function mpBroadcastCashIn(amount, dinoNum, scale) {
+      if (mpRole === 'solo') return;
+      mpWsSend({ type: 'cashIn', amount: Number(amount) || 0, dinoNum, scale: Number(scale || 1.0) });
+    }
+    window.mpBroadcastCashIn = mpBroadcastCashIn;
+
+    function mpBroadcastMoney() {
+      if (mpRole !== 'host') return;
+      mpWsSend({ type: 'moneySync', money: Number(window.__savedMoney || 0) });
+    }
+    window.mpBroadcastMoney = mpBroadcastMoney;
 
     function mpSendDartHit(dinoIdx, baseWakeDmg) {
       if (mpRole === 'client') {
@@ -14025,16 +14183,20 @@
 
     function mpHandleData(data) {
       if (!data || typeof data !== 'object') return;
+      if (data.type === 'pong') return;
       if (data.type === 'hosted') {
         mpRoomCode = data.code || mpRoomCode;
         mpMyId = data.id || mpMyId;
+        window.__mpMyId = mpMyId;
         mpMySlot = 1;
         mpRosterCount = 1;
+        mpReconnectAttempts = 0;
         mpSignalState = 'online';
         mpUpdateBadge();
         return;
       }
       if (data.type === 'joinError') {
+        mpWantConnected = false;
         if (titleStatusEl) titleStatusEl.textContent = data.message || 'Room not found — check the code.';
         mpSignalState = 'error';
         return;
@@ -14042,25 +14204,39 @@
       if (data.type === 'welcome') {
         mpRoomCode = data.code || mpRoomCode;
         mpMyId = data.id || mpMyId;
+        window.__mpMyId = mpMyId;
         mpMySlot = data.slot || 2;
+        mpReconnectAttempts = 0;
         mpSignalState = 'online';
+        if (typeof data.money === 'number') {
+          window.__savedMoney = Math.max(0, data.money);
+          updateMoneyHUD();
+        }
         if (titleStatusEl) titleStatusEl.textContent = '';
         if (window.__titleActive) {
-          enterLobbyFromTitle(data.sceneId || 'lobby', data.seed);
+          enterLobbyFromTitle(data.sceneId || 'lobby', data.seed, data.loadout || null);
         }
         mpUpdateBadge();
         return;
       }
       if (data.type === 'peerJoined') {
         if (data.id) mpEnsureRemote(data.id, data.slot);
+        // Send current shared money so newly joined player sees the exact host balance
+        if (mpRole === 'host') mpBroadcastMoney();
         mpUpdateBadge();
         return;
       }
       if (data.type === 'peerLeft') {
-        if (data.id) mpRemoveRemote(data.id);
+        if (data.id) {
+          if (bball.heldBy === data.id) {
+            bball.heldBy = null;
+          }
+          mpRemoveRemote(data.id);
+        }
         return;
       }
       if (data.type === 'hostLeft') {
+        mpWantConnected = false;
         mpRemoveAllRemotes();
         mpRosterCount = 1;
         mpSignalState = 'error';
@@ -14075,13 +14251,79 @@
       if (data.type === 'exitMission' && mpRole === 'host') {
         if (isMissionScene(currentScene)) {
           commitMissionSave();
+          mpBroadcastMoney();
           teleportToScene('lobby', 'RETURNING TO LOBBY...', true);
         }
         return;
       }
       if (data.type === 'scene') {
         if (mpRole === 'client' && data.sceneId && scenes[data.sceneId]) {
-          teleportToScene(data.sceneId, `SYNCING ${data.sceneId.toUpperCase()}...`, false, data.seed, true);
+          teleportToScene(data.sceneId, `SYNCING ${data.sceneId.toUpperCase()}...`, false, data.seed, true, data.loadout || null);
+        }
+        return;
+      }
+      if (data.type === 'moneySync' && mpRole === 'client') {
+        if (typeof data.money === 'number') {
+          window.__savedMoney = Math.max(0, data.money);
+          updateMoneyHUD();
+        }
+        return;
+      }
+      if (data.type === 'cashIn') {
+        if (data.id === mpMyId) return;
+        if (typeof window.applyCashInReward === 'function') {
+          window.applyCashInReward(data.amount, data.dinoNum, data.scale);
+        }
+        return;
+      }
+      if (data.type === 'bball') {
+        if (data.id === mpMyId) return;
+        if (data.action === 'reset') {
+          resetBasketball(true);
+          return;
+        }
+        if (data.action === 'pickup') {
+          bball.held = false;
+          bball.heldBy = data.heldBy || data.id || null;
+          bball.vx = 0; bball.vy = 0; bball.vz = 0;
+          bball.charging = false; bball.charge = 0;
+          throwMeter.classList.remove('visible');
+          updateUIState();
+          return;
+        }
+        bball.held = false;
+        bball.heldBy = data.heldBy || null;
+        bball.lastThrowerId = data.lastThrowerId || data.id || null;
+        bball.x = Number(data.x) || 0;
+        bball.y = Number(data.y) || BALL_RADIUS;
+        bball.z = Number(data.z) || 0;
+        bball.vx = Number(data.vx) || 0;
+        bball.vy = Number(data.vy) || 0;
+        bball.vz = Number(data.vz) || 0;
+        bball.vRotX = Number(data.vRotX) || 0;
+        bball.vRotZ = Number(data.vRotZ) || 0;
+        bball.touchedTarget = false;
+        if (data.action === 'throw') SFX.playThrow(0.5);
+        return;
+      }
+      if (data.type === 'vehState') {
+        if (data.id === mpMyId || !isMissionScene(currentScene)) return;
+        if (data.kind === 'jeep' && currentScene.jeep && currentScene.jeep.seatIndex < 0) {
+          const j = currentScene.jeep;
+          j.x = Number(data.x) || j.x; j.y = Number(data.y) || j.y; j.z = Number(data.z) || j.z;
+          j.yaw = Number(data.yaw) || 0; j.pitch = Number(data.pitch) || 0; j.roll = Number(data.roll) || 0;
+          j.steerAngle = Number(data.steerAngle) || 0; j.wheelSpin = Number(data.wheelSpin) || 0;
+        } else if (data.kind === 'heli' && currentScene.heli && currentScene.heli.seatIndex < 0) {
+          const h = currentScene.heli;
+          h.x = Number(data.x) || h.x; h.y = Number(data.y) || h.y; h.z = Number(data.z) || h.z;
+          h.yaw = Number(data.yaw) || 0; h.pitch = Number(data.pitch) || 0; h.roll = Number(data.roll) || 0;
+        } else if (data.kind === 'atv' && currentScene.atvs) {
+          const a = currentScene.atvs[data.idx];
+          if (a && !a.seated) {
+            a.x = Number(data.x) || a.x; a.y = Number(data.y) || a.y; a.z = Number(data.z) || a.z;
+            a.yaw = Number(data.yaw) || 0; a.pitch = Number(data.pitch) || 0; a.roll = Number(data.roll) || 0;
+            a.steerAngle = Number(data.steerAngle) || 0; a.wheelSpin = Number(data.wheelSpin) || 0;
+          }
         }
         return;
       }
@@ -14150,11 +14392,25 @@
       for (const id of Array.from(mpRemotes.keys())) mpRemoveRemote(id);
     }
 
-    function enterLobbyFromTitle(targetSceneId = 'lobby', forcedSeed = undefined) {
+    function enterLobbyFromTitle(targetSceneId = 'lobby', forcedSeed = undefined, forcedLoadout = null) {
       window.__titleActive = false;
       document.body.classList.remove('title-mode');
       if (titleScreenEl) titleScreenEl.style.display = 'none';
+      if (forcedLoadout && typeof forcedLoadout === 'object') {
+        window.__missionLoadout = {
+          weapon: Math.max(1, Math.min(4, Number(forcedLoadout.weapon) || 1)),
+          atvCount: Math.max(1, Math.min(3, Number(forcedLoadout.atvCount) || 1)),
+          bringCar: !!forcedLoadout.bringCar,
+          bringHeli: !!forcedLoadout.bringHeli,
+          bringAmmo: !!forcedLoadout.bringAmmo,
+          bringIpad: !!forcedLoadout.bringIpad
+        };
+      }
       if (targetSceneId === 'level1' || targetSceneId === 'level2') {
+        const wNum = (window.__missionLoadout && window.__missionLoadout.weapon) ? window.__missionLoadout.weapon : 1;
+        if (typeof TranquilizerViewModel !== 'undefined' && TranquilizerViewModel.setWeapon) {
+          TranquilizerViewModel.setWeapon(wNum);
+        }
         if (targetSceneId === 'level1') regenerateLevel1(forcedSeed);
         else regenerateLevel2(forcedSeed);
         currentScene = scenes[targetSceneId];
@@ -14162,6 +14418,7 @@
         currentScene = scenes.lobby;
       }
       spawnPlayerInScene(currentScene);
+      if ((targetSceneId === 'level1' || targetSceneId === 'level2') && typeof syncAmmoForWeapon === 'function') syncAmmoForWeapon();
       isPlaying = true;
       mpUpdateBadge();
       updateUIState();
@@ -14169,39 +14426,102 @@
       requestLockSafe();
     }
 
+    function mpScheduleReconnect() {
+      if (!mpWantConnected || mpRole === 'solo' || !mpRoomCode) return;
+      if (mpReconnectTimer) return;
+      mpReconnectAttempts += 1;
+      const delay = Math.min(8000, 1200 * mpReconnectAttempts);
+      mpSignalState = 'reconnecting';
+      mpUpdateBadge();
+      mpReconnectTimer = setTimeout(() => {
+        mpReconnectTimer = null;
+        if (!mpWantConnected || mpRole === 'solo') return;
+        try {
+          mpOpenSocket(() => {
+            if (mpRole === 'host') {
+              mpWsSend({
+                type: 'host',
+                code: mpRoomCode,
+                sceneId: currentScene ? currentScene.id : 'lobby',
+                seed: currentScene ? currentScene.seed : null,
+                loadout: window.__missionLoadout ? { ...window.__missionLoadout } : null,
+                money: Number(window.__savedMoney || 0)
+              });
+            } else if (mpRole === 'client') {
+              mpWsSend({ type: 'join', code: mpRoomCode });
+            }
+          });
+        } catch (_) {
+          mpScheduleReconnect();
+        }
+      }, delay);
+    }
+
     function mpOpenSocket(onOpen) {
       if (mpWs) { try { mpWs.close(); } catch (_) {} mpWs = null; }
       const url = mpGetWsUrl();
-      mpWs = new WebSocket(url);
-      mpWs.addEventListener('open', () => {
+      const ws = new WebSocket(url);
+      mpWs = ws;
+      ws.addEventListener('open', () => {
+        if (mpWs !== ws) return;
+        if (mpReconnectTimer) { clearTimeout(mpReconnectTimer); mpReconnectTimer = null; }
+        mpPingTimer = 0;
         if (onOpen) onOpen();
       });
-      mpWs.addEventListener('message', (ev) => {
+      ws.addEventListener('message', (ev) => {
+        if (mpWs !== ws) return;
         let data;
         try { data = JSON.parse(ev.data); } catch (_) { return; }
         mpHandleData(data);
       });
-      mpWs.addEventListener('error', () => {
-        mpSignalState = 'error';
-        mpUpdateBadge();
+      ws.addEventListener('error', () => {
+        if (mpWs !== ws) return;
         if (window.__titleActive && titleStatusEl) {
           titleStatusEl.textContent = 'Could not reach game server — please try again.';
         }
+        if (mpWantConnected && !window.__titleActive) {
+          mpScheduleReconnect();
+        } else {
+          mpSignalState = 'error';
+          mpUpdateBadge();
+        }
       });
-      mpWs.addEventListener('close', () => {
-        if (mpSignalState === 'online') {
+      ws.addEventListener('close', () => {
+        if (mpWs !== ws) return;
+        if (mpWantConnected && !window.__titleActive) {
+          mpScheduleReconnect();
+        } else if (mpSignalState === 'online') {
           mpSignalState = 'error';
           mpUpdateBadge();
         }
       });
     }
 
-    function startHosting() {
+    const titleSavePanelEl = document.getElementById('title-save-panel');
+    const titleSaveSummaryEl = document.getElementById('title-save-summary');
+    const btnSaveContinue = document.getElementById('btn-save-continue');
+    const btnSaveNew = document.getElementById('btn-save-new');
+    const btnSaveCancel = document.getElementById('btn-save-cancel');
+
+    function startHosting(resetSave = false) {
+      if (resetSave) {
+        try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+        window.__savedMoney = 0;
+        window.__pendingMoney = 0;
+        window.__caughtDinos = new Set();
+        window.__pendingCaughtDinos = new Set();
+        window.__caughtStats = {};
+        window.__pendingCaughtStats = {};
+        updateMoneyHUD();
+        renderLevelDinoIcons();
+      }
       const code = mpGenCode();
       mpRoomCode = code;
       mpRole = 'host';
       mpMySlot = 1;
       mpRosterCount = 1;
+      mpWantConnected = true;
+      mpReconnectAttempts = 0;
       mpSignalState = 'connecting';
       enterLobbyFromTitle('lobby');
       try {
@@ -14210,12 +14530,13 @@
             type: 'host',
             code,
             sceneId: currentScene ? currentScene.id : 'lobby',
-            seed: currentScene ? currentScene.seed : null
+            seed: currentScene ? currentScene.seed : null,
+            loadout: window.__missionLoadout ? { ...window.__missionLoadout } : null,
+            money: Number(window.__savedMoney || 0)
           });
         });
       } catch (_) {
-        mpSignalState = 'error';
-        mpUpdateBadge();
+        mpScheduleReconnect();
       }
     }
 
@@ -14227,6 +14548,8 @@
       }
       mpRoomCode = code;
       mpRole = 'client';
+      mpWantConnected = true;
+      mpReconnectAttempts = 0;
       mpSignalState = 'connecting';
       if (titleStatusEl) titleStatusEl.textContent = `Connecting to room ${code}...`;
       try {
@@ -14241,13 +14564,56 @@
     if (btnHostGame) {
       btnHostGame.addEventListener('click', (e) => {
         e.stopPropagation();
-        startHosting();
+        let hasSave = false;
+        let savedMoney = 0;
+        let savedSpecies = 0;
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            savedMoney = Math.max(0, Number(parsed.money) || 0);
+            savedSpecies = Array.isArray(parsed.caught) ? parsed.caught.length : 0;
+            hasSave = (savedMoney > 0 || savedSpecies > 0);
+          }
+        } catch (_) {}
+        if (hasSave && titleSavePanelEl) {
+          if (titleSaveSummaryEl) {
+            titleSaveSummaryEl.textContent = `$${savedMoney.toLocaleString()} • ${savedSpecies} species caught`;
+          }
+          if (titleActionsEl) titleActionsEl.style.display = 'none';
+          if (titleJoinPanelEl) titleJoinPanelEl.style.display = 'none';
+          titleSavePanelEl.style.display = 'flex';
+          if (titleStatusEl) titleStatusEl.textContent = '';
+        } else {
+          startHosting(false);
+        }
+      });
+    }
+    if (btnSaveContinue) {
+      btnSaveContinue.addEventListener('click', (e) => {
+        e.stopPropagation();
+        startHosting(false);
+      });
+    }
+    if (btnSaveNew) {
+      btnSaveNew.addEventListener('click', (e) => {
+        e.stopPropagation();
+        startHosting(true);
+      });
+    }
+    if (btnSaveCancel) {
+      btnSaveCancel.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (titleSavePanelEl) titleSavePanelEl.style.display = 'none';
+        if (titleActionsEl) titleActionsEl.style.display = 'flex';
+        if (titleStatusEl) titleStatusEl.textContent = '';
       });
     }
     if (btnShowJoin) {
       btnShowJoin.addEventListener('click', (e) => {
         e.stopPropagation();
         if (titleActionsEl) titleActionsEl.style.display = 'none';
+        if (titleSavePanelEl) titleSavePanelEl.style.display = 'none';
         if (titleJoinPanelEl) titleJoinPanelEl.style.display = 'flex';
         if (titleStatusEl) titleStatusEl.textContent = '';
         if (joinCodeInput) joinCodeInput.focus();
@@ -14294,6 +14660,12 @@
 
     function mpTick(dt, viewProj) {
       if (mpRole !== 'solo' && mpWs && mpWs.readyState === 1 && !window.__titleActive) {
+        // 0) Keepalive JSON ping every 15s to prevent idle disconnects
+        mpPingTimer += dt;
+        if (mpPingTimer >= 15.0) {
+          mpPingTimer = 0;
+          mpWsSend({ type: 'ping', t: Date.now() });
+        }
         // 1) Broadcast local player pose & custom outfit ~18 Hz
         mpPosTimer += dt;
         if (mpPosTimer >= 0.055) {
@@ -14315,6 +14687,43 @@
             cloth: app.cloth,
             headwear: app.headwear
           });
+        }
+        // 1b) Broadcast whichever vehicle the local player is currently driving/piloting (~18 Hz)
+        if (isMissionScene(currentScene)) {
+          mpDrivenVehTimer += dt;
+          if (mpDrivenVehTimer >= 0.055) {
+            mpDrivenVehTimer = 0;
+            if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) {
+              const j = currentScene.jeep;
+              mpWsSend({
+                type: 'vehState', kind: 'jeep', idx: 0,
+                x: Number(j.x.toFixed(2)), y: Number(j.y.toFixed(2)), z: Number(j.z.toFixed(2)),
+                yaw: Number((j.yaw || 0).toFixed(3)), pitch: Number((j.pitch || 0).toFixed(3)), roll: Number((j.roll || 0).toFixed(3)),
+                steerAngle: Number((j.steerAngle || 0).toFixed(3)), wheelSpin: Number((j.wheelSpin || 0).toFixed(2))
+              });
+            }
+            if (currentScene.heli && currentScene.heli.seatIndex >= 0) {
+              const h = currentScene.heli;
+              mpWsSend({
+                type: 'vehState', kind: 'heli', idx: 0,
+                x: Number(h.x.toFixed(2)), y: Number(h.y.toFixed(2)), z: Number(h.z.toFixed(2)),
+                yaw: Number((h.yaw || 0).toFixed(3)), pitch: Number((h.pitch || 0).toFixed(3)), roll: Number((h.roll || 0).toFixed(3))
+              });
+            }
+            if (currentScene.atvs) {
+              for (let i = 0; i < currentScene.atvs.length; i++) {
+                const a = currentScene.atvs[i];
+                if (a && a.seated) {
+                  mpWsSend({
+                    type: 'vehState', kind: 'atv', idx: i,
+                    x: Number(a.x.toFixed(2)), y: Number(a.y.toFixed(2)), z: Number(a.z.toFixed(2)),
+                    yaw: Number((a.yaw || 0).toFixed(3)), pitch: Number((a.pitch || 0).toFixed(3)), roll: Number((a.roll || 0).toFixed(3)),
+                    steerAngle: Number((a.steerAngle || 0).toFixed(3)), wheelSpin: Number((a.wheelSpin || 0).toFixed(2))
+                  });
+                }
+              }
+            }
+          }
         }
         // 2) Host streams dinosaur states ~8 Hz
         if (mpRole === 'host' && isMissionScene(currentScene) && currentScene.dinos) {

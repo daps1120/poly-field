@@ -105,6 +105,12 @@ wss.on('connection', (ws) => {
     try { msg = JSON.parse(String(raw)); } catch (_) { return; }
     if (!msg || typeof msg !== 'object') return;
 
+    if (msg.type === 'ping') {
+      ws.isAlive = true;
+      sendJson(ws, { type: 'pong', t: msg.t || Date.now() });
+      return;
+    }
+
     if (msg.type === 'host') {
       cleanupSocket(ws);
       let code = String(msg.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
@@ -113,6 +119,8 @@ wss.on('connection', (ws) => {
         host: ws,
         sceneId: msg.sceneId || 'lobby',
         seed: msg.seed || null,
+        loadout: (msg.loadout && typeof msg.loadout === 'object') ? msg.loadout : null,
+        money: Number(msg.money) || 0,
         clients: new Map()
       };
       rooms.set(code, room);
@@ -141,7 +149,9 @@ wss.on('connection', (ws) => {
         id: ws._peerId,
         slot,
         sceneId: room.sceneId || 'lobby',
-        seed: room.seed
+        seed: room.seed,
+        loadout: room.loadout,
+        money: room.money
       });
       sendJson(room.host, { type: 'peerJoined', id: ws._peerId, slot });
       broadcastRoster(room);
@@ -157,6 +167,10 @@ wss.on('connection', (ws) => {
       if (msg.type === 'scene') {
         room.sceneId = msg.sceneId || 'lobby';
         room.seed = msg.seed || null;
+        if (msg.loadout && typeof msg.loadout === 'object') room.loadout = msg.loadout;
+      }
+      if (msg.type === 'moneySync' && typeof msg.money === 'number') {
+        room.money = msg.money;
       }
       // Forward Host broadcast messages to all clients
       const payload = { ...msg, id: ws._peerId };
@@ -168,8 +182,8 @@ wss.on('connection', (ws) => {
       }
     } else {
       const payload = { ...msg, id: ws._peerId, slot: ws._slot };
-      if (msg.type === 'pos') {
-        // Relay client position to Host and all other clients
+      if (msg.type === 'pos' || msg.type === 'bball' || msg.type === 'vehState' || msg.type === 'cashIn') {
+        // Relay to Host and all other clients
         const encoded = JSON.stringify(payload);
         if (room.host.readyState === 1) {
           try { room.host.send(encoded); } catch (_) {}
