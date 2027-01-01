@@ -1720,6 +1720,7 @@
           <button class="spawner-small-btn" id="btn-fog-toggle" style="min-width:100px;padding:6px 12px;font-size:12px;">Fog: ON</button>
           <button class="spawner-small-btn" id="btn-dino-info-toggle" style="min-width:116px;padding:6px 12px;font-size:12px;">Dino Info: ON</button>
           <button class="spawner-small-btn" id="btn-instant-sleep-toggle" style="min-width:126px;padding:6px 12px;font-size:12px;opacity:0.72;">1-Hit Sleep: OFF</button>
+          <button class="spawner-small-btn" id="btn-boss-dots-toggle" style="min-width:122px;padding:6px 12px;font-size:12px;opacity:0.72;">Boss Dots: OFF</button>
         </div>
       </div>
     </div>
@@ -7159,21 +7160,38 @@
           ];
         }
 
-        // #10 Plesiosaurus (2 aquatic river bosses — strictly inside the canyon river!)
+        // #10 Plesiosaurus (2 aquatic river bosses — strictly inside the canyon river, floating above water!)
         const spec10 = DINO_CATALOG.find(s => s.num === 10);
         if (spec10) {
-          let placed10 = 0;
-          for (let t = 0; t < 1600 && placed10 < 2; t++) {
-            const wx = (Math.random() * 2 - 1) * (half * 0.85);
-            const wz = (Math.random() * 2 - 1) * (half * 0.85);
-            if (Math.hypot(wx - boatX, wz - boatZ) < 120) continue;
+          const riverSpots = [];
+          const wLvl = (scene.waterLevel !== undefined ? scene.waterLevel : 0);
+          for (let t = 0; t < 2000 && riverSpots.length < 2; t++) {
+            const wx = (Math.random() * 2 - 1) * (half * 0.80);
+            const wz = (Math.random() * 2 - 1) * (half * 0.80);
+            if (Math.hypot(wx - boatX, wz - boatZ) < 100) continue;
             if (!scene.isInRiver || !scene.isInRiver(wx, wz)) continue;
             const h = scene.sampleNormHeight(wx, wz);
-            if (h >= TERRAIN_BANDS.WATER - 0.004) continue;
+            if (h >= TERRAIN_BANDS.WATER - 0.002) continue;
+            if (riverSpots.some(([sx, sz]) => Math.hypot(wx - sx, wz - sz) < 120)) continue;
+            riverSpots.push([wx, wz]);
+          }
+          // Guaranteed fallback scan if random sampling ever missed
+          if (riverSpots.length < 2) {
+            for (let sz = -520; sz <= 520 && riverSpots.length < 2; sz += 28) {
+              for (let sx = -520; sx <= 520 && riverSpots.length < 2; sx += 24) {
+                if (Math.hypot(sx - boatX, sz - boatZ) < 100) continue;
+                if (!scene.isInRiver || !scene.isInRiver(sx, sz)) continue;
+                if (scene.sampleNormHeight(sx, sz) >= TERRAIN_BANDS.WATER - 0.002) continue;
+                if (riverSpots.some(([rx, rz]) => Math.hypot(sx - rx, sz - rz) < 120)) continue;
+                riverSpots.push([sx, sz]);
+              }
+            }
+          }
+          for (const [wx, wz] of riverSpots) {
             spawnDinoInFrontOfPlayer(spec10, wx, wz, 'random');
             const d = scene.dinos[scene.dinos.length - 1];
             if (d) {
-              d.y = (scene.waterLevel !== undefined ? scene.waterLevel : 0) - 0.9;
+              d.y = wLvl + 0.55;
               d.curY = d.y;
               d.yaw = Math.random() * Math.PI * 2;
               d.targetYaw = d.yaw;
@@ -7186,7 +7204,6 @@
               d.patrolPhase = Math.random() * Math.PI * 2;
               d.homeX = wx; d.homeZ = wz;
             }
-            placed10++;
           }
         }
 
@@ -7450,8 +7467,10 @@
       const half = currentScene.terrainHalf;
       minimapCtx.drawImage(minimapCacheCanvas, 0, 0);
 
-      // Spawned dinosaur dots (uniform green dots — never specify which species!)
+      // Spawned dinosaur dots (green for basic, pink for bosses when Boss Dots cheat is ON!)
+      const isBossNum = (n) => (n === 3 || n === 4 || n === 5 || n === 7 || n === 8 || n === 10);
       for (const d of currentScene.dinos) {
+        if (window.__showBossDots && isBossNum(d.num)) continue;
         const dx = ((d.curX + half) / (half * 2)) * size;
         const dy = ((d.curZ + half) / (half * 2)) * size;
         minimapCtx.fillStyle = '#42e66a';
@@ -7461,6 +7480,20 @@
         minimapCtx.arc(dx, dy, 3.0, 0, Math.PI * 2);
         minimapCtx.fill();
         minimapCtx.stroke();
+      }
+      if (window.__showBossDots) {
+        for (const d of currentScene.dinos) {
+          if (!isBossNum(d.num)) continue;
+          const dx = ((d.curX + half) / (half * 2)) * size;
+          const dy = ((d.curZ + half) / (half * 2)) * size;
+          minimapCtx.fillStyle = '#ff4fd8';
+          minimapCtx.strokeStyle = '#ffffff';
+          minimapCtx.lineWidth = 1.4;
+          minimapCtx.beginPath();
+          minimapCtx.arc(dx, dy, 5.2, 0, Math.PI * 2);
+          minimapCtx.fill();
+          minimapCtx.stroke();
+        }
       }
 
       // Player position marker & facing arrow
@@ -8398,6 +8431,21 @@
         btnInstantSleepToggle.style.opacity = window.__instantSleepCheat ? '1' : '0.72';
         btnInstantSleepToggle.style.borderColor = window.__instantSleepCheat ? '#5ee376' : '';
         btnInstantSleepToggle.style.color = window.__instantSleepCheat ? '#caffd2' : '';
+      });
+    }
+
+    window.__showBossDots = false;
+    const btnBossDotsToggle = document.getElementById('btn-boss-dots-toggle');
+    if (btnBossDotsToggle) {
+      btnBossDotsToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.__showBossDots = !window.__showBossDots;
+        btnBossDotsToggle.textContent = window.__showBossDots ? 'Boss Dots: ON' : 'Boss Dots: OFF';
+        btnBossDotsToggle.style.opacity = window.__showBossDots ? '1' : '0.72';
+        btnBossDotsToggle.style.borderColor = window.__showBossDots ? '#ff69e0' : '';
+        btnBossDotsToggle.style.color = window.__showBossDots ? '#ffd1f6' : '';
+        if (typeof renderMinimap === 'function') renderMinimap();
+        if (typeof renderIpadMap === 'function') renderIpadMap();
       });
     }
 
@@ -9482,9 +9530,11 @@
       ipadMapCtx.clearRect(0, 0, size, size);
       ipadMapCtx.drawImage(minimapCacheCanvas, 0, 0, size, size);
 
-      // Uniform green dots for all dinosaurs (never specify which species!)
+      // Dinosaur dots (green for basic, pink for bosses when Boss Dots cheat is ON!)
       if (currentScene.dinos && currentScene.dinos.length > 0) {
+        const isBossNum = (n) => (n === 3 || n === 4 || n === 5 || n === 7 || n === 8 || n === 10);
         for (const d of currentScene.dinos) {
+          if (window.__showBossDots && isBossNum(d.num)) continue;
           const dx = ((d.curX + half) / (half * 2)) * size;
           const dz = ((d.curZ + half) / (half * 2)) * size;
           ipadMapCtx.fillStyle = '#42e66a';
@@ -9494,6 +9544,20 @@
           ipadMapCtx.arc(dx, dz, 2.7, 0, Math.PI * 2);
           ipadMapCtx.fill();
           ipadMapCtx.stroke();
+        }
+        if (window.__showBossDots) {
+          for (const d of currentScene.dinos) {
+            if (!isBossNum(d.num)) continue;
+            const dx = ((d.curX + half) / (half * 2)) * size;
+            const dz = ((d.curZ + half) / (half * 2)) * size;
+            ipadMapCtx.fillStyle = '#ff4fd8';
+            ipadMapCtx.strokeStyle = '#ffffff';
+            ipadMapCtx.lineWidth = 1.3;
+            ipadMapCtx.beginPath();
+            ipadMapCtx.arc(dx, dz, 4.6, 0, Math.PI * 2);
+            ipadMapCtx.fill();
+            ipadMapCtx.stroke();
+          }
         }
       }
 
@@ -12417,7 +12481,7 @@
                     }
                   }
                 }
-                d.y = waterLvl - 0.9;
+                d.y = waterLvl + 0.55 + Math.sin(worldTime * 2.2 + (d.phase || 0)) * 0.14;
                 // Keep drifting gently in water when biting or fleeing
                 if (d.animState === 'bite' || d.animState === 'flee') {
                   const spd10 = d.animState === 'flee' ? 9.5 : 8.5;
