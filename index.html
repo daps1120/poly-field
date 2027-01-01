@@ -8134,6 +8134,19 @@
         sprintHud.classList.remove('visible');
         darkWaterBar.classList.remove('visible');
         canvas.classList.remove('playing');
+      } else if ((typeof customizeOpen !== 'undefined' && customizeOpen) ||
+                 (typeof trophyOpen !== 'undefined' && trophyOpen) ||
+                 (typeof trackerOpen !== 'undefined' && trackerOpen)) {
+        overlay.classList.add('hidden');
+        tabletOverlay.classList.add('hidden');
+        minimapOverlay.classList.add('hidden');
+        crosshair.classList.remove('visible');
+        interactPrompt.classList.remove('visible');
+        lockBanner.classList.remove('visible');
+        throwMeter.classList.remove('visible');
+        sprintHud.classList.remove('visible');
+        darkWaterBar.classList.remove('visible');
+        canvas.classList.remove('playing');
       } else if (isPlaying) {
         spawnerOpen = false;
         overlay.classList.add('hidden');
@@ -11717,6 +11730,7 @@
       customizeOverlayEl.classList.remove('hidden');
       crosshair.classList.remove('visible');
       interactPrompt.classList.remove('visible');
+      updateUIState();
       try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
     }
 
