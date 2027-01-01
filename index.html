@@ -1036,7 +1036,7 @@
     /* Bottom-Center 5-Second Dark Water Megalodon Warning Bar */
     #dark-water-bar {
       position: absolute;
-      bottom: 20px;
+      bottom: 108px;
       left: 50%;
       transform: translateX(-50%) translateY(10px);
       width: 310px;
@@ -9560,6 +9560,26 @@
         return;
       }
 
+      const inHeli = !!(currentScene.heli && currentScene.heli.seatIndex >= 0);
+      const inJeep = !!(currentScene.jeep && currentScene.jeep.seatIndex >= 0);
+      const activeAtv = (typeof getActiveAtv === 'function') ? getActiveAtv() : null;
+      if (inHeli) {
+        player.inDarkWater = false;
+        if (mega.darkTimer > 0 && !mega.active) {
+          mega.darkTimer = 0;
+          darkWaterBar.classList.remove('visible');
+        }
+        return;
+      }
+      if (inJeep) {
+        const j = currentScene.jeep;
+        player.inDarkWater = !!currentScene.isDarkWater(j.x, j.z);
+        player.x = j.x; player.z = j.z;
+      } else if (activeAtv) {
+        player.inDarkWater = !!currentScene.isDarkWater(activeAtv.x, activeAtv.z);
+        player.x = activeAtv.x; player.z = activeAtv.z;
+      }
+
       if (mega.active) {
         mega.attackTime += dt;
         const sinY = Math.sin(mega.yaw), cosY = Math.cos(mega.yaw);
@@ -9586,8 +9606,15 @@
         if (mega.attackTime >= 0.38 && !biteFlash.classList.contains('visible')) {
           biteFlash.classList.add('visible');
         }
-        // After Megalodon has sunk back down (screen still black), teleport to respawn & fade back to normal!
+        // After Megalodon has sunk back down (screen still black), dismount if in vehicle & teleport to respawn!
         if (mega.attackTime >= 2.05) {
+          if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) currentScene.jeep.seatIndex = -1;
+          if (currentScene.heli && currentScene.heli.seatIndex >= 0) currentScene.heli.seatIndex = -1;
+          if (currentScene.atvs) {
+            for (const a of currentScene.atvs) { if (a.seated) a.seated = false; }
+          }
+          const mf = document.getElementById('jeep-mirror-frame');
+          if (mf) mf.style.display = 'none';
           spawnPlayerInScene(currentScene);
         }
         return;
@@ -12556,7 +12583,6 @@
         worldTime += dt;
         if (!inJeep && !inHeli && !inAtv) {
           updatePlayer(dt);
-          updateDarkWaterAndMegalodon(dt);
         } else {
           // Sprint stamina always refills while riding or driving ANY vehicle!
           player.stamina = Math.min(100, (player.stamina !== undefined ? player.stamina : 100) + STAMINA_REGEN * dt);
@@ -12569,6 +12595,7 @@
         updateJeep(dt);
         updateHeli(dt);
         updateAtvs(dt);
+        updateDarkWaterAndMegalodon(dt);
         updateBasketball(dt);
       }
 
