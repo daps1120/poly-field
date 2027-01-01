@@ -7726,6 +7726,30 @@
         }
       }
 
+      // Remote multiplayer players (so everyone can find each other!)
+      if (typeof mpRemotes !== 'undefined' && mpRemotes && mpRemotes.size > 0 && currentScene) {
+        minimapCtx.font = 'bold 10px system-ui, sans-serif';
+        minimapCtx.textAlign = 'center';
+        for (const r of mpRemotes.values()) {
+          if (r.sceneId !== currentScene.id) continue;
+          const rx = (((r.tx !== undefined ? r.tx : r.x) + half) / (half * 2)) * size;
+          const rz = (((r.tz !== undefined ? r.tz : r.z) + half) / (half * 2)) * size;
+          minimapCtx.fillStyle = '#4ad8ff';
+          minimapCtx.strokeStyle = '#0c1622';
+          minimapCtx.lineWidth = 1.5;
+          minimapCtx.beginPath();
+          minimapCtx.arc(rx, rz, 4.2, 0, Math.PI * 2);
+          minimapCtx.fill();
+          minimapCtx.stroke();
+          minimapCtx.fillStyle = '#e8fbff';
+          minimapCtx.strokeStyle = 'rgba(0,0,0,0.8)';
+          minimapCtx.lineWidth = 2.6;
+          const lbl = `P${r.slot || 2}`;
+          minimapCtx.strokeText(lbl, rx, rz - 7);
+          minimapCtx.fillText(lbl, rx, rz - 7);
+        }
+      }
+
       // Player position marker & facing arrow
       const px = ((player.x + half) / (half * 2)) * size;
       const py = ((player.z + half) / (half * 2)) * size;
@@ -10006,6 +10030,30 @@
       ipadMapCtx.lineWidth = 1.5;
       ipadMapCtx.fillRect(bx - 5, bz - 5, 10, 10);
       ipadMapCtx.strokeRect(bx - 5, bz - 5, 10, 10);
+
+      // Remote multiplayer players (so everyone can find each other on the iPad map!)
+      if (typeof mpRemotes !== 'undefined' && mpRemotes && mpRemotes.size > 0 && currentScene) {
+        ipadMapCtx.font = 'bold 10px system-ui, sans-serif';
+        ipadMapCtx.textAlign = 'center';
+        for (const r of mpRemotes.values()) {
+          if (r.sceneId !== currentScene.id) continue;
+          const rx = (((r.tx !== undefined ? r.tx : r.x) + half) / (half * 2)) * size;
+          const rz = (((r.tz !== undefined ? r.tz : r.z) + half) / (half * 2)) * size;
+          ipadMapCtx.fillStyle = '#4ad8ff';
+          ipadMapCtx.strokeStyle = '#0c1622';
+          ipadMapCtx.lineWidth = 1.4;
+          ipadMapCtx.beginPath();
+          ipadMapCtx.arc(rx, rz, 4.2, 0, Math.PI * 2);
+          ipadMapCtx.fill();
+          ipadMapCtx.stroke();
+          ipadMapCtx.fillStyle = '#e8fbff';
+          ipadMapCtx.strokeStyle = 'rgba(0,0,0,0.82)';
+          ipadMapCtx.lineWidth = 2.6;
+          const lbl = `P${r.slot || 2}`;
+          ipadMapCtx.strokeText(lbl, rx, rz - 7);
+          ipadMapCtx.fillText(lbl, rx, rz - 7);
+        }
+      }
 
       // Clean Player marker + facing arrow (NO coordinates, code, or math!)
       const px = ((player.x + half) / (half * 2)) * size;
