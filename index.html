@@ -5547,16 +5547,17 @@
       // -----------------------------------------------------------------------
       // 14. DIATRYMA (Giant Low-Poly Prehistoric Terror Bird — Taupe + Red Hooked Beak)
       // -----------------------------------------------------------------------
-      function buildDiatryma() {
+      function buildDiatryma(variant = 0) {
         const b = new MeshBatch(textures.flatWhite);
-        const taupe   = [0.50, 0.43, 0.39];
-        const taupeLt = [0.74, 0.67, 0.61];
-        const taupeDk = [0.30, 0.25, 0.22];
-        const crestDk = [0.16, 0.14, 0.13];
-        const beakRed = [0.92, 0.20, 0.18];
-        const beakDk  = [0.68, 0.11, 0.12];
+        const isCanyonVar = (variant === 1);
+        const taupe   = isCanyonVar ? [0.76, 0.46, 0.24] : [0.50, 0.43, 0.39];
+        const taupeLt = isCanyonVar ? [0.94, 0.78, 0.48] : [0.74, 0.67, 0.61];
+        const taupeDk = isCanyonVar ? [0.52, 0.28, 0.14] : [0.30, 0.25, 0.22];
+        const crestDk = isCanyonVar ? [0.30, 0.16, 0.10] : [0.16, 0.14, 0.13];
+        const beakRed = isCanyonVar ? [0.96, 0.62, 0.14] : [0.92, 0.20, 0.18];
+        const beakDk  = isCanyonVar ? [0.72, 0.36, 0.08] : [0.68, 0.11, 0.12];
         const mouthDk = [0.32, 0.08, 0.10];
-        const legCol  = [0.56, 0.32, 0.26];
+        const legCol  = isCanyonVar ? [0.64, 0.34, 0.18] : [0.56, 0.32, 0.26];
         const clawDk  = [0.14, 0.12, 0.12];
 
         // Tapered tail base -> chunky avian torso -> graceful S-curved neck -> angular head
@@ -5638,12 +5639,13 @@
       // -----------------------------------------------------------------------
       // 15. EDMONTOSAURUS (Low-Poly Sage Duck-Billed Hadrosaur — Tan Ridge & Belly)
       // -----------------------------------------------------------------------
-      function buildEdmontosaurus() {
+      function buildEdmontosaurus(variant = 0) {
         const b = new MeshBatch(textures.flatWhite);
-        const sage   = [0.46, 0.56, 0.51];
-        const sageDk = [0.34, 0.42, 0.38];
-        const tan    = [0.70, 0.61, 0.38];
-        const bill   = [0.62, 0.64, 0.62];
+        const isCanyonVar = (variant === 1);
+        const sage   = isCanyonVar ? [0.76, 0.36, 0.24] : [0.46, 0.56, 0.51];
+        const sageDk = isCanyonVar ? [0.54, 0.22, 0.14] : [0.34, 0.42, 0.38];
+        const tan    = isCanyonVar ? [0.95, 0.80, 0.44] : [0.70, 0.61, 0.38];
+        const bill   = isCanyonVar ? [0.84, 0.72, 0.52] : [0.62, 0.64, 0.62];
         const claw   = [0.20, 0.22, 0.20];
         const mouth  = [0.58, 0.18, 0.24];
         const tongue = [0.96, 0.44, 0.56];
@@ -5726,8 +5728,10 @@
             plesiosaurus: buildPlesiosaurus(),
             mosasaurus: buildMosasaurus(),
             pteranodon: buildPteranodon(),
-            diatryma: buildDiatryma(),
-            edmontosaurus: buildEdmontosaurus()
+            diatryma: buildDiatryma(0),
+            diatryma_canyon: buildDiatryma(1),
+            edmontosaurus: buildEdmontosaurus(0),
+            edmontosaurus_canyon: buildEdmontosaurus(1)
           };
         }
       };
@@ -5817,13 +5821,23 @@
       const forestNoise = makeNoise2D(seed ^ 0x5f3759df);
       const randWorld = mulberry32(seed);
 
-      // Level 2 Amber Canyon: guaranteed winding shallow river meandering across the island!
+      // Level 2 Amber Canyon: ALWAYS guarantee at least 1 winding shallow river (and randomly add a 2nd!)
       const riverPhase = randWorld() * Math.PI * 2;
+      const riverOffset = (randWorld() - 0.5) * 160.0;
+      const hasSecondRiver = randWorld() < 0.5;
+      const river2Phase = randWorld() * Math.PI * 2;
+      const river2Offset = (randWorld() < 0.5 ? -1 : 1) * (180.0 + randWorld() * 160.0);
       function riverCenterX(z) {
-        return Math.sin(z * 0.0038 + riverPhase) * 210.0 + Math.cos(z * 0.0021 - riverPhase * 0.6) * 85.0;
+        return riverOffset + Math.sin(z * 0.0038 + riverPhase) * 210.0 + Math.cos(z * 0.0021 - riverPhase * 0.6) * 85.0;
+      }
+      function river2CenterZ(x) {
+        return river2Offset + Math.sin(x * 0.0036 + river2Phase) * 170.0 + Math.cos(x * 0.0022 + river2Phase * 0.5) * 70.0;
       }
       function riverDist(x, z) {
-        return Math.abs(x - riverCenterX(z));
+        const d1 = Math.abs(x - riverCenterX(z));
+        if (!hasSecondRiver) return d1;
+        const d2 = Math.abs(z - river2CenterZ(x));
+        return Math.min(d1, d2);
       }
 
       // Guaranteed Dense Forest Biome parameters: placed randomly in the island interior
@@ -6589,6 +6603,7 @@
         treeDots,
         worldTrees,
         berries: canyonBerries,
+        isInRiver: (x, z) => isCanyon && Math.hypot(x / TERRAIN_HALF, z / TERRAIN_HALF) < 0.80 && riverDist(x, z) < 88.0,
         isDarkWater: (x, z) => boatObj.isOnBoat(x, z) ? false : isDarkWaterAt(x, z),
         boat: boatObj,
         jeep: (!window.__missionLoadout || window.__missionLoadout.bringCar) ? {
@@ -7101,6 +7116,10 @@
           spawnDinoInFrontOfPlayer(grp.spec, wx, wz, 'random');
           const d = scene.dinos[scene.dinos.length - 1];
           if (d) {
+            if (scene.id === 'level2') {
+              if (grp.spec.num === 13 && sharedDinoMeshes.diatryma_canyon) d.mesh = sharedDinoMeshes.diatryma_canyon;
+              if (grp.spec.num === 14 && sharedDinoMeshes.edmontosaurus_canyon) d.mesh = sharedDinoMeshes.edmontosaurus_canyon;
+            }
             d.yaw = Math.random() * Math.PI * 2;
             d.animState = Math.random() < 0.65 ? 'walk' : 'idle';
             d.stateTimer = 2.0 + Math.random() * 5.0;
@@ -7235,29 +7254,62 @@
       const img = ctx.createImageData(size, size);
       const data = img.data;
       const half = scene.terrainHalf;
+      const isCanyon = (scene.theme === 'canyon' || scene.id === 'level2');
 
       for (let py = 0; py < size; py++) {
         const wz = -half + (py / (size - 1)) * (half * 2);
         for (let px = 0; px < size; px++) {
           const wx = -half + (px / (size - 1)) * (half * 2);
           const h = scene.sampleNormHeight(wx, wz);
+          const inRiver = isCanyon && scene.isInRiver && scene.isInRiver(wx, wz);
           let r, g, b;
-          if (h < TERRAIN_BANDS.DARK_WATER) {
-            const s = 0.65 + (h / TERRAIN_BANDS.DARK_WATER) * 0.35;
-            r = Math.round(12 * s); g = Math.round(35 * s); b = Math.round(69 * s);
-          } else if (h < TERRAIN_BANDS.WATER) {
-            const s = (h - TERRAIN_BANDS.DARK_WATER) / (TERRAIN_BANDS.WATER - TERRAIN_BANDS.DARK_WATER);
-            r = Math.round(24 + s * 28); g = Math.round(115 + s * 55); b = Math.round(170 + s * 45);
-          } else if (h < TERRAIN_BANDS.SAND) {
-            r = 220; g = 196; b = 144;
-          } else if (h < TERRAIN_BANDS.GRASS) {
-            const s = 0.85 + ((h - TERRAIN_BANDS.SAND) / (TERRAIN_BANDS.GRASS - TERRAIN_BANDS.SAND)) * 0.25;
-            r = Math.round(72 * s); g = Math.round(176 * s); b = Math.round(66 * s);
-          } else if (h < TERRAIN_BANDS.FOOTHILLS) {
-            r = 58; g = 125; b = 56;
+          if (isCanyon) {
+            if (inRiver && h < TERRAIN_BANDS.WATER + 0.008) {
+              // Bright shallow turquoise canyon river
+              r = 72; g = 186; b = 212;
+            } else if (h < TERRAIN_BANDS.DARK_WATER) {
+              const s = 0.65 + (h / TERRAIN_BANDS.DARK_WATER) * 0.35;
+              r = Math.round(12 * s); g = Math.round(35 * s); b = Math.round(69 * s);
+            } else if (h < TERRAIN_BANDS.WATER) {
+              const s = (h - TERRAIN_BANDS.DARK_WATER) / (TERRAIN_BANDS.WATER - TERRAIN_BANDS.DARK_WATER);
+              r = Math.round(28 + s * 36); g = Math.round(120 + s * 60); b = Math.round(170 + s * 40);
+            } else if (h < TERRAIN_BANDS.SAND) {
+              // Warm sandy shore / riverbanks
+              r = 224; g = 178; b = 114;
+            } else if (h < TERRAIN_BANDS.GRASS) {
+              // Sunlit ochre canyon floor (NO green!)
+              const s = 0.88 + ((h - TERRAIN_BANDS.SAND) / (TERRAIN_BANDS.GRASS - TERRAIN_BANDS.SAND)) * 0.22;
+              r = Math.min(242, Math.round(206 * s));
+              g = Math.min(198, Math.round(142 * s));
+              b = Math.min(126, Math.round(80 * s));
+            } else if (h < TERRAIN_BANDS.FOOTHILLS) {
+              // Amber sandstone ridges & ledges
+              r = 186; g = 110; b = 56;
+            } else {
+              // High terracotta canyon mesas & cliffs
+              const s = 0.88 + ((h - TERRAIN_BANDS.FOOTHILLS) / 0.20) * 0.28;
+              r = Math.min(220, Math.round(162 * s));
+              g = Math.min(140, Math.round(82 * s));
+              b = Math.min(92, Math.round(44 * s));
+            }
           } else {
-            const s = 0.85 + ((h - TERRAIN_BANDS.FOOTHILLS) / 0.20) * 0.45;
-            r = Math.round(123 * s); g = Math.round(81 * s); b = Math.round(52 * s);
+            if (h < TERRAIN_BANDS.DARK_WATER) {
+              const s = 0.65 + (h / TERRAIN_BANDS.DARK_WATER) * 0.35;
+              r = Math.round(12 * s); g = Math.round(35 * s); b = Math.round(69 * s);
+            } else if (h < TERRAIN_BANDS.WATER) {
+              const s = (h - TERRAIN_BANDS.DARK_WATER) / (TERRAIN_BANDS.WATER - TERRAIN_BANDS.DARK_WATER);
+              r = Math.round(24 + s * 28); g = Math.round(115 + s * 55); b = Math.round(170 + s * 45);
+            } else if (h < TERRAIN_BANDS.SAND) {
+              r = 220; g = 196; b = 144;
+            } else if (h < TERRAIN_BANDS.GRASS) {
+              const s = 0.85 + ((h - TERRAIN_BANDS.SAND) / (TERRAIN_BANDS.GRASS - TERRAIN_BANDS.SAND)) * 0.25;
+              r = Math.round(72 * s); g = Math.round(176 * s); b = Math.round(66 * s);
+            } else if (h < TERRAIN_BANDS.FOOTHILLS) {
+              r = 58; g = 125; b = 56;
+            } else {
+              const s = 0.85 + ((h - TERRAIN_BANDS.FOOTHILLS) / 0.20) * 0.45;
+              r = Math.round(123 * s); g = Math.round(81 * s); b = Math.round(52 * s);
+            }
           }
           const idx = (py * size + px) * 4;
           data[idx] = r; data[idx + 1] = g; data[idx + 2] = b; data[idx + 3] = 255;
@@ -7953,7 +8005,11 @@
 
     btnNewSeed.addEventListener('click', (e) => {
       e.stopPropagation();
-      regenerateLevel1();
+      if (currentScene && currentScene.id === 'level2') {
+        regenerateLevel2();
+      } else {
+        regenerateLevel1();
+      }
       minimapOpen = true;
       isPlaying = false;
       updateUIState();
