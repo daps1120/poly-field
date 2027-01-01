@@ -2188,6 +2188,7 @@
       precision mediump float;
       uniform sampler2D uTex;
       uniform vec3 uFogColor;
+      uniform vec3 uTint;
 
       varying vec2 vUV;
       varying vec3 vColor;
@@ -2196,7 +2197,7 @@
       void main() {
         vec4 tex = texture2D(uTex, vUV);
         if (tex.a < 0.45) discard;
-        vec3 lit = tex.rgb * vColor;
+        vec3 lit = tex.rgb * vColor * uTint;
         vec3 finalCol = mix(lit, uFogColor, vFog);
         gl_FragColor = vec4(finalCol, 1.0);
       }
@@ -2273,7 +2274,8 @@
       uFogStart: gl.getUniformLocation(worldProg, 'uFogStart'),
       uFogRange: gl.getUniformLocation(worldProg, 'uFogRange'),
       uTex: gl.getUniformLocation(worldProg, 'uTex'),
-      uFogColor: gl.getUniformLocation(worldProg, 'uFogColor')
+      uFogColor: gl.getUniformLocation(worldProg, 'uFogColor'),
+      uTint: gl.getUniformLocation(worldProg, 'uTint')
     };
 
     const skyLoc = {
@@ -7148,6 +7150,106 @@
         return { x: boatX + 160, z: boatZ - 240 };
       }
 
+      if (scene.id === 'level2') {
+        function randomBossTint() {
+          return [
+            0.78 + Math.random() * 0.44,
+            0.76 + Math.random() * 0.42,
+            0.74 + Math.random() * 0.44
+          ];
+        }
+
+        // #10 Plesiosaurus (2 aquatic river bosses — strictly inside the canyon river!)
+        const spec10 = DINO_CATALOG.find(s => s.num === 10);
+        if (spec10) {
+          let placed10 = 0;
+          for (let t = 0; t < 1600 && placed10 < 2; t++) {
+            const wx = (Math.random() * 2 - 1) * (half * 0.85);
+            const wz = (Math.random() * 2 - 1) * (half * 0.85);
+            if (Math.hypot(wx - boatX, wz - boatZ) < 120) continue;
+            if (!scene.isInRiver || !scene.isInRiver(wx, wz)) continue;
+            const h = scene.sampleNormHeight(wx, wz);
+            if (h >= TERRAIN_BANDS.WATER - 0.004) continue;
+            spawnDinoInFrontOfPlayer(spec10, wx, wz, 'random');
+            const d = scene.dinos[scene.dinos.length - 1];
+            if (d) {
+              d.y = (scene.waterLevel !== undefined ? scene.waterLevel : 0) - 0.9;
+              d.curY = d.y;
+              d.yaw = Math.random() * Math.PI * 2;
+              d.targetYaw = d.yaw;
+              d.animState = 'walk';
+              d.stateTimer = 3.0 + Math.random() * 3.0;
+              d.isRiverBoss = true;
+              d.colorTint = randomBossTint();
+              d.waterBallCooldown = 1.8;
+              d.attackCooldown = 0;
+              d.patrolPhase = Math.random() * Math.PI * 2;
+              d.homeX = wx; d.homeZ = wz;
+            }
+            placed10++;
+          }
+        }
+
+        // #4 Triceratops (pair of 2, never near the boat >= 200m, random color shades!)
+        const spec4 = DINO_CATALOG.find(s => s.num === 4);
+        if (spec4) {
+          const spot = findDryGroupSpot(200);
+          const pairMembers = [];
+          for (let i = 0; i < 2; i++) {
+            const wx = spot.x + (i === 0 ? -5.8 : 5.8);
+            const wz = spot.z + (i === 0 ? -1.8 : 1.8);
+            spawnDinoInFrontOfPlayer(spec4, wx, wz, 'random');
+            const d = scene.dinos[scene.dinos.length - 1];
+            if (d) {
+              d.yaw = Math.random() * Math.PI * 2;
+              d.targetYaw = d.yaw;
+              d.animState = 'walk';
+              d.stateTimer = 2.5 + Math.random() * 3.5;
+              d.packId = 'trikePair';
+              d.packMembers = pairMembers;
+              d.colorTint = randomBossTint();
+              d.hitsTaken = 0;
+              d.angryTime = 0;
+              d.attackCooldown = 0;
+              d.rockThrowCooldown = 0;
+              d.homeX = spot.x; d.homeZ = spot.z;
+              pairMembers.push(d);
+            }
+          }
+        }
+
+        // #7 Iguanodon (family of 3, fast skittish herbivores, never near boat >= 180m!)
+        const spec7 = DINO_CATALOG.find(s => s.num === 7);
+        if (spec7) {
+          const spot = findDryGroupSpot(180);
+          const famMembers = [];
+          for (let i = 0; i < 3; i++) {
+            const ang = (i / 3) * Math.PI * 2;
+            const wx = spot.x + Math.cos(ang) * 6.0;
+            const wz = spot.z + Math.sin(ang) * 6.0;
+            spawnDinoInFrontOfPlayer(spec7, wx, wz, 'random');
+            const d = scene.dinos[scene.dinos.length - 1];
+            if (d) {
+              d.yaw = Math.random() * Math.PI * 2;
+              d.targetYaw = d.yaw;
+              d.animState = 'walk';
+              d.stateTimer = 2.5 + Math.random() * 3.5;
+              d.packId = 'iguanFam';
+              d.packMembers = famMembers;
+              d.colorTint = randomBossTint();
+              d.hitsTaken = 0;
+              d.angryTime = 0;
+              d.attackCooldown = 0;
+              d.homeX = spot.x; d.homeZ = spot.z;
+              famMembers.push(d);
+            }
+          }
+        }
+
+        currentScene = prevScene;
+        return;
+      }
+
       if (scene.id !== 'level1') {
         currentScene = prevScene;
         return;
@@ -7846,6 +7948,7 @@
       if (Array.isArray(firedDarts)) firedDarts.length = 0;
       if (Array.isArray(flyingTrees)) flyingTrees.length = 0;
       if (Array.isArray(thrownRocks)) thrownRocks.length = 0;
+      if (Array.isArray(waterBalls)) waterBalls.length = 0;
       adsHeld = false;
       wheelHoldTime = 0;
       for (const k in keys) keys[k] = false;
@@ -10535,12 +10638,15 @@
     })();
     const thrownRocks = [];
 
-    function launchRockProjectile(d, targetHeli) {
-      if (!targetHeli || !isMissionScene(currentScene)) return;
+    function launchRockProjectile(d, targetPos) {
+      if (!targetPos || !isMissionScene(currentScene)) return;
       const sx = d.x, sy = d.y + Math.max(1.8, (d.colH || 2.5) * 0.65), sz = d.z;
-      const dx = targetHeli.x - sx;
-      const dy = (targetHeli.y + 1.8) - sy;
-      const dz = targetHeli.z - sz;
+      const tx = targetPos.x;
+      const ty = (targetPos.y !== undefined ? targetPos.y : 0) + 1.4;
+      const tz = targetPos.z;
+      const dx = tx - sx;
+      const dy = ty - sy;
+      const dz = tz - sz;
       const dist = Math.hypot(dx, dy, dz) || 1;
       const g = 18.0;
       const flightTime = Math.max(0.65, Math.min(2.6, dist / 34.0));
@@ -10579,11 +10685,115 @@
             continue;
           }
         }
+        if (!r.hit && currentScene.jeep && currentScene.jeep.seatIndex >= 0) {
+          const j = currentScene.jeep;
+          if (Math.hypot(r.x - j.x, r.y - (j.y + 1.6), r.z - j.z) <= 3.1) {
+            r.hit = true;
+            damageVehicle(j, 'jeep', 28);
+            thrownRocks.splice(i, 1);
+            continue;
+          }
+        }
+        if (!r.hit && currentScene.atvs) {
+          let hitAtv = false;
+          for (const a of currentScene.atvs) {
+            if (a.seated && Math.hypot(r.x - a.x, r.y - (a.y + 1.1), r.z - a.z) <= 2.3) {
+              r.hit = true; hitAtv = true;
+              damageVehicle(a, 'atv', 32);
+              break;
+            }
+          }
+          if (hitAtv) { thrownRocks.splice(i, 1); continue; }
+        }
+        if (!r.hit && Math.hypot(r.x - player.x, r.y - (player.y + 1.0), r.z - player.z) <= 1.65) {
+          r.hit = true;
+          applyPlayerDamage(25);
+          thrownRocks.splice(i, 1);
+          continue;
+        }
         const gy = currentScene.groundHeight(r.x, r.z);
         if (r.y <= gy + 0.45) {
           r.y = gy + 0.45;
           r.vx *= 0.4; r.vz *= 0.4; r.vy = 0;
           r.vrx *= 0.3; r.vrz *= 0.3;
+        }
+      }
+    }
+
+    // Shared low-poly glowing turquoise water ball projectile for #10 Plesiosaurus!
+    const waterBallMesh = (() => {
+      const b = new MeshBatch(textures.flatWhite);
+      const c1 = [0.22, 0.78, 0.98];
+      const c2 = [0.68, 0.94, 1.00];
+      b.addBox(0, 0, 0, 1.15, 1.15, 1.15, c1, 1, 0.95);
+      b.addBox(0, 0, 0, 0.85, 0.85, 1.50, c2, 1, 0.98);
+      b.addBox(0, 0, 0, 1.45, 0.75, 0.75, c1, 1, 0.92);
+      b.upload();
+      return b;
+    })();
+    const waterBalls = [];
+
+    function launchWaterBall(d, targetPos) {
+      if (!targetPos || !isMissionScene(currentScene)) return;
+      const sx = d.x + Math.sin(d.yaw || 0) * ((d.colR || 2.0) * 0.9);
+      const sy = d.y + Math.max(2.6, (d.colH || 4.0) * 0.78);
+      const sz = d.z + Math.cos(d.yaw || 0) * ((d.colR || 2.0) * 0.9);
+      const dx = targetPos.x - sx;
+      const dy = ((targetPos.y !== undefined ? targetPos.y : 0) + 1.2) - sy;
+      const dz = targetPos.z - sz;
+      const dist = Math.hypot(dx, dy, dz) || 1;
+      const spd = 21.0; // Normal slow speed so players can see it coming and react/dodge!
+      waterBalls.push({
+        x: sx, y: sy, z: sz,
+        vx: (dx / dist) * spd,
+        vy: (dy / dist) * spd + Math.min(2.2, dist * 0.03),
+        vz: (dz / dist) * spd,
+        rot: 0,
+        life: 6.5,
+        hit: false
+      });
+      if (waterBalls.length > 18) waterBalls.shift();
+    }
+
+    function updateWaterBalls(dt) {
+      for (let i = waterBalls.length - 1; i >= 0; i--) {
+        const w = waterBalls[i];
+        w.life -= dt;
+        if (w.life <= 0) { waterBalls.splice(i, 1); continue; }
+        w.x += w.vx * dt;
+        w.y += w.vy * dt;
+        w.z += w.vz * dt;
+        w.vy -= 1.2 * dt; // Slight gentle arc
+        w.rot += dt * 4.5;
+        if (currentScene.heli && Math.hypot(w.x - currentScene.heli.x, w.y - (currentScene.heli.y + 1.8), w.z - currentScene.heli.z) <= 3.8) {
+          damageVehicle(currentScene.heli, 'heli', 18);
+          waterBalls.splice(i, 1);
+          continue;
+        }
+        if (currentScene.jeep && currentScene.jeep.seatIndex >= 0 && Math.hypot(w.x - currentScene.jeep.x, w.y - (currentScene.jeep.y + 1.5), w.z - currentScene.jeep.z) <= 3.0) {
+          damageVehicle(currentScene.jeep, 'jeep', 18);
+          waterBalls.splice(i, 1);
+          continue;
+        }
+        if (currentScene.atvs) {
+          let hitAtv = false;
+          for (const a of currentScene.atvs) {
+            if (a.seated && Math.hypot(w.x - a.x, w.y - (a.y + 1.1), w.z - a.z) <= 2.3) {
+              hitAtv = true;
+              damageVehicle(a, 'atv', 20);
+              break;
+            }
+          }
+          if (hitAtv) { waterBalls.splice(i, 1); continue; }
+        }
+        if (Math.hypot(w.x - player.x, w.y - (player.y + 1.0), w.z - player.z) <= 1.75) {
+          applyPlayerDamage(18);
+          waterBalls.splice(i, 1);
+          continue;
+        }
+        const gy = currentScene.groundHeight(w.x, w.z);
+        if (w.y < gy - 0.3) {
+          waterBalls.splice(i, 1);
         }
       }
     }
@@ -10769,7 +10979,7 @@
       if (moneyValueEl) moneyValueEl.textContent = total.toLocaleString();
     }
 
-    const LEVEL2_DINO_LIST = [13, 14];
+    const LEVEL2_DINO_LIST = [13, 14, 10, 4, 7];
     function renderLevelDinoIcons() {
       const renderInto = (elId, nums) => {
         const el = document.getElementById(elId);
@@ -11444,16 +11654,60 @@
               const wakeDmg = window.__instantSleepCheat ? 100.0
                 : ((dino.num === 13 || dino.num === 14) ? 36.0
                 : (dino.num === 8 ? 5.2
-                : ((dino.num === 3 || dino.num === 5) ? 2.9 : 20.0)));
+                : ((dino.num === 3 || dino.num === 5) ? 2.9
+                : ((dino.num === 10 || dino.num === 4 || dino.num === 7) ? 2.0 : 20.0))));
               dino.wake = Math.max(0, (dino.wake !== undefined ? dino.wake : 100) - wakeDmg);
               dino.asleep = (dino.wake < 30);
               dino.hitsTaken = (dino.hitsTaken || 0) + 1;
               dino.provoked = true;
               if (!dino.asleep) {
-                if (dino.num === 14) {
-                  // Basic herbivore: always flees when attacked!
+                if (dino.num === 14 || dino.num === 7) {
+                  // Herbivores (#14 Edmontosaurus & #7 fast Iguanodon): prefer running away when attacked!
                   dino.animState = 'flee';
-                  dino.stateTimer = 10.0;
+                  dino.stateTimer = dino.num === 7 ? 12.0 : 10.0;
+                  if (dino.num === 7 && dino.packMembers) {
+                    for (const mate of dino.packMembers) {
+                      if (mate === dino || mate.asleep) continue;
+                      mate.provoked = true;
+                      mate.animState = 'flee';
+                      mate.stateTimer = 11.0;
+                    }
+                  }
+                } else if (dino.num === 10) {
+                  // #10 Plesiosaurus (aggressive river carnivore): only tries to flee when very close to sleep (<=38%)
+                  if (dino.wake <= 38) {
+                    dino.animState = 'flee';
+                    dino.stateTimer = 6.0;
+                  } else {
+                    dino.animState = 'riverBattle';
+                    dino.stateTimer = 8.0;
+                  }
+                } else if (dino.num === 4) {
+                  // #4 Triceratops: aggressive charger & rock thrower, flees when getting close to sleep / overwhelmed
+                  if (dino.wake < 42 || dino.hitsTaken >= 18) {
+                    dino.animState = 'flee';
+                    dino.stateTimer = 9.0;
+                  } else {
+                    const dP = Math.hypot(player.x - dino.x, player.z - dino.z);
+                    if (dP > 28 && (dino.rockThrowCooldown || 0) <= 0) {
+                      dino.animState = 'digRock';
+                      dino.stateTimer = 1.35;
+                    } else {
+                      dino.animState = 'charge';
+                      dino.stateTimer = 3.8;
+                    }
+                    dino.angryTime = 0;
+                  }
+                  if (dino.packMembers) {
+                    for (const mate of dino.packMembers) {
+                      if (mate === dino || mate.asleep) continue;
+                      mate.provoked = true;
+                      if (mate.animState !== 'charge' && mate.animState !== 'digRock' && mate.animState !== 'flee') {
+                        mate.animState = 'charge';
+                        mate.stateTimer = 3.8;
+                      }
+                    }
+                  }
                 } else if (dino.num === 13) {
                   // Basic small carnivore: bites when threatened, flees if bothered too much
                   if (dino.hitsTaken >= 2 || dino.wake < 55) {
@@ -11577,10 +11831,13 @@
       return -1;
     }
 
-    function drawBatch(batch, modelMat) {
+    const DEFAULT_TINT = [1.0, 1.0, 1.0];
+    function drawBatch(batch, modelMat, tint) {
       if (batch.vertexCount === 0) return;
       const stride = 11 * 4;
       gl.uniformMatrix4fv(worldLoc.uModel, false, modelMat);
+      const t = tint || DEFAULT_TINT;
+      if (worldLoc.uTint) gl.uniform3f(worldLoc.uTint, t[0], t[1], t[2]);
       gl.bindTexture(gl.TEXTURE_2D, batch.texture);
       gl.bindBuffer(gl.ARRAY_BUFFER, batch.buffer);
       gl.vertexAttribPointer(worldLoc.aPos, 3, gl.FLOAT, false, stride, 0);
@@ -11610,6 +11867,7 @@
       updateDarts(dt);
       updateFlyingTrees(dt);
       updateThrownRocks(dt);
+      updateWaterBalls(dt);
 
       if (damageFlashTimer > 0) {
         damageFlashTimer = Math.max(0, damageFlashTimer - dt);
@@ -12088,7 +12346,7 @@
               updateDinoWakeUI(d);
             }
           }
-          if (d.kind === 'land') {
+          if (d.kind === 'land' || d.isRiverBoss) {
             if (!d.animState) {
               d.animState = 'walk';
               d.stateTimer = 2.5 + Math.random() * 4.5;
@@ -12108,9 +12366,72 @@
               const dxP = player.x - d.x;
               const dzP = player.z - d.z;
               const distToPlayer = Math.hypot(dxP, dzP) || 0.001;
-              const isFighter = (d.num === 8 || d.num === 3 || d.num === 5);
+              const isFighter = (d.num === 8 || d.num === 3 || d.num === 5 || d.num === 4);
 
-              // Check if player is chasing in the airborne Helicopter
+              // #10 Plesiosaurus: strictly aquatic river boss!
+              if (d.num === 10) {
+                d.waterBallCooldown = Math.max(0, (d.waterBallCooldown || 0) - dt);
+                d.patrolPhase = (d.patrolPhase || 0) + dt * 0.85;
+                const waterLvl = (currentScene.waterLevel !== undefined) ? currentScene.waterLevel : 0;
+                const playerInWater = (player.y < waterLvl + 0.65) && (!currentScene.heli || currentScene.heli.seatIndex < 0);
+                const curWake = (d.wake !== undefined ? d.wake : 100);
+                const aggro10 = d.provoked || distToPlayer < 48.0;
+
+                if (aggro10) {
+                  d.provoked = true;
+                  if (curWake <= 38) {
+                    // Only flees when very close to falling asleep!
+                    d.targetYaw = Math.atan2(-dxP, -dzP);
+                    d.animState = 'flee';
+                  } else if (playerInWater && distToPlayer < 42.0) {
+                    // Chase and bite player in the water!
+                    d.targetYaw = Math.atan2(dxP, dzP);
+                    d.animState = 'bite';
+                    if (d.attackCooldown <= 0 && distToPlayer < (d.colR || 3.2) + 2.2) {
+                      applyPlayerDamage(24);
+                      d.attackCooldown = 1.6;
+                      player.vx += (dxP / distToPlayer) * 12.0;
+                      player.vz += (dzP / distToPlayer) * 12.0;
+                      player.vy = Math.max(player.vy, 3.8);
+                    }
+                  } else {
+                    // Player is on land/far away: slowly weave back & forth in the river and fire slow water balls!
+                    const toPlayerYaw = Math.atan2(dxP, dzP);
+                    d.targetYaw = toPlayerYaw;
+                    const strafeYaw = toPlayerYaw + Math.PI * 0.5;
+                    const strafeDir = Math.sin(d.patrolPhase);
+                    const wx = d.x + Math.sin(strafeYaw) * strafeDir * 4.2 * dt;
+                    const wz = d.z + Math.cos(strafeYaw) * strafeDir * 4.2 * dt;
+                    const wh = currentScene.sampleNormHeight ? currentScene.sampleNormHeight(wx, wz) : 0.25;
+                    const wInRiv = !currentScene.isInRiver || currentScene.isInRiver(wx, wz);
+                    if (wInRiv && wh < TERRAIN_BANDS.WATER - 0.002) {
+                      d.x = wx; d.z = wz;
+                    } else {
+                      d.patrolPhase += Math.PI * 0.6;
+                    }
+                    if (d.waterBallCooldown <= 0 && distToPlayer < 95.0) {
+                      const aimPos = (currentScene.heli && currentScene.heli.seatIndex >= 0) ? currentScene.heli
+                        : ((currentScene.jeep && currentScene.jeep.seatIndex >= 0) ? currentScene.jeep : player);
+                      launchWaterBall(d, aimPos);
+                      d.waterBallCooldown = 2.6 + Math.random() * 0.9;
+                    }
+                  }
+                }
+                d.y = waterLvl - 0.9;
+                // Keep drifting gently in water when biting or fleeing
+                if (d.animState === 'bite' || d.animState === 'flee') {
+                  const spd10 = d.animState === 'flee' ? 9.5 : 8.5;
+                  const nx10 = d.x + Math.sin(d.targetYaw) * spd10 * dt;
+                  const nz10 = d.z + Math.cos(d.targetYaw) * spd10 * dt;
+                  const nh10 = currentScene.sampleNormHeight ? currentScene.sampleNormHeight(nx10, nz10) : 0.25;
+                  const nInRiv = !currentScene.isInRiver || currentScene.isInRiver(nx10, nz10);
+                  if (nInRiv && nh10 < TERRAIN_BANDS.WATER - 0.002) {
+                    d.x = nx10; d.z = nz10;
+                  }
+                }
+              }
+
+              // Check if player is chasing in the airborne Helicopter (or far away vs #4 Triceratops!)
               const heliObj = currentScene.heli;
               const heliAirborne = !!(heliObj && heliObj.seatIndex >= 0 && heliObj.y > currentScene.groundHeight(heliObj.x, heliObj.z) + 2.8);
               if (isFighter && heliAirborne && d.animState !== 'digRock' && d.rockThrowCooldown <= 0 && distToPlayer < 130 && (d.provoked || distToPlayer < 75)) {
@@ -12118,6 +12439,28 @@
                 d.animState = 'digRock';
                 d.stateTimer = 1.35; // Clear ground-digging animation before throwing rock!
                 d.targetYaw = Math.atan2(dxP, dzP);
+              } else if (d.num === 4 && d.provoked && d.animState !== 'digRock' && d.animState !== 'flee' && d.rockThrowCooldown <= 0 && distToPlayer > 28 && distToPlayer < 110) {
+                // #4 Triceratops throws rocks on the ground whenever player is too far to catch up (foot, car, or heli!)
+                d.animState = 'digRock';
+                d.stateTimer = 1.35;
+                d.targetYaw = Math.atan2(dxP, dzP);
+              }
+
+              // #7 Iguanodon (non-aggressive fast herbivore): prefers to bolt away fast; defends if player gets too close (<5.5m)
+              if (d.num === 7) {
+                if (distToPlayer < 5.5 && !player.flying) {
+                  d.animState = 'bite';
+                  d.stateTimer = 2.0;
+                  if (d.attackCooldown <= 0) {
+                    applyPlayerDamage(14);
+                    d.attackCooldown = 1.5;
+                    player.vx += (dxP / distToPlayer) * 11.0;
+                    player.vz += (dzP / distToPlayer) * 11.0;
+                  }
+                } else if (d.animState !== 'flee' && distToPlayer < 18.0 && !player.flying) {
+                  d.animState = 'flee';
+                  d.stateTimer = 10.0;
+                }
               }
 
               // #14 Edmontosaurus (basic herbivore): runs away when player gets too close (<11m)
@@ -12133,13 +12476,13 @@
                 d.stateTimer = 3.5;
               }
 
-              // Proximity provocation for #8 Pachycephalosaurus (<14m) and #3 Stego / #5 Anky (<13m)
+              // Proximity provocation for #8 Pachy (<14m), #3 Stego / #5 Anky (<13m), and #4 Triceratops (<18m)
               if (isFighter && d.animState !== 'flee' && d.animState !== 'digRock' && d.animState !== 'charge' && d.animState !== 'tailSwing' && d.animState !== 'seekTree' && d.animState !== 'approachPlayer') {
-                const aggroDist = (d.num === 8) ? 14.0 : 13.0;
+                const aggroDist = (d.num === 8) ? 14.0 : (d.num === 4 ? 18.0 : 13.0);
                 if (distToPlayer < aggroDist && !player.flying) {
                   d.provoked = true;
                   d.angryTime = 0;
-                  if (d.num === 8) {
+                  if (d.num === 8 || d.num === 4) {
                     d.animState = 'charge';
                     d.stateTimer = 4.0;
                   } else if (distToPlayer <= (d.colR || 2.5) + 4.8) {
@@ -12157,12 +12500,12 @@
               d.stateTimer -= dt;
               if (d.stateTimer <= 0) {
                 if (d.animState === 'digRock') {
-                  if (heliObj) {
-                    launchRockProjectile(d, heliObj);
-                  }
+                  const rockTarget = heliAirborne ? heliObj
+                    : ((currentScene.jeep && currentScene.jeep.seatIndex >= 0) ? currentScene.jeep : player);
+                  launchRockProjectile(d, rockTarget);
                   d.rockThrowCooldown = 4.2 + Math.random() * 1.5;
-                  d.animState = 'walk';
-                  d.stateTimer = 2.0;
+                  d.animState = (d.num === 4 && distToPlayer <= 28) ? 'charge' : 'walk';
+                  d.stateTimer = 2.4;
                 } else if (d.animState === 'flee') {
                   if (distToPlayer > 68) {
                     // Calm down once far enough away from the player — return to eating/walking/regrouping!
@@ -12309,10 +12652,11 @@
               d.yaw = (d.yaw || 0) + dyaw * Math.min(1, dt * turnMult);
 
               const sc = Math.max(0.5, Math.min(2.2, d.scale || 1.0));
-              if (d.animState === 'walk' || d.animState === 'run' || d.animState === 'charge' || d.animState === 'bite' || d.animState === 'flee' || d.animState === 'approachPlayer' || d.animState === 'seekTree') {
+              if (d.num !== 10 && (d.animState === 'walk' || d.animState === 'run' || d.animState === 'charge' || d.animState === 'bite' || d.animState === 'flee' || d.animState === 'approachPlayer' || d.animState === 'seekTree')) {
                 const isFast = (d.animState === 'run' || d.animState === 'charge' || d.animState === 'bite' || d.animState === 'flee');
-                const baseSpeed = (d.animState === 'charge' ? 8.8 : (d.animState === 'bite' ? 6.8 : (isFast ? 7.2 : (d.animState === 'approachPlayer' || d.animState === 'seekTree' ? 3.8 : 2.5)))) * (0.72 + sc * 0.28);
-                const gaitFreq = d.animState === 'charge' ? 9.2 : (isFast ? 7.8 : (d.animState === 'approachPlayer' || d.animState === 'seekTree' ? 5.6 : 4.2));
+                const baseSpeed = (d.num === 7 && d.animState === 'flee') ? 18.5
+                  : ((d.animState === 'charge' ? 8.8 : (d.animState === 'bite' ? 6.8 : (isFast ? 7.2 : (d.animState === 'approachPlayer' || d.animState === 'seekTree' ? 3.8 : 2.5)))) * (0.72 + sc * 0.28));
+                const gaitFreq = (d.num === 7 && d.animState === 'flee') ? 12.2 : (d.animState === 'charge' ? 9.2 : (isFast ? 7.8 : (d.animState === 'approachPlayer' || d.animState === 'seekTree' ? 5.6 : 4.2)));
                 d.gaitPhase = (d.gaitPhase || 0) + dt * gaitFreq;
 
                 const fxD = Math.sin(d.yaw);
@@ -12445,7 +12789,7 @@
             const drawPitch = d.asleep ? 0 : animPitch;
             const drawYaw = d.asleep ? d.yaw : ((d.yaw || 0) + animYawOff);
             const mat = Mat4.trs(d.x, d.curY, d.z, drawPitch, drawYaw, d.sleepRoll, d.scale);
-            for (const p of d.mesh.parts) drawBatch(p.batch, mat);
+            for (const p of d.mesh.parts) drawBatch(p.batch, mat, d.colorTint);
             const isRoped = (currentScene.jeep && currentScene.jeep.ropeTarget === d) || (currentScene.heli && currentScene.heli.ropeTarget === d) || (currentScene.atvs && currentScene.atvs.some(a => a.ropeTarget === d));
             if (isRoped) {
               const wr = Math.max(0.75, (d.colR || 1.2) * 0.72);
@@ -12456,7 +12800,7 @@
             if (d.asleep) {
               d.sleepRoll = (d.sleepRoll || 0) + (Math.PI * 0.48 - (d.sleepRoll || 0)) * Math.min(1, dt * 4.5);
               const mat = Mat4.trs(d.curX, d.waterY, d.curZ, 0, d.yaw || 0, d.sleepRoll, d.scale);
-              for (const p of d.mesh.parts) drawBatch(p.batch, mat);
+              for (const p of d.mesh.parts) drawBatch(p.batch, mat, d.colorTint);
             } else {
               const ang = worldTime * d.speed + d.phase;
               const x = d.cx + Math.cos(ang) * d.orbitRx;
@@ -12471,7 +12815,7 @@
               d.curX = x; d.curY = d.waterY + bob; d.curZ = z; d.yaw = yaw;
 
               const mat = Mat4.trs(x, d.waterY + bob, z, pitch, yaw, roll, d.scale);
-              for (const p of d.mesh.parts) drawBatch(p.batch, mat);
+              for (const p of d.mesh.parts) drawBatch(p.batch, mat, d.colorTint);
             }
           } else if (d.kind === 'fly') {
             if (d.asleep) {
@@ -12757,11 +13101,18 @@
           drawBatch(flyingTreeMesh, tm);
         }
       }
-      // Pass 4D-3: Gray Medium-Sized Rock Projectiles (dug up & thrown by boss dinos at the Helicopter!)
+      // Pass 4D-3: Gray Medium-Sized Rock Projectiles (dug up & thrown by boss dinos!)
       if (thrownRocks.length > 0 && isMissionScene(currentScene)) {
         for (const r of thrownRocks) {
           const rm = Mat4.trs(r.x, r.y, r.z, r.rx, r.ry, r.rz, 1.0);
           drawBatch(thrownRockMesh, rm);
+        }
+      }
+      // Pass 4D-4: Glowing Turquoise Water Ball Projectiles (#10 Plesiosaurus river boss!)
+      if (waterBalls.length > 0 && isMissionScene(currentScene)) {
+        for (const w of waterBalls) {
+          const wm = Mat4.trs(w.x, w.y, w.z, w.rot, w.rot * 0.7, 0, 1.0);
+          drawBatch(waterBallMesh, wm);
         }
       }
 
