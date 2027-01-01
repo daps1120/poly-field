@@ -1347,6 +1347,22 @@
       <span id="ammo-cur">4</span><span style="color:#89a5bf;font-weight:600;"> / </span><span id="ammo-max">4</span>
     </div>
 
+    <div id="hotbar" style="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:21;display:none;gap:8px;pointer-events:none;">
+      <div class="hb-slot" data-slot="0" style="width:58px;height:58px;border-radius:10px;background:rgba(10,18,28,0.82);border:2px solid rgba(120,210,255,0.92);box-shadow:0 0 12px rgba(90,190,255,0.38);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f2f7ff;font-family:system-ui,sans-serif;position:relative;transition:border-color 0.12s,transform 0.12s;">
+        <span style="position:absolute;top:3px;left:6px;font-size:10px;font-weight:800;color:rgba(200,225,255,0.85);">1</span>
+        <span id="hb-slot-0-label" style="font-size:10px;font-weight:800;letter-spacing:0.2px;text-align:center;line-height:1.15;color:#cfeaff;">GUN<br>Lv.1</span>
+      </div>
+      <div class="hb-slot" data-slot="1" style="width:58px;height:58px;border-radius:10px;background:rgba(10,18,28,0.68);border:2px solid rgba(255,255,255,0.22);display:flex;flex-direction:column;align-items:center;justify-content:center;color:rgba(200,215,230,0.45);font-family:system-ui,sans-serif;position:relative;transition:border-color 0.12s,transform 0.12s;">
+        <span style="position:absolute;top:3px;left:6px;font-size:10px;font-weight:800;color:rgba(200,225,255,0.65);">2</span>
+      </div>
+      <div class="hb-slot" data-slot="2" style="width:58px;height:58px;border-radius:10px;background:rgba(10,18,28,0.68);border:2px solid rgba(255,255,255,0.22);display:flex;flex-direction:column;align-items:center;justify-content:center;color:rgba(200,215,230,0.45);font-family:system-ui,sans-serif;position:relative;transition:border-color 0.12s,transform 0.12s;">
+        <span style="position:absolute;top:3px;left:6px;font-size:10px;font-weight:800;color:rgba(200,225,255,0.65);">3</span>
+      </div>
+      <div class="hb-slot" data-slot="3" style="width:58px;height:58px;border-radius:10px;background:rgba(10,18,28,0.68);border:2px solid rgba(255,255,255,0.22);display:flex;flex-direction:column;align-items:center;justify-content:center;color:rgba(200,215,230,0.45);font-family:system-ui,sans-serif;position:relative;transition:border-color 0.12s,transform 0.12s;">
+        <span style="position:absolute;top:3px;left:6px;font-size:10px;font-weight:800;color:rgba(200,225,255,0.65);">4</span>
+      </div>
+    </div>
+
     <div id="damage-flash" style="position:fixed;inset:0;z-index:18;background:radial-gradient(circle, rgba(255,40,40,0) 40%, rgba(220,25,25,0.68) 100%);opacity:0;pointer-events:none;transition:opacity 0.22s ease;"></div>
 
     <div id="dark-water-bar" aria-live="assertive">
@@ -1511,7 +1527,8 @@
           <div class="spawner-header">
             <span class="spawner-title">Spawn a Dinosaur</span>
             <div class="spawner-actions">
-              <button class="spawner-small-btn" id="btn-spawn-all-dinos" style="background:rgba(46,160,67,0.28);border-color:rgba(100,235,120,0.5);color:#b7ffbe;">Spawn All</button>
+              <button class="spawner-small-btn" id="btn-spawn-all-dinos" style="background:rgba(46,160,67,0.28);border-color:rgba(100,235,120,0.5);color:#b7ffbe;">Spawn All (Min)</button>
+              <button class="spawner-small-btn" id="btn-spawn-all-dinos-max" style="background:rgba(210,140,35,0.30);border-color:rgba(255,195,90,0.55);color:#ffe4a8;">Spawn All (Max)</button>
               <button class="spawner-small-btn danger" id="btn-clear-dinos">Clear All</button>
               <button class="spawner-small-btn" id="btn-spawner-back">&larr; Back</button>
             </div>
@@ -3737,7 +3754,6 @@
       const oliveRim = [0.42, 0.45, 0.30];
       const tireBlk  = [0.14, 0.14, 0.15];
       const metalDk  = [0.24, 0.26, 0.28];
-      const glassLt  = [0.68, 0.84, 0.94];
       const lampWht  = [0.98, 0.98, 0.92];
       const seatTan  = [0.46, 0.42, 0.30];
       const ropeCol  = [0.80, 0.68, 0.42];
@@ -3745,69 +3761,70 @@
 
       function buildBody() {
         const b = new MeshBatch(textures.flatWhite);
-        // Chassis floor & bumpers (length ~5.2m along Z, width ~2.3m along X; front is -Z)
-        b.addBox(0, 0.62,  0.0, 2.05, 0.24, 4.95, oliveDk, 1, 0.78);
-        b.addBox(0, 0.68, -2.55, 2.20, 0.22, 0.28, olive, 1, 0.82); // Front bumper
-        b.addBox(0, 0.68,  2.55, 2.20, 0.22, 0.28, olive, 1, 0.82); // Rear bumper
+        // Roomy full-size Safari Jeep (~6.8m long along Z, ~3.1m wide along X; front is -Z)
+        b.addBox(0, 0.82,  0.0, 2.76, 0.30, 6.60, oliveDk, 1, 0.78);
+        b.addBox(0, 0.90, -3.40, 2.98, 0.28, 0.36, olive, 1, 0.82); // Front bumper
+        b.addBox(0, 0.90,  3.40, 2.98, 0.28, 0.36, olive, 1, 0.82); // Rear bumper
 
         // Hood & Engine Bay (front -Z)
-        b.addBox(0, 1.15, -1.55, 1.72, 0.82, 1.75, olive, 1, 0.84);
-        b.addBox(0, 1.59, -1.50, 0.92, 0.10, 1.10, oliveDk, 1, 0.88); // Raised hood vent
-        // Vertical grille slats on front face
+        b.addBox(0, 1.48, -2.08, 2.30, 1.04, 2.30, olive, 1, 0.84);
+        b.addBox(0, 2.04, -2.00, 1.24, 0.12, 1.42, oliveDk, 1, 0.88);
         for (let i = -3; i <= 3; i++) {
-          b.addBox(i * 0.18, 1.12, -2.44, 0.06, 0.54, 0.08, metalDk, 1, 0.82);
+          b.addBox(i * 0.24, 1.46, -3.26, 0.08, 0.70, 0.10, metalDk, 1, 0.82);
         }
         // Round glowing headlights
-        b.addBox(-0.68, 1.24, -2.44, 0.28, 0.28, 0.08, lampWht, 1, 0.95);
-        b.addBox( 0.68, 1.24, -2.44, 0.28, 0.28, 0.08, lampWht, 1, 0.95);
+        b.addBox(-0.90, 1.62, -3.26, 0.38, 0.38, 0.10, lampWht, 1, 0.95);
+        b.addBox( 0.90, 1.62, -3.26, 0.38, 0.38, 0.10, lampWht, 1, 0.95);
 
         // Flared front & rear fenders
-        b.addBox(-1.08, 1.18, -1.55, 0.42, 0.12, 1.65, olive, 1, 0.86);
-        b.addBox( 1.08, 1.18, -1.55, 0.42, 0.12, 1.65, olive, 1, 0.86);
-        b.addBox(-1.08, 1.14,  1.50, 0.40, 0.12, 1.55, olive, 1, 0.86);
-        b.addBox( 1.08, 1.14,  1.50, 0.40, 0.12, 1.55, olive, 1, 0.86);
+        b.addBox(-1.46, 1.54, -2.08, 0.56, 0.16, 2.15, olive, 1, 0.86);
+        b.addBox( 1.46, 1.54, -2.08, 0.56, 0.16, 2.15, olive, 1, 0.86);
+        b.addBox(-1.46, 1.50,  2.00, 0.54, 0.16, 2.05, olive, 1, 0.86);
+        b.addBox( 1.46, 1.50,  2.00, 0.54, 0.16, 2.05, olive, 1, 0.86);
 
-        // Side tub walls & rear tailgate
-        b.addBox(-0.98, 1.08,  0.48, 0.16, 0.78, 3.85, olive, 1, 0.82);
-        b.addBox( 0.98, 1.08,  0.48, 0.16, 0.78, 3.85, olive, 1, 0.82);
-        b.addBox( 0.00, 1.08,  2.38, 2.08, 0.78, 0.18, olive, 1, 0.82);
+        // Side tub walls & rear tailgate (comfortable waist height so sightlines are wide open!)
+        b.addBox(-1.32, 1.38,  0.64, 0.22, 0.92, 5.10, olive, 1, 0.82);
+        b.addBox( 1.32, 1.38,  0.64, 0.22, 0.92, 5.10, olive, 1, 0.82);
+        b.addBox( 0.00, 1.38,  3.16, 2.82, 0.92, 0.22, olive, 1, 0.82);
 
-        // Flat split windshield frame + glass
-        b.addBox(-0.94, 2.02, -0.62, 0.10, 0.95, 0.10, olive, 1, 0.86);
-        b.addBox( 0.94, 2.02, -0.62, 0.10, 0.95, 0.10, olive, 1, 0.86);
-        b.addBox( 0.00, 2.02, -0.62, 0.08, 0.92, 0.09, olive, 1, 0.86);
-        b.addBox( 0.00, 2.48, -0.62, 1.98, 0.10, 0.10, olive, 1, 0.88);
-        b.addBox( 0.00, 1.58, -0.62, 1.98, 0.10, 0.10, olive, 1, 0.86);
-        b.addBox(-0.46, 2.02, -0.62, 0.82, 0.82, 0.03, glassLt, 1, 0.95);
-        b.addBox( 0.46, 2.02, -0.62, 0.82, 0.82, 0.03, glassLt, 1, 0.95);
-        // Side mirror on driver side
-        b.addBox(-1.12, 1.78, -0.58, 0.04, 0.36, 0.04, metalDk, 1, 0.85);
-        b.addBox(-1.18, 1.98, -0.58, 0.16, 0.18, 0.06, metalDk, 1, 0.90);
+        // OPEN, CLEAR split windshield frame (NO opaque glass slabs blocking view!)
+        b.addBox(-1.26, 2.66, -0.82, 0.12, 1.30, 0.12, olive, 1, 0.86);
+        b.addBox( 1.26, 2.66, -0.82, 0.12, 1.30, 0.12, olive, 1, 0.86);
+        b.addBox( 0.00, 2.66, -0.82, 0.08, 1.26, 0.10, olive, 1, 0.86);
+        b.addBox( 0.00, 3.30, -0.82, 2.66, 0.12, 0.12, olive, 1, 0.88);
+        b.addBox( 0.00, 2.04, -0.82, 2.66, 0.12, 0.12, olive, 1, 0.86);
+
+        // Driver side mirror
+        b.addBox(-1.50, 2.34, -0.78, 0.05, 0.44, 0.05, metalDk, 1, 0.85);
+        b.addBox(-1.58, 2.60, -0.78, 0.22, 0.24, 0.08, metalDk, 1, 0.90);
 
         // Steering wheel column (front-left driver seat)
-        b.addBox(-0.52, 1.38, -0.35, 0.10, 0.42, 0.10, metalDk, 1, 0.84);
-        b.addBox(-0.52, 1.60, -0.18, 0.42, 0.42, 0.08, tireBlk, 1, 0.88);
+        b.addBox(-0.68, 1.78, -0.46, 0.12, 0.56, 0.12, metalDk, 1, 0.84);
+        b.addBox(-0.68, 2.06, -0.22, 0.56, 0.56, 0.10, tireBlk, 1, 0.88);
 
-        // 4 Distinct Seats (front-left Driver, front-right Passenger, rear-left Passenger, rear-right Turret seat)
-        for (const [sx, sz] of [[-0.50, 0.18], [0.50, 0.18], [-0.50, 1.38], [0.50, 1.38]]) {
-          b.addBox(sx, 0.92, sz, 0.68, 0.22, 0.62, seatTan, 1, 0.84);
-          b.addBox(sx, 1.30, sz + 0.26, 0.68, 0.58, 0.14, seatTan, 1, 0.86);
+        // 4 Spacious Seats
+        for (const [sx, sz] of [[-0.68, 0.24], [0.68, 0.24], [-0.68, 1.80], [0.68, 1.80]]) {
+          b.addBox(sx, 1.18, sz, 0.92, 0.28, 0.82, seatTan, 1, 0.84);
+          b.addBox(sx, 1.66, sz + 0.34, 0.92, 0.72, 0.18, seatTan, 1, 0.86);
         }
 
-        // Turret pedestal post in rear cargo bed
-        b.addCylinder(0, 0.74, 1.95, 0.14, 0.12, 1.18, 6, metalDk, metalDk);
+        // Rear Rope Launcher Turret pedestal post
+        b.addCylinder(0, 0.96, 2.55, 0.18, 0.16, 1.48, 6, metalDk, metalDk);
 
         // Spare tire mounted on rear tailgate (+Z)
-        b.addBox(0, 1.24, 2.66, 0.98, 0.98, 0.34, tireBlk, 1, 0.80);
-        b.addBox(0, 1.24, 2.84, 0.48, 0.48, 0.08, oliveRim, 1, 0.86);
+        b.addBox(0, 1.62, 3.52, 1.30, 1.30, 0.44, tireBlk, 1, 0.80);
+        b.addBox(0, 1.62, 3.76, 0.64, 0.64, 0.10, oliveRim, 1, 0.86);
 
-        // 4 Chunky Off-Road Tires with olive hubcaps
-        for (const [wx, wz] of [[-1.12, -1.55], [1.12, -1.55], [-1.12, 1.50], [1.12, 1.50]]) {
-          b.addBox(wx, 0.58, wz, 0.44, 1.14, 1.14, tireBlk, 1, 0.76);
-          const hubX = wx < 0 ? wx - 0.23 : wx + 0.23;
-          b.addBox(hubX, 0.58, wz, 0.06, 0.56, 0.56, oliveRim, 1, 0.88);
-        }
+        b.upload();
+        return b;
+      }
 
+      function buildWheel() {
+        const b = new MeshBatch(textures.flatWhite);
+        // Centered at [0,0,0] so front wheels can pivot (steer) & all wheels spin cleanly!
+        b.addBox(0, 0, 0, 0.58, 1.52, 1.52, tireBlk, 1, 0.76);
+        b.addBox(-0.30, 0, 0, 0.08, 0.74, 0.74, oliveRim, 1, 0.88);
+        b.addBox( 0.30, 0, 0, 0.08, 0.74, 0.74, oliveRim, 1, 0.88);
         b.upload();
         return b;
       }
@@ -3815,20 +3832,20 @@
       function buildTurret() {
         const b = new MeshBatch(textures.flatWhite);
         // Swiveling Rope Launcher Mount (centered at pivot [0,0,0], pointing along -Z)
-        b.addBox(0, 0.10, 0.0, 0.42, 0.24, 0.48, metalDk, 1, 0.84);
-        b.addBox(0, 0.24, -0.52, 0.20, 0.18, 1.15, oliveDk, 1, 0.86);     // Launcher barrel housing
-        b.addBox(0, 0.24, -1.12, 0.28, 0.28, 0.18, tealAcc, 1, 0.92);     // Flared grapple muzzle
-        b.addBox(0.24, 0.16, -0.05, 0.20, 0.34, 0.34, ropeCol, 1, 0.88);  // Rope spool coil drum
-        b.addBox(0, 0.40, -0.28, 0.08, 0.16, 0.18, metalDk, 1, 0.90);     // Simple iron sight
-        // Twin rear handles
-        b.addBox(-0.18, 0.16, 0.36, 0.06, 0.22, 0.06, tireBlk, 1, 0.86);
-        b.addBox( 0.18, 0.16, 0.36, 0.06, 0.22, 0.06, tireBlk, 1, 0.86);
+        b.addBox(0, 0.08, 0.0, 0.46, 0.24, 0.54, metalDk, 1, 0.84);
+        b.addBox(0, 0.22, -0.58, 0.22, 0.18, 1.28, oliveDk, 1, 0.86);
+        b.addBox(0, 0.22, -1.26, 0.32, 0.32, 0.20, tealAcc, 1, 0.92);
+        b.addBox(0.28, 0.16, -0.05, 0.22, 0.38, 0.38, ropeCol, 1, 0.88);
+        b.addBox(0, 0.38, -0.30, 0.08, 0.16, 0.20, metalDk, 1, 0.90);
+        b.addBox(-0.22, 0.14, 0.40, 0.07, 0.24, 0.07, tireBlk, 1, 0.86);
+        b.addBox( 0.22, 0.14, 0.40, 0.07, 0.24, 0.07, tireBlk, 1, 0.86);
         b.upload();
         return b;
       }
 
       return {
         bodyMesh: buildBody(),
+        wheelMesh: buildWheel(),
         turretMesh: buildTurret()
       };
     })();
@@ -4063,12 +4080,18 @@
         // Distinctive Brachiosaurus nasal dome crest
         addSpike(b, [0, 8.32, 4.55], [0, 8.62, 4.72], 0.19, 5, teal, shadeCol(teal, 1.12));
 
-        // Open lower jaw with pink mouth interior
+        // Open lower jaw with pink mouth interior & visible pink tongue (NO teeth — herbivore!)
+        const tongueCol = [0.96, 0.44, 0.56];
         addLoft(b, [
           [0, 7.98, 4.45, 0.19, 0.10, pink, teal],
           [0, 7.66, 4.92, 0.14, 0.08, pink, teal],
           [0, 7.48, 5.15, 0.08, 0.05, pink, teal]
         ], 5, true, true, -0.1);
+        addLoft(b, [
+          [0, 7.88, 4.62, 0.10, 0.04, tongueCol, tongueCol],
+          [0, 7.72, 4.96, 0.08, 0.035, tongueCol, tongueCol],
+          [0, 7.60, 5.16, 0.045, 0.025, tongueCol, tongueCol]
+        ], 4, true, true, 0);
         addEyes(b, 0.25, 8.22, 4.60, 0.08);
 
         // Front pillar legs (taller!) & sturdy hind legs
@@ -4179,6 +4202,15 @@
           [0, 0.92,  2.55, 0.19, 0.20, green, green],
           [0, 0.86,  2.95, 0.11, 0.12, green, green]
         ], 6, true, true, -0.22);
+        // Herbivore open mouth + pink tongue (NO teeth)
+        addLoft(b, [
+          [0, 0.78, 2.45, 0.14, 0.06, [0.58, 0.18, 0.24], green],
+          [0, 0.68, 2.86, 0.09, 0.045, [0.58, 0.18, 0.24], green]
+        ], 5, true, true, -0.08);
+        addLoft(b, [
+          [0, 0.76, 2.58, 0.075, 0.028, [0.96, 0.44, 0.56], [0.96, 0.44, 0.56]],
+          [0, 0.71, 2.84, 0.05, 0.022, [0.96, 0.44, 0.56], [0.96, 0.44, 0.56]]
+        ], 4, true, true, 0);
         addEyes(b, 0.18, 0.98, 2.52, 0.055);
 
         // Two staggered rows of big golden-orange faceted dorsal plates!
@@ -4263,6 +4295,15 @@
           addSpike(b, [s * 0.34, 1.56, 2.02], [s * 0.48, 1.88, 3.22], 0.115, 5, horn, horn);
         }
         addSpike(b, [0, 1.26, 2.74], [0, 1.68, 3.06], 0.09, 5, horn, horn);
+        // Herbivore open mouth + pink tongue (NO teeth)
+        addLoft(b, [
+          [0, 0.96, 2.38, 0.24, 0.09, [0.58, 0.18, 0.24], green],
+          [0, 0.72, 2.98, 0.14, 0.06, [0.58, 0.18, 0.24], green]
+        ], 5, true, true, -0.08);
+        addLoft(b, [
+          [0, 0.94, 2.54, 0.12, 0.04, [0.96, 0.44, 0.56], [0.96, 0.44, 0.56]],
+          [0, 0.80, 2.94, 0.08, 0.032, [0.96, 0.44, 0.56], [0.96, 0.44, 0.56]]
+        ], 4, true, true, 0);
         addEyes(b, 0.42, 1.36, 2.15, 0.065);
 
         // Sturdy quadrupedal legs with white toes
@@ -4321,6 +4362,15 @@
         for (const s of [-1, 1]) {
           addSpike(b, [s * 0.30, 0.80, 1.72], [s * 0.52, 0.92, 1.52], 0.08, 4, brown, cream);
         }
+        // Herbivore open mouth + pink tongue (NO teeth)
+        addLoft(b, [
+          [0, 0.56, 1.78, 0.22, 0.08, [0.58, 0.18, 0.24], brown],
+          [0, 0.44, 2.20, 0.14, 0.055, [0.58, 0.18, 0.24], brown]
+        ], 5, true, true, -0.06);
+        addLoft(b, [
+          [0, 0.55, 1.92, 0.11, 0.035, [0.96, 0.44, 0.56], [0.96, 0.44, 0.56]],
+          [0, 0.48, 2.18, 0.075, 0.028, [0.96, 0.44, 0.56], [0.96, 0.44, 0.56]]
+        ], 4, true, true, 0);
         addEyes(b, 0.34, 0.78, 1.98, 0.055);
 
         // Short sturdy legs
@@ -4362,6 +4412,22 @@
           [0, 2.46,  4.05, 0.22, 0.22, darkG, midG],
           [0, 2.38,  4.65, 0.15, 0.15, darkG, midG]
         ], 6, true, true, -0.20);
+        // Carnivore wide-open lower jaw + dark maroon mouth + sharp white teeth!
+        const spinoMouth = [0.68, 0.14, 0.22];
+        const spinoTooth = [0.98, 0.98, 0.95];
+        addLoft(b, [
+          [0, 2.26, 3.20, 0.24, 0.10, spinoMouth, darkG],
+          [0, 2.02, 3.92, 0.18, 0.08, spinoMouth, darkG],
+          [0, 1.84, 4.58, 0.12, 0.06, spinoMouth, midG]
+        ], 5, true, true, -0.05);
+        for (const s of [-1, 1]) {
+          for (let t = 0; t < 5; t++) {
+            const tz = 3.45 + t * 0.25;
+            const tx = 0.20 - t * 0.022;
+            addSpike(b, [s * tx, 2.34 - t * 0.02, tz], [s * tx * 0.95, 2.16 - t * 0.02, tz + 0.02], 0.036, 4, spinoTooth, spinoTooth);
+            addSpike(b, [s * tx * 0.85, 2.10 - t * 0.06, tz - 0.03], [s * tx * 0.82, 2.26 - t * 0.06, tz - 0.01], 0.032, 4, spinoTooth, spinoTooth);
+          }
+        }
         addEyes(b, 0.29, 2.66, 3.30, 0.075);
 
         // Huge dramatic curved Dorsal Sail (dark green base + rich maroon top trim!)
@@ -4424,6 +4490,15 @@
           [0, 1.74,  2.05, 0.26, 0.28, olive, olive],
           [0, 1.56,  2.55, 0.18, 0.18, dark, dark]
         ], 6, true, true, -0.20);
+        // Herbivore open mouth + pink tongue (NO teeth)
+        addLoft(b, [
+          [0, 1.54, 1.98, 0.19, 0.07, [0.58, 0.18, 0.24], olive],
+          [0, 1.36, 2.48, 0.13, 0.055, [0.58, 0.18, 0.24], dark]
+        ], 5, true, true, -0.06);
+        addLoft(b, [
+          [0, 1.52, 2.10, 0.095, 0.032, [0.96, 0.44, 0.56], [0.96, 0.44, 0.56]],
+          [0, 1.41, 2.46, 0.065, 0.025, [0.96, 0.44, 0.56], [0.96, 0.44, 0.56]]
+        ], 4, true, true, 0);
         addEyes(b, 0.25, 1.82, 2.08, 0.06);
 
         // Sturdy hind legs + slimmer front legs (semi-quadrupedal pose)
@@ -4468,6 +4543,15 @@
           [0, 1.50, 1.12, 0.21, 0.15, dome, dome],
           [0, 1.44, 1.30, 0.13, 0.10, dome, dome]
         ], 6, true, true, 0);
+        // Omnivore subtle mouth + pink tongue
+        addLoft(b, [
+          [0, 1.12, 1.05, 0.12, 0.045, [0.62, 0.20, 0.26], orange],
+          [0, 1.02, 1.38, 0.08, 0.035, [0.62, 0.20, 0.26], orange]
+        ], 4, true, true, 0);
+        addLoft(b, [
+          [0, 1.10, 1.16, 0.06, 0.022, [0.96, 0.44, 0.56], [0.96, 0.44, 0.56]],
+          [0, 1.05, 1.36, 0.04, 0.018, [0.96, 0.44, 0.56], [0.96, 0.44, 0.56]]
+        ], 4, true, true, 0);
         addEyes(b, 0.19, 1.30, 1.16, 0.045);
 
         // Nimble bipedal legs + tiny arms
@@ -4504,6 +4588,20 @@
           [0, 1.18,  0.90, 0.13, 0.13, lime, lime],
           [0, 1.14,  1.24, 0.08, 0.09, lime, lime]
         ], 6, true, true, -0.20);
+        // Carnivore open red jaw + sharp white teeth!
+        const rMouth = [0.76, 0.16, 0.22];
+        addLoft(b, [
+          [0, 1.04, 0.90, 0.10, 0.045, rMouth, lime],
+          [0, 0.94, 1.22, 0.065, 0.035, rMouth, lime]
+        ], 5, true, true, -0.05);
+        for (const s of [-1, 1]) {
+          for (let t = 0; t < 4; t++) {
+            const tz = 0.98 + t * 0.075;
+            const tx = 0.075 - t * 0.01;
+            addSpike(b, [s * tx, 1.09, tz], [s * tx * 0.95, 1.02, tz + 0.01], 0.016, 4, claw, claw);
+            addSpike(b, [s * tx * 0.85, 0.98 - t * 0.015, tz], [s * tx * 0.85, 1.04 - t * 0.012, tz + 0.01], 0.014, 4, claw, claw);
+          }
+        }
         addEyes(b, 0.12, 1.21, 0.98, 0.038);
 
         // Agile running hind legs + tucked clawed arms
@@ -4546,11 +4644,20 @@
           [0, 0.74,  4.68, 0.12, 0.11, teal, teal]
         ], 6, true, true, -0.10);
 
-        // Open pink lower jaw
+        // Open pink lower jaw + sharp white carnivore teeth
+        const plesTooth = [0.98, 0.98, 0.95];
         addLoft(b, [
           [0, 0.64, 4.22, 0.13, 0.06, pink, teal],
           [0, 0.52, 4.62, 0.09, 0.05, pink, teal]
         ], 5, true, true, -0.1);
+        for (const s of [-1, 1]) {
+          for (let t = 0; t < 4; t++) {
+            const tz = 4.28 + t * 0.10;
+            const tx = 0.105 - t * 0.012;
+            addSpike(b, [s * tx, 0.69, tz], [s * tx, 0.62, tz + 0.01], 0.016, 4, plesTooth, plesTooth);
+            addSpike(b, [s * tx * 0.85, 0.58 - t * 0.015, tz], [s * tx * 0.85, 0.64 - t * 0.015, tz + 0.01], 0.014, 4, plesTooth, plesTooth);
+          }
+        }
         addEyes(b, 0.16, 0.82, 4.30, 0.048);
 
         // 4 Sweeping Diamond Paddle Flippers!
@@ -4609,6 +4716,7 @@
           for (let t = 0; t < 4; t++) {
             const tz = 2.95 + t * 0.22;
             addSpike(b, [s * (0.20 - t * 0.03), 0.44, tz], [s * (0.19 - t * 0.03), 0.34, tz], 0.03, 4, white, white);
+            addSpike(b, [s * (0.17 - t * 0.025), 0.26 - t * 0.03, tz], [s * (0.16 - t * 0.025), 0.35 - t * 0.03, tz], 0.026, 4, white, white);
           }
         }
         addEyes(b, 0.31, 0.62, 2.78, 0.055);
@@ -4663,8 +4771,19 @@
           [0, 0.12,  0.75, 0.14, 0.13, dark, yellow],
           [0, 0.16,  1.05, 0.14, 0.14, dark, yellow]
         ], 6, true, true, -0.20);
-        // Sharp bright yellow beak pointing forward + dark charcoal backward head crest!
-        addSpike(body, [0, 0.14, 1.04], [0, 0.08, 1.92], 0.11, 4, yellow, yellow);
+        // Sharp bright yellow upper & lower beak pointing forward + sharp carnivore teeth!
+        const pTooth = [0.98, 0.98, 0.96];
+        const pMouth = [0.76, 0.18, 0.22];
+        addSpike(body, [0, 0.18, 1.04], [0, 0.14, 1.94], 0.10, 4, yellow, yellow);
+        addSpike(body, [0, 0.08, 1.02], [0, -0.04, 1.82], 0.075, 4, pMouth, yellow);
+        for (const s of [-1, 1]) {
+          for (let t = 0; t < 3; t++) {
+            const tz = 1.22 + t * 0.16;
+            const tx = 0.055 - t * 0.012;
+            addSpike(body, [s * tx, 0.14, tz], [s * tx, 0.09, tz], 0.012, 4, pTooth, pTooth);
+            addSpike(body, [s * tx * 0.85, 0.05 - t * 0.02, tz], [s * tx * 0.85, 0.10 - t * 0.02, tz], 0.011, 4, pTooth, pTooth);
+          }
+        }
         addSpike(body, [0, 0.20, 0.98], [0, 0.48, 0.12], 0.11, 4, dark, dark);
         addEyes(body, 0.12, 0.20, 1.05, 0.04);
         body.upload();
@@ -4822,21 +4941,25 @@
       };
     })();
 
-    // Shared Dinosaur Catalog (with exact numeric scale sizes — no Small/Medium/Large!)
+    // Shared Dinosaur Catalog (minScale = scale, maxScale = scale * 3.0 — exact numeric scale sizes!)
     const DINO_CATALOG = [
-      { num:  1, name: 'Brachiosaurus',      diet: 'Herbivore', type: 'brachiosaurus',      kind: 'land', scale: 3.0, colR: 3.78, colH: 11.48, shadowScale: 12.5, labelY: 26.6, spawnDist: 22.0 },
-      { num:  2, name: 'T-Rex',              diet: 'Carnivore', type: 'trex',               kind: 'land', scale: 3.0, colR: 3.48, colH: 10.18, shadowScale: 10.7, labelY: 12.0, spawnDist: 18.0 },
-      { num:  3, name: 'Stegosaurus',        diet: 'Herbivore', type: 'stegosaurus',        kind: 'land', scale: 1.2, colR: 1.41, colH:  3.06, shadowScale:  4.1, labelY:  4.35, spawnDist: 9.0 },
-      { num:  4, name: 'Triceratops',        diet: 'Herbivore', type: 'triceratops',        kind: 'land', scale: 3.0, colR: 3.60, colH:  6.63, shadowScale: 10.4, labelY:  8.9, spawnDist: 17.0 },
-      { num:  5, name: 'Ankylosaurus',       diet: 'Herbivore', type: 'ankylosaurus',       kind: 'land', scale: 4.0, colR: 4.60, colH:  6.40, shadowScale: 12.4, labelY:  8.8, spawnDist: 18.0 },
-      { num:  6, name: 'Spinosaurus',        diet: 'Carnivore', type: 'spinosaurus',        kind: 'land', scale: 3.0, colR: 3.70, colH: 12.32, shadowScale: 11.2, labelY: 14.7, spawnDist: 19.0 },
-      { num:  7, name: 'Iguanodon',          diet: 'Herbivore', type: 'iguanodon',          kind: 'land', scale: 1.1, colR: 1.19, colH:  2.70, shadowScale:  3.3, labelY:  3.0, spawnDist: 8.0 },
-      { num:  8, name: 'Pachycephalosaurus', diet: 'Omnivore',  type: 'pachycephalosaurus', kind: 'land', scale: 1.2, colR: 0.86, colH:  1.83, shadowScale:  2.3, labelY:  2.4, spawnDist: 6.5 },
-      { num:  9, name: 'Velociraptor',       diet: 'Carnivore', type: 'velociraptor',       kind: 'land', scale: 1.4, colR: 0.75, colH:  1.68, shadowScale:  1.9, labelY:  2.3, spawnDist: 6.0 },
-      { num: 10, name: 'Plesiosaurus',       diet: 'Carnivore', type: 'plesiosaurus',       kind: 'swim', scale: 4.0, colR: 5.18, colH:  7.53, shadowScale: 11.3, labelY:  8.2, spawnDist: 20.0 },
-      { num: 11, name: 'Mosasaurus',         diet: 'Carnivore', type: 'mosasaurus',         kind: 'swim', scale: 4.0, colR: 5.95, colH:  7.62, shadowScale: 13.3, labelY:  8.8, spawnDist: 22.0 },
+      { num:  1, name: 'Brachiosaurus',      diet: 'Herbivore', type: 'brachiosaurus',      kind: 'land', scale: 3.0, colR: 3.78, colH: 11.48, shadowScale: 12.5, labelY: 26.6,  spawnDist: 22.0 },
+      { num:  2, name: 'T-Rex',              diet: 'Carnivore', type: 'trex',               kind: 'land', scale: 3.0, colR: 3.48, colH: 10.18, shadowScale: 10.7, labelY: 12.0,  spawnDist: 18.0 },
+      { num:  3, name: 'Stegosaurus',        diet: 'Herbivore', type: 'stegosaurus',        kind: 'land', scale: 2.0, colR: 2.35, colH:  5.10, shadowScale:  6.8, labelY:  7.25, spawnDist: 13.0 },
+      { num:  4, name: 'Triceratops',        diet: 'Herbivore', type: 'triceratops',        kind: 'land', scale: 3.0, colR: 3.60, colH:  6.63, shadowScale: 10.4, labelY:  8.9,  spawnDist: 17.0 },
+      { num:  5, name: 'Ankylosaurus',       diet: 'Herbivore', type: 'ankylosaurus',       kind: 'land', scale: 3.4, colR: 3.91, colH:  5.44, shadowScale: 10.5, labelY:  7.48, spawnDist: 16.0 },
+      { num:  6, name: 'Spinosaurus',        diet: 'Carnivore', type: 'spinosaurus',        kind: 'land', scale: 3.4, colR: 4.19, colH: 13.96, shadowScale: 12.7, labelY: 16.66, spawnDist: 21.0 },
+      { num:  7, name: 'Iguanodon',          diet: 'Herbivore', type: 'iguanodon',          kind: 'land', scale: 1.1, colR: 1.19, colH:  2.70, shadowScale:  3.3, labelY:  3.0,  spawnDist: 8.0 },
+      { num:  8, name: 'Pachycephalosaurus', diet: 'Omnivore',  type: 'pachycephalosaurus', kind: 'land', scale: 1.2, colR: 0.86, colH:  1.83, shadowScale:  2.3, labelY:  2.4,  spawnDist: 6.5 },
+      { num:  9, name: 'Velociraptor',       diet: 'Carnivore', type: 'velociraptor',       kind: 'land', scale: 1.4, colR: 0.75, colH:  1.68, shadowScale:  1.9, labelY:  2.3,  spawnDist: 6.0 },
+      { num: 10, name: 'Plesiosaurus',       diet: 'Carnivore', type: 'plesiosaurus',       kind: 'swim', scale: 4.0, colR: 5.18, colH:  7.53, shadowScale: 11.3, labelY:  8.2,  spawnDist: 20.0 },
+      { num: 11, name: 'Mosasaurus',         diet: 'Carnivore', type: 'mosasaurus',         kind: 'swim', scale: 4.0, colR: 5.95, colH:  7.62, shadowScale: 13.3, labelY:  8.8,  spawnDist: 22.0 },
       { num: 12, name: 'Pteranodon',         diet: 'Carnivore', type: 'pteranodon',         kind: 'fly',  scale: 2.0, colR: 1.10, colH:  1.38, shadowScale:  2.5, labelY:  2.14, spawnDist: 12.0 }
     ];
+    for (const _spec of DINO_CATALOG) {
+      _spec.minScale = _spec.scale;
+      _spec.maxScale = Number((_spec.scale * 3.0).toFixed(2));
+    }
 
     // Build shared dinosaur & Megalodon meshes once (reused across map regenerations & spawns!)
     const sharedDinoMeshes = DinoBuilder.buildAll();
@@ -5517,13 +5640,15 @@
         jeep: (!window.__missionLoadout || window.__missionLoadout.bringCar) ? {
           x: boatX - 2.6, y: boatDeckY, z: boatZ - 2.5,
           yaw: 0.0, speed: 0.0,
+          steerAngle: 0.0, wheelSpin: 0.0,
+          bodyPitch: 0.0, bodyRoll: 0.0,
           turretYaw: 0.0, turretPitch: 0.0,
           seatIndex: -1, // -1 = not seated, 0 = Driver, 1 = Front Pass, 2 = Rear Pass, 3 = Rope Turret
           seats: [
-            { name: 'Driver Seat',     lx: -0.50, ly: 1.48, lz:  0.18 },
-            { name: 'Front Passenger', lx:  0.50, ly: 1.48, lz:  0.18 },
-            { name: 'Rear Passenger',  lx: -0.50, ly: 1.48, lz:  1.38 },
-            { name: 'Rope Turret',     lx:  0.00, ly: 1.78, lz:  2.15 }
+            { name: 'Driver Seat',     lx: -0.68, ly: 2.75, lz:  0.22 },
+            { name: 'Front Passenger', lx:  0.68, ly: 2.75, lz:  0.22 },
+            { name: 'Rear Passenger',  lx: -0.68, ly: 2.85, lz:  1.78 },
+            { name: 'Rope Turret',     lx:  0.00, ly: 3.45, lz:  2.75 }
           ]
         } : null,
         megalodonMesh: sharedMegalodonMesh,
@@ -5791,23 +5916,30 @@
       const lbl = d.labelEl.querySelector('.dino-wake-label');
       const pct = d.labelEl.querySelector('.dino-wake-pct');
       const fill = d.labelEl.querySelector('.dino-wake-fill');
-      const w = Math.max(0, Math.round(d.wake));
-      if (d.asleep || w <= 0) {
+      const w = Math.max(0, Math.min(100, Math.round(d.wake)));
+      if (d.asleep || w < 30) {
         if (lbl) lbl.textContent = 'ASLEEP';
-        if (pct) pct.textContent = '0%';
-        if (fill) { fill.style.width = '0%'; fill.style.background = '#7b8cff'; }
+        if (pct) pct.textContent = `${w}%`;
+        if (fill) { fill.style.width = `${w}%`; fill.style.background = '#7b8cff'; }
       } else {
         if (lbl) lbl.textContent = 'WAKE';
         if (pct) pct.textContent = `${w}%`;
-        if (fill) fill.style.width = `${w}%`;
+        if (fill) { fill.style.width = `${w}%`; fill.style.background = ''; }
       }
     }
 
-    function spawnDinoInFrontOfPlayer(spec, overrideX = null, overrideZ = null) {
+    function spawnDinoInFrontOfPlayer(spec, overrideX = null, overrideZ = null, useMax = false) {
       if (currentScene.id !== 'level1') return;
+      const mult = useMax ? 3.0 : 1.0;
+      const effScale = Number((spec.scale * mult).toFixed(2));
+      const effColR = spec.colR * mult;
+      const effColH = spec.colH * mult;
+      const effShadow = spec.shadowScale * mult;
+      const effLabelY = spec.labelY * mult;
+
       const sinY = Math.sin(player.yaw);
       const cosY = Math.cos(player.yaw);
-      const dist = spec.spawnDist || 12.0;
+      const dist = (spec.spawnDist || 12.0) * (useMax ? 1.85 : 1.0);
       const rawX = overrideX !== null ? overrideX : (player.x - sinY * dist);
       const rawZ = overrideZ !== null ? overrideZ : (player.z - cosY * dist);
       const sx = Math.max(currentScene.bounds.minX + 2, Math.min(currentScene.bounds.maxX - 2, rawX));
@@ -5822,14 +5954,14 @@
           num: spec.num, name: spec.name, diet: spec.diet, type: spec.type, kind: 'land',
           mesh: sharedDinoMeshes[spec.type],
           x: sx, y: gy, z: sz, curX: sx, curY: gy, curZ: sz,
-          yaw: facingYaw, scale: spec.scale, shadowScale: spec.shadowScale, labelY: spec.labelY,
-          colR: spec.colR, colH: spec.colH, wake: 100, asleep: false, sleepRoll: 0, phase
+          yaw: facingYaw, scale: effScale, shadowScale: effShadow, labelY: effLabelY,
+          colR: effColR, colH: effColH, wake: 100, asleep: false, sleepRoll: 0, phase, _uiWake: 100
         };
         currentScene.colliders.push({
           isDino: true,
-          minX: sx - spec.colR, maxX: sx + spec.colR,
-          minY: gy - 0.2, maxY: gy + spec.colH,
-          minZ: sz - spec.colR, maxZ: sz + spec.colR,
+          minX: sx - effColR, maxX: sx + effColR,
+          minY: gy - 0.2, maxY: gy + effColH,
+          minZ: sz - effColR, maxZ: sz + effColR,
           material: 'stone'
         });
       } else if (spec.kind === 'swim') {
@@ -5838,19 +5970,19 @@
           num: spec.num, name: spec.name, diet: spec.diet, type: spec.type, kind: 'swim',
           mesh: sharedDinoMeshes[spec.type],
           cx: sx, cz: sz, curX: sx, curY: wy, curZ: sz,
-          orbitRx: 4.5, orbitRz: 3.5, speed: 0.28, waterY: wy,
-          scale: spec.scale, labelY: spec.labelY,
-          colR: spec.colR, colH: spec.colH, wake: 100, asleep: false, sleepRoll: 0, phase
+          orbitRx: useMax ? 8.5 : 4.5, orbitRz: useMax ? 6.5 : 3.5, speed: 0.28, waterY: wy,
+          scale: effScale, labelY: effLabelY,
+          colR: effColR, colH: effColH, wake: 100, asleep: false, sleepRoll: 0, phase, _uiWake: 100
         };
       } else {
-        const flyY = Math.max(gy + 8.5, 16.0);
+        const flyY = Math.max(gy + (useMax ? 14.0 : 8.5), useMax ? 24.0 : 16.0);
         dinoObj = {
           num: spec.num, name: spec.name, diet: spec.diet, type: spec.type, kind: 'fly',
           mesh: sharedDinoMeshes[spec.type],
           cx: sx, cz: sz, curX: sx, curY: flyY, curZ: sz,
-          orbitRx: 14.0, orbitRz: 11.0, speed: 0.30, baseY: flyY,
-          scale: spec.scale, labelY: spec.labelY,
-          colR: spec.colR, colH: spec.colH, wake: 100, asleep: false, sleepRoll: 0, phase
+          orbitRx: useMax ? 22.0 : 14.0, orbitRz: useMax ? 18.0 : 11.0, speed: 0.30, baseY: flyY,
+          scale: effScale, labelY: effLabelY,
+          colR: effColR, colH: effColH, wake: 100, asleep: false, sleepRoll: 0, phase, _uiWake: 100
         };
       }
 
@@ -5858,23 +5990,24 @@
       currentScene.dinos.push(dinoObj);
     }
 
-    function spawnAllDinosSpacedOut() {
+    function spawnAllDinosSpacedOut(useMax = false) {
       if (currentScene.id !== 'level1') return;
       const fx = -Math.sin(player.yaw);
       const fz = -Math.cos(player.yaw);
       const rx =  Math.cos(player.yaw);
       const rz = -Math.sin(player.yaw);
       const cols = 4;
-      const colStep = 26.0;
-      const rowStep = 26.0;
+      const colStep = useMax ? 48.0 : 26.0;
+      const rowStep = useMax ? 48.0 : 26.0;
+      const baseFwd = useMax ? 44.0 : 24.0;
       DINO_CATALOG.forEach((spec, idx) => {
         const col = idx % cols;
         const row = Math.floor(idx / cols);
         const lateral = (col - (cols - 1) * 0.5) * colStep;
-        const forward = 24.0 + row * rowStep;
+        const forward = baseFwd + row * rowStep;
         const sx = player.x + fx * forward + rx * lateral;
         const sz = player.z + fz * forward + rz * lateral;
-        spawnDinoInFrontOfPlayer(spec, sx, sz);
+        spawnDinoInFrontOfPlayer(spec, sx, sz, useMax);
       });
     }
 
@@ -5892,12 +6025,12 @@
             `<span>${spec.name}</span>` +
           `</div>` +
           `<div class="spawner-card-meta">` +
-            `<span>Scale: ${spec.scale.toFixed(2)}x</span>` +
+            `<span>Scale: ${spec.minScale.toFixed(1)}x–${spec.maxScale.toFixed(1)}x</span>` +
             `<span class="dino-diet ${dietCls}">${spec.diet}</span>` +
           `</div>`;
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          spawnDinoInFrontOfPlayer(spec);
+          spawnDinoInFrontOfPlayer(spec, null, null, false);
           spawnerOpen = false;
           startPlaying(true);
         });
@@ -6572,10 +6705,20 @@
 
     btnSpawnAllDinos.addEventListener('click', (e) => {
       e.stopPropagation();
-      spawnAllDinosSpacedOut();
+      spawnAllDinosSpacedOut(false);
       spawnerOpen = false;
       startPlaying(true);
     });
+
+    const btnSpawnAllDinosMax = document.getElementById('btn-spawn-all-dinos-max');
+    if (btnSpawnAllDinosMax) {
+      btnSpawnAllDinosMax.addEventListener('click', (e) => {
+        e.stopPropagation();
+        spawnAllDinosSpacedOut(true);
+        spawnerOpen = false;
+        startPlaying(true);
+      });
+    }
 
     btnClearDinos.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -6764,7 +6907,7 @@
 
     function handleCanvasActivate(e) {
       if (e.button === 2) {
-        if (isPlaying && !tabletOpen && !transitioning && currentScene.id === 'level1') {
+        if (isPlaying && !tabletOpen && !transitioning && currentScene.id === 'level1' && window.__activeHotbarSlot === 0) {
           adsHeld = true;
         }
         return;
@@ -6967,10 +7110,28 @@
         }
       }
       if (e.code === 'KeyR' && !keys[e.code]) {
-        spawnPlayerInScene(currentScene);
+        if (currentScene.id === 'level1') {
+          ammoCur = ammoMax;
+          updateAmmoUI();
+        } else {
+          spawnPlayerInScene(currentScene);
+        }
+      }
+      if (currentScene.id === 'level1' && isPlaying && !tabletOpen && !minimapOpen) {
+        if (e.code === 'Digit1') setHotbarSlot(0);
+        else if (e.code === 'Digit2') setHotbarSlot(1);
+        else if (e.code === 'Digit3') setHotbarSlot(2);
+        else if (e.code === 'Digit4') setHotbarSlot(3);
       }
       keys[e.code] = true;
     });
+
+    window.addEventListener('wheel', (e) => {
+      if (currentScene.id !== 'level1' || !isPlaying || tabletOpen || minimapOpen || transitioning) return;
+      const dir = e.deltaY > 0 ? 1 : -1;
+      const cur = (window.__activeHotbarSlot || 0);
+      setHotbarSlot((cur + dir + 4) % 4);
+    }, { passive: true });
 
     window.addEventListener('keyup', (e) => {
       keys[e.code] = false;
@@ -7204,6 +7365,45 @@
               else if (m === pz0) player.z = box.minZ - PLAYER_RADIUS;
               else player.z = box.maxZ + PLAYER_RADIUS;
             }
+          }
+        }
+      }
+
+      // Solid Player <-> Jeep OBB collision (keeps player outside the Safari Jeep when walking)
+      if (currentScene.jeep && currentScene.jeep.seatIndex < 0) {
+        const j = currentScene.jeep;
+        if (player.y + PLAYER_EYE_HEIGHT > j.y + 0.1 && player.y + stepUpAllowance < j.y + 3.2) {
+          const rdx = player.x - j.x;
+          const rdz = player.z - j.z;
+          const cy = Math.cos(j.yaw), sy = Math.sin(j.yaw);
+          // Transform player offset into Jeep local coordinates (X right, Z back, -Z front)
+          const lx =  rdx * cy - rdz * sy;
+          const lz =  rdx * sy + rdz * cy;
+          const halfW = 1.68;
+          const halfL = 3.50;
+          const nearX = Math.max(-halfW, Math.min(lx, halfW));
+          const nearZ = Math.max(-halfL, Math.min(lz, halfL));
+          const dx = lx - nearX;
+          const dz = lz - nearZ;
+          const dSq = dx * dx + dz * dz;
+          if (dSq < PLAYER_RADIUS * PLAYER_RADIUS) {
+            let nlx = lx, nlz = lz;
+            const d = Math.sqrt(dSq);
+            if (d > 0.0001) {
+              const push = PLAYER_RADIUS - d;
+              nlx += (dx / d) * push;
+              nlz += (dz / d) * push;
+            } else {
+              const px0 = Math.abs(lx + halfW), px1 = Math.abs(halfW - lx);
+              const pz0 = Math.abs(lz + halfL), pz1 = Math.abs(halfL - lz);
+              const m = Math.min(px0, px1, pz0, pz1);
+              if (m === px0) nlx = -halfW - PLAYER_RADIUS;
+              else if (m === px1) nlx = halfW + PLAYER_RADIUS;
+              else if (m === pz0) nlz = -halfL - PLAYER_RADIUS;
+              else nlz = halfL + PLAYER_RADIUS;
+            }
+            player.x = j.x + nlx * cy + nlz * sy;
+            player.z = j.z - nlx * sy + nlz * cy;
           }
         }
       }
@@ -7565,18 +7765,50 @@
     let damageFlashTimer = 0;
     const vmState = { swayX: 0, swayY: 0, sprintBlend: 0, swimBlend: 0, adsBlend: 0, recoil: 0, fireCooldown: 0 };
 
+    window.__activeHotbarSlot = 0;
+    const hotbarEl = document.getElementById('hotbar');
+    const hbSlot0LabelEl = document.getElementById('hb-slot-0-label');
+
+    function setHotbarSlot(idx) {
+      const next = Math.max(0, Math.min(3, idx));
+      window.__activeHotbarSlot = next;
+      if (next !== 0) adsHeld = false;
+      if (hotbarEl) {
+        const slots = hotbarEl.querySelectorAll('.hb-slot');
+        slots.forEach((el, i) => {
+          if (i === next) {
+            el.style.borderColor = 'rgba(120,210,255,0.95)';
+            el.style.boxShadow = '0 0 12px rgba(90,190,255,0.42)';
+            el.style.background = 'rgba(16,30,46,0.88)';
+            el.style.transform = 'translateY(-2px)';
+          } else {
+            el.style.borderColor = 'rgba(255,255,255,0.22)';
+            el.style.boxShadow = 'none';
+            el.style.background = 'rgba(10,18,28,0.68)';
+            el.style.transform = 'none';
+          }
+        });
+      }
+      updateAmmoUI();
+    }
+
     function syncAmmoForWeapon() {
       const wId = TranquilizerViewModel.getWeapon();
       const stats = WEAPON_STATS[wId] || WEAPON_STATS[1];
       ammoMax = stats.magSize;
       ammoCur = ammoMax;
-      updateAmmoUI();
+      if (hbSlot0LabelEl) hbSlot0LabelEl.innerHTML = `GUN<br>Lv.${wId}`;
+      setHotbarSlot(0);
     }
 
     function updateAmmoUI() {
+      if (hotbarEl) {
+        const showBar = currentScene.id === 'level1' && !tabletOpen && !minimapOpen;
+        hotbarEl.style.display = showBar ? 'flex' : 'none';
+      }
       if (!ammoHudEl) return;
-      const show = currentScene.id === 'level1' && !tabletOpen && !minimapOpen;
-      ammoHudEl.style.display = show ? 'block' : 'none';
+      const showAmmo = currentScene.id === 'level1' && !tabletOpen && !minimapOpen && window.__activeHotbarSlot === 0;
+      ammoHudEl.style.display = showAmmo ? 'block' : 'none';
       if (ammoCurEl) ammoCurEl.textContent = String(ammoCur);
       if (ammoMaxEl) ammoMaxEl.textContent = String(ammoMax);
       if (ammoCurEl) ammoCurEl.style.color = ammoCur <= 0 ? '#ff6b6b' : '#ffffff';
@@ -7634,7 +7866,7 @@
       const j = currentScene.jeep;
       if (!j || j.seatIndex >= 0 || !isPlaying || tabletOpen || transitioning) return -1;
       const dCar = Math.hypot(player.x - j.x, player.y - j.y, player.z - j.z);
-      if (dCar > 5.2) return -1;
+      if (dCar > 6.8) return -1;
       const eyeY = player.y + PLAYER_EYE_HEIGHT;
       const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
       const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
@@ -7644,7 +7876,7 @@
         const p = getJeepSeatWorldPos(j, i);
         const dx = p.x - player.x, dy = p.y - eyeY, dz = p.z - player.z;
         const len = Math.hypot(dx, dy, dz) || 1;
-        if (len > 4.6) continue;
+        if (len > 6.2) continue;
         const dot = (dx * fx + dy * fy + dz * fz) / len;
         if (dot > bestScore) { bestScore = dot; best = i; }
       }
@@ -7670,7 +7902,7 @@
       const idx = j.seatIndex;
       j.seatIndex = -1;
       j.speed *= 0.25;
-      const side = (idx === 0 || idx === 2) ? -2.3 : 2.3;
+      const side = (idx === 0 || idx === 2) ? -3.0 : 3.0;
       const cy = Math.cos(j.yaw), sy = Math.sin(j.yaw);
       player.x = j.x + side * cy;
       player.z = j.z - side * sy;
@@ -7683,42 +7915,92 @@
       const j = currentScene.jeep;
       if (!j) return;
       if (j.seatIndex === 0 && isPlaying && !tabletOpen && !transitioning) {
-        // First-person driving: W/S throttle, A/D steer independent of mouse look!
+        // Real car-like first-person driving: W/S throttle, A/D smooth steering independent of mouse look!
         const throttle = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
         const steer = (keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0);
-        const maxFwd = 22.0, maxRev = -9.0;
+        const maxFwd = 26.0, maxRev = -11.0;
+
+        // Smoothly turn front wheels left/right up to ±0.48 rad (~27.5°)
+        const targetSteer = steer * 0.48;
+        j.steerAngle = (j.steerAngle || 0) + (targetSteer - (j.steerAngle || 0)) * Math.min(1, dt * 8.5);
+
+        const prevSpeed = j.speed;
         if (throttle !== 0) {
-          j.speed += throttle * 20.0 * dt;
+          j.speed += throttle * 22.0 * dt;
         } else {
-          j.speed *= Math.max(0, 1.0 - 4.2 * dt);
+          j.speed *= Math.max(0, 1.0 - 3.6 * dt);
         }
         j.speed = Math.max(maxRev, Math.min(maxFwd, j.speed));
-        if (Math.abs(j.speed) > 0.35 && steer !== 0) {
-          const dirSign = j.speed >= 0 ? 1 : -1;
-          j.yaw += steer * 1.95 * dirSign * Math.min(1, Math.abs(j.speed) / 8.0) * dt;
-        }
+        const accel = (j.speed - prevSpeed) / Math.max(0.001, dt);
+
+        // Turn vehicle based on speed & actual front-wheel steering angle (Ackermann feel)
+        const wheelBase = 4.1;
+        const turnRate = (j.speed / wheelBase) * Math.tan(j.steerAngle);
+        j.yaw += turnRate * dt;
+
+        // Subtle suspension body pitch (squat/dive) & roll (lean into turns)
+        const targetPitch = Math.max(-0.045, Math.min(0.045, accel * 0.0018));
+        const targetRoll = Math.max(-0.06, Math.min(0.06, turnRate * j.speed * 0.0032));
+        j.bodyPitch = (j.bodyPitch || 0) + (targetPitch - (j.bodyPitch || 0)) * Math.min(1, dt * 7.0);
+        j.bodyRoll = (j.bodyRoll || 0) + (targetRoll - (j.bodyRoll || 0)) * Math.min(1, dt * 7.0);
+
+        // Spin all 4 wheels proportional to forward travel
+        j.wheelSpin = (j.wheelSpin || 0) - (j.speed / 0.76) * dt;
+
         const fx = -Math.sin(j.yaw), fz = -Math.cos(j.yaw);
-        const nx = Math.max(currentScene.bounds.minX + 3, Math.min(currentScene.bounds.maxX - 3, j.x + fx * j.speed * dt));
-        const nz = Math.max(currentScene.bounds.minZ + 3, Math.min(currentScene.bounds.maxZ - 3, j.z + fz * j.speed * dt));
-        // Don't drive into deep ocean
+        let nx = Math.max(currentScene.bounds.minX + 4, Math.min(currentScene.bounds.maxX - 4, j.x + fx * j.speed * dt));
+        let nz = Math.max(currentScene.bounds.minZ + 4, Math.min(currentScene.bounds.maxZ - 4, j.z + fz * j.speed * dt));
+
+        // Solid collision check against trees, rocks, outcrops, boat cabin/railings & dinos
+        const carRad = 1.95;
+        let hitObstacle = false;
+        for (const box of currentScene.colliders) {
+          // Ignore boat floor/deck box so we can drive smoothly on the boat deck!
+          if (box.maxY <= j.y + 0.35) continue;
+          if (j.y + 2.6 <= box.minY) continue;
+          const nearX = Math.max(box.minX, Math.min(nx, box.maxX));
+          const nearZ = Math.max(box.minZ, Math.min(nz, box.maxZ));
+          const dx = nx - nearX;
+          const dz = nz - nearZ;
+          const distSq = dx * dx + dz * dz;
+          if (distSq < carRad * carRad) {
+            hitObstacle = true;
+            const dist = Math.sqrt(distSq);
+            if (dist > 0.0001) {
+              const push = carRad - dist;
+              nx += (dx / dist) * push;
+              nz += (dz / dist) * push;
+            } else {
+              nx = j.x; nz = j.z;
+            }
+          }
+        }
+        if (hitObstacle) {
+          j.speed *= 0.25;
+        }
+
+        // Don't drive into deep Megalodon ocean
         if (!currentScene.isDarkWater || !currentScene.isDarkWater(nx, nz)) {
           j.x = nx; j.z = nz;
         } else {
-          j.speed = 0;
+          j.speed = -j.speed * 0.2;
         }
         j.y = currentScene.groundHeight(j.x, j.z);
       } else {
         j.speed *= Math.max(0, 1.0 - 5.0 * dt);
+        j.steerAngle = (j.steerAngle || 0) * Math.max(0, 1.0 - 6.0 * dt);
+        j.bodyPitch = (j.bodyPitch || 0) * Math.max(0, 1.0 - 8.0 * dt);
+        j.bodyRoll = (j.bodyRoll || 0) * Math.max(0, 1.0 - 8.0 * dt);
       }
       if (j.seatIndex >= 0) {
         const sp = getJeepSeatWorldPos(j, j.seatIndex);
         player.x = sp.x;
-        player.y = sp.y - PLAYER_EYE_HEIGHT + 0.15;
+        player.y = sp.y - PLAYER_EYE_HEIGHT;
         player.z = sp.z;
         player.peakAirY = player.y;
         player.onGround = true;
         if (j.seatIndex === 3) {
-          // Rope launcher turret rotates 360° with gunner look!
+          // Rope launcher turret rotates 360° with gunner look; camera sits ABOVE the barrel!
           j.turretYaw = player.yaw;
           j.turretPitch = player.pitch;
         }
@@ -7754,6 +8036,7 @@
 
     function fireDart() {
       if (vmState.fireCooldown > 0 || currentScene.id !== 'level1') return;
+      if (window.__activeHotbarSlot !== 0) return;
       // Gun is put away while driving or manning the rear Rope Turret
       if (currentScene.jeep && (currentScene.jeep.seatIndex === 0 || currentScene.jeep.seatIndex === 3)) return;
       if (ammoCur <= 0) {
@@ -7835,13 +8118,10 @@
             const dz = nz - dino.curZ;
             if (dx * dx + dz * dz <= rad * rad && ny >= dino.curY - 0.5 && ny <= dino.curY + hgt) {
               hitDino = true;
-              if (!dino.asleep) {
-                dino.wake = Math.max(0, (dino.wake !== undefined ? dino.wake : 100) - 20);
-                if (dino.wake <= 0) {
-                  dino.asleep = true;
-                }
-                updateDinoWakeUI(dino);
-              }
+              dino.wake = Math.max(0, (dino.wake !== undefined ? dino.wake : 100) - 20);
+              dino.asleep = (dino.wake < 30);
+              dino._uiWake = Math.round(dino.wake);
+              updateDinoWakeUI(dino);
               break;
             }
           }
@@ -8238,6 +8518,17 @@
       // Pass 4: Animated Low-Poly Dinosaurs (Level 1: Fern Valley)
       if (currentScene.dinos && currentScene.dinos.length > 0) {
         for (const d of currentScene.dinos) {
+          // Slow wake meter regeneration: if < 100%, climbs back up over time (+2.2%/sec)
+          if (d.wake !== undefined && d.wake < 100) {
+            d.wake = Math.min(100, d.wake + 2.2 * dt);
+            const wasAsleep = !!d.asleep;
+            d.asleep = (d.wake < 30);
+            const rW = Math.round(d.wake);
+            if (rW !== d._uiWake || wasAsleep !== d.asleep) {
+              d._uiWake = rW;
+              updateDinoWakeUI(d);
+            }
+          }
           if (d.kind === 'land') {
             const bob = Math.sin(worldTime * 2.1 + d.phase) * 0.025;
             const swayYaw = d.yaw + Math.sin(worldTime * 0.68 + d.phase) * 0.075;
@@ -8312,16 +8603,30 @@
         }
       }
 
-      // Pass 4A-2: 4-Seat Low-Poly Safari Jeep + Swiveling Rope Launcher Turret
+      // Pass 4A-2: 4-Seat Low-Poly Safari Jeep + Steering Wheels + Swiveling Rope Launcher Turret
       if (currentScene.jeep) {
         const j = currentScene.jeep;
-        const jeepMat = Mat4.trs(j.x, j.y, j.z, 0, j.yaw, 0, 1.0);
+        const jeepMat = Mat4.trs(j.x, j.y, j.z, j.bodyPitch || 0, j.yaw, j.bodyRoll || 0, 1.0);
         drawBatch(JeepBuilder.bodyMesh, jeepMat);
-        // Turret pedestal pivot in world coordinates (rotates 360° with gunner!)
+        // 4 animated wheels: front 2 steer by steerAngle around Y, all 4 spin around X
+        const wheelDefs = [
+          [-1.50, 0.76, -2.08, true],
+          [ 1.50, 0.76, -2.08, true],
+          [-1.50, 0.76,  2.00, false],
+          [ 1.50, 0.76,  2.00, false]
+        ];
+        const steer = j.steerAngle || 0;
+        const spin = j.wheelSpin || 0;
+        for (const [wx, wy, wz, isFront] of wheelDefs) {
+          const wPos = Mat4.multiply(jeepMat, Mat4.trs(wx, wy, wz, 0, isFront ? steer : 0, 0, 1.0));
+          const wMat = Mat4.multiply(wPos, Mat4.trs(0, 0, 0, spin, 0, 0, 1.0));
+          drawBatch(JeepBuilder.wheelMesh, wMat);
+        }
+        // Turret pedestal pivot in world coordinates (raised so camera at ly=3.45 looks clearly above barrel)
         const cyJ = Math.cos(j.yaw), syJ = Math.sin(j.yaw);
-        const tX = j.x + 1.95 * syJ;
-        const tY = j.y + 1.88;
-        const tZ = j.z + 1.95 * cyJ;
+        const tX = j.x + 2.55 * syJ;
+        const tY = j.y + 2.48;
+        const tZ = j.z + 2.55 * cyJ;
         const tYaw = (j.seatIndex === 3) ? j.turretYaw : j.yaw;
         const tPitch = (j.seatIndex === 3) ? j.turretPitch * 0.65 : 0;
         const turretMat = Mat4.trs(tX, tY, tZ, tPitch, tYaw, 0, 1.0);
@@ -8344,9 +8649,10 @@
       }
 
       // Pass 5: First-Person Low-Poly Tranquilizer Gun + Safari Explorer Hands
-      // (Put away when driving Jeep seat 0 or manning Rope Turret seat 3; kept in passenger seats 1 & 2!)
+      // (Put away when driving Jeep seat 0, manning Rope Turret seat 3, or holding an empty hotbar slot 2–4!)
       const hideGunForSeat = !!(currentScene.jeep && (currentScene.jeep.seatIndex === 0 || currentScene.jeep.seatIndex === 3));
-      if (currentScene.id !== 'lobby' && !tabletOpen && !mega.active && !hideGunForSeat) {
+      const hideGunForSlot = (window.__activeHotbarSlot !== 0);
+      if (currentScene.id !== 'lobby' && !tabletOpen && !mega.active && !hideGunForSeat && !hideGunForSlot) {
         const decay = Math.min(1, dt * 9.5);
         vmState.swayX += (0 - vmState.swayX) * decay;
         vmState.swayY += (0 - vmState.swayY) * decay;
