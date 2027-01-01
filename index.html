@@ -11326,6 +11326,24 @@
             }
           }
         }
+      } else if (j.ropeTarget && j.seatIndex === 0 && !j.ropeTarget.asleep) {
+        // Client driver: enforce the same tug-of-war max rope length locally on the Jeep so they can't drive away past maxLen!
+        const d = j.ropeTarget;
+        if (currentScene.dinos && currentScene.dinos.includes(d)) {
+          const tX = j.x + 2.55 * sj;
+          const tZ = j.z + 2.55 * cj;
+          const dx = d.x - tX;
+          const dz = d.z - tZ;
+          const dist = Math.hypot(dx, dz) || 0.001;
+          const maxLen = (j.ropeLen || 11.0) + 3.0;
+          if (dist > maxLen) {
+            const nx = dx / dist, nz = dz / dist;
+            const over = dist - maxLen;
+            j.x += nx * over;
+            j.z += nz * over;
+            j.speed *= 0.45;
+          }
+        }
       }
 
       if (j.seatIndex >= 0) {
@@ -12354,16 +12372,9 @@
     }
     window.applyCashInReward = applyCashInReward;
 
-    function cashInCapturedDino(dino, idx) {
-      const base = DINO_BASE_VALUES[dino.num] || 50;
-      const sc = Number(dino.scale || 1.0);
-      const value = Math.round(base * (0.85 + Math.min(1.5, sc) * 0.25));
-      const dNum = dino.num !== undefined ? Number(dino.num) : undefined;
-      applyCashInReward(value, dNum, sc);
-      if (typeof window.mpBroadcastCashIn === 'function') {
-        window.mpBroadcastCashIn(value, dNum, sc);
-      }
-
+    function removeDinoAtIndex(idx) {
+      if (!currentScene || !currentScene.dinos || idx < 0 || idx >= currentScene.dinos.length) return;
+      const dino = currentScene.dinos[idx];
       if (currentScene.jeep && currentScene.jeep.ropeTarget === dino) {
         currentScene.jeep.ropeTarget = null;
       }
@@ -12383,6 +12394,19 @@
         if (ci >= 0) currentScene.colliders.splice(ci, 1);
       }
       currentScene.dinos.splice(idx, 1);
+    }
+    window.removeDinoAtIndex = removeDinoAtIndex;
+
+    function cashInCapturedDino(dino, idx) {
+      const base = DINO_BASE_VALUES[dino.num] || 50;
+      const sc = Number(dino.scale || 1.0);
+      const value = Math.round(base * (0.85 + Math.min(1.5, sc) * 0.25));
+      const dNum = dino.num !== undefined ? Number(dino.num) : undefined;
+      applyCashInReward(value, dNum, sc);
+      if (typeof window.mpBroadcastCashIn === 'function') {
+        window.mpBroadcastCashIn(value, dNum, sc, idx);
+      }
+      removeDinoAtIndex(idx);
     }
 
     // Translucent flat circular capture drop-off zone ring (radius 1.0, scaled dynamically)
@@ -13420,8 +13444,8 @@
         const capBoatZ = currentScene.boat ? (currentScene.boat.z - 28.0) : null;
         for (let di = currentScene.dinos.length - 1; di >= 0; di--) {
           const d = currentScene.dinos[di];
-          // Check sleeping dino capture cash-in near the Expedition Boat
-          if (d.asleep && capBoatX !== null && Math.hypot((d.curX || d.x) - capBoatX, (d.curZ || d.z) - capBoatZ) <= 24.0) {
+          // Check sleeping dino capture cash-in near the Expedition Boat (Host/Solo authoritative to prevent triple payout!)
+          if (window.__mpRole !== 'client' && d.asleep && capBoatX !== null && Math.hypot((d.curX || d.x) - capBoatX, (d.curZ || d.z) - capBoatZ) <= 24.0) {
             cashInCapturedDino(d, di);
             continue;
           }
@@ -14621,9 +14645,15 @@
     }
     window.mpBroadcastBball = mpBroadcastBball;
 
-    function mpBroadcastCashIn(amount, dinoNum, scale) {
+    function mpBroadcastCashIn(amount, dinoNum, scale, dinoIdx) {
       if (mpRole === 'solo') return;
-      mpWsSend({ type: 'cashIn', amount: Number(amount) || 0, dinoNum, scale: Number(scale || 1.0) });
+      mpWsSend({
+        type: 'cashIn',
+        amount: Number(amount) || 0,
+        dinoNum,
+        scale: Number(scale || 1.0),
+        dinoIdx: (typeof dinoIdx === 'number') ? dinoIdx : -1
+      });
     }
     window.mpBroadcastCashIn = mpBroadcastCashIn;
 
@@ -14921,6 +14951,9 @@
         if (data.id === mpMyId) return;
         if (typeof window.applyCashInReward === 'function') {
           window.applyCashInReward(data.amount, data.dinoNum, data.scale);
+        }
+        if (typeof data.dinoIdx === 'number' && data.dinoIdx >= 0 && typeof window.removeDinoAtIndex === 'function') {
+          window.removeDinoAtIndex(data.dinoIdx);
         }
         return;
       }
