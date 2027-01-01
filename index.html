@@ -12671,6 +12671,13 @@
               dino.asleep = (dino.wake < 30);
               dino.hitsTaken = (dino.hitsTaken || 0) + 1;
               dino.provoked = true;
+              if (typeof mpIsHost === 'function' && mpIsHost()) {
+                dino.lastHitById = 'local';
+                if (!dino.aggroTargetId) {
+                  dino.aggroTargetId = 'local';
+                  dino.aggroLockTimer = 5.0;
+                }
+              }
               if (!dino.asleep) {
                 if (dino.num === 14 || dino.num === 7) {
                   // Herbivores (#14 Edmontosaurus & #7 fast Iguanodon): prefer running away when attacked!
@@ -13476,27 +13483,39 @@
               d.attackCooldown = Math.max(0, (d.attackCooldown || 0) - dt);
               d.treeThrowCooldown = Math.max(0, (d.treeThrowCooldown || 0) - dt);
               d.rockThrowCooldown = Math.max(0, (d.rockThrowCooldown || 0) - dt);
-              // Pick aggro target: last shooter if connected & nearby, otherwise closest player (Host or any Client!)
+              // Sticky multi-player aggro: commit to one target for ~5s (no ping-pong), then switch to lastHitById or closest alive player!
               let tgtX = player.x, tgtY = player.y, tgtZ = player.z, tgtIsLocal = true, tgtId = null;
               if (typeof mpRemotes !== 'undefined' && mpRemotes && mpRemotes.size > 0 && currentScene) {
-                let bestD = Math.hypot(player.x - d.x, player.z - d.z);
-                if (d.aggroTargetId && mpRemotes.has(d.aggroTargetId)) {
-                  const shooter = mpRemotes.get(d.aggroTargetId);
-                  if (shooter && shooter.sceneId === currentScene.id && !shooter.downed && Math.hypot(shooter.x - d.x, shooter.z - d.z) < 130.0) {
-                    tgtX = shooter.x; tgtY = shooter.y; tgtZ = shooter.z; tgtIsLocal = false; tgtId = d.aggroTargetId;
+                d.aggroLockTimer = Math.max(0, (d.aggroLockTimer || 0) - dt);
+                const isTargetValid = (tid) => {
+                  if (!tid) return false;
+                  if (tid === 'local') return !player.downed;
+                  const r = mpRemotes.get(tid);
+                  return !!(r && r.sceneId === currentScene.id && !r.downed && Math.hypot(r.x - d.x, r.z - d.z) < 130.0);
+                };
+                if (!isTargetValid(d.aggroTargetId)) {
+                  d.aggroTargetId = null;
+                  d.aggroLockTimer = 0;
+                }
+                if (d.aggroLockTimer <= 0) {
+                  if (d.lastHitById && isTargetValid(d.lastHitById)) {
+                    d.aggroTargetId = d.lastHitById;
+                    d.aggroLockTimer = 5.0;
                   } else {
-                    d.aggroTargetId = null;
+                    let bestId = !player.downed ? 'local' : null;
+                    let bestDist = !player.downed ? Math.hypot(player.x - d.x, player.z - d.z) : Infinity;
+                    for (const [rid, r] of mpRemotes.entries()) {
+                      if (r.sceneId !== currentScene.id || r.downed) continue;
+                      const rd = Math.hypot(r.x - d.x, r.z - d.z);
+                      if (rd < bestDist) { bestDist = rd; bestId = rid; }
+                    }
+                    d.aggroTargetId = bestId;
+                    d.aggroLockTimer = 4.0;
                   }
                 }
-                if (tgtIsLocal && !d.aggroTargetId) {
-                  for (const [rid, r] of mpRemotes.entries()) {
-                    if (r.sceneId !== currentScene.id || r.downed) continue;
-                    const rd = Math.hypot(r.x - d.x, r.z - d.z);
-                    if (rd < bestD) {
-                      bestD = rd;
-                      tgtX = r.x; tgtY = r.y; tgtZ = r.z; tgtIsLocal = false; tgtId = rid;
-                    }
-                  }
+                if (d.aggroTargetId && d.aggroTargetId !== 'local' && mpRemotes.has(d.aggroTargetId)) {
+                  const shooter = mpRemotes.get(d.aggroTargetId);
+                  tgtX = shooter.x; tgtY = shooter.y; tgtZ = shooter.z; tgtIsLocal = false; tgtId = d.aggroTargetId;
                 }
               }
               const dealDinoHit = (dmg, kbX = 0, kbY = 0, kbZ = 0) => {
@@ -15036,7 +15055,13 @@
           dino.asleep = (dino.wake < 30);
           dino.hitsTaken = (dino.hitsTaken || 0) + 1;
           dino.provoked = true;
-          if (data.id) dino.aggroTargetId = data.id;
+          if (data.id) {
+            dino.lastHitById = data.id;
+            if (!dino.aggroTargetId) {
+              dino.aggroTargetId = data.id;
+              dino.aggroLockTimer = 5.0;
+            }
+          }
         }
         return;
       }
