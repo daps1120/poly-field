@@ -1542,14 +1542,18 @@
                 </button>
               </div>
 
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
                   <span style="font-size:12px;font-weight:700;color:#eaf4ff;">Bring Car</span>
-                  <button type="button" id="toggle-bring-car" style="min-width:60px;padding:4px 10px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
+                  <button type="button" id="toggle-bring-car" style="min-width:52px;padding:4px 9px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
+                  <span style="font-size:12px;font-weight:700;color:#eaf4ff;">Bring Heli</span>
+                  <button type="button" id="toggle-bring-heli" style="min-width:52px;padding:4px 9px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
                   <span style="font-size:12px;font-weight:700;color:#eaf4ff;">Map iPad</span>
-                  <button type="button" id="toggle-bring-ipad" style="min-width:60px;padding:4px 10px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
+                  <button type="button" id="toggle-bring-ipad" style="min-width:52px;padding:4px 9px;border-radius:999px;border:1px solid #5ee376;background:rgba(46,160,67,0.38);color:#caffd2;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
                 </div>
               </div>
 
@@ -1559,6 +1563,7 @@
 
           <div class="tablet-footer">
             <span id="tablet-toast"></span>
+            <button type="button" id="toggle-preview-icons" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.28);background:rgba(16,30,44,0.85);color:#cfe4f5;font-size:11px;font-weight:800;cursor:pointer;">Test Icons: OFF</button>
             <span id="tablet-footer-hint">Select <strong>Level 1</strong> to choose a weapon &bull; <strong>Back</strong> or <strong>Esc</strong> to exit</span>
           </div>
         </div>
@@ -3809,7 +3814,7 @@
     // =========================================================================
     // 6A-4. LOW-POLY 4-SEAT SAFARI JEEP + SWIVELING ROPE LAUNCHER TURRET
     // =========================================================================
-    window.__missionLoadout = { weapon: 1, bringCar: true, bringAmmo: false, bringIpad: true };
+    window.__missionLoadout = { weapon: 1, bringCar: true, bringHeli: true, bringAmmo: false, bringIpad: true };
 
     const JeepBuilder = (() => {
       const olive    = [0.33, 0.38, 0.24];
@@ -3910,6 +3915,149 @@
         bodyMesh: buildBody(),
         wheelMesh: buildWheel(),
         turretMesh: buildTurret()
+      };
+    })();
+
+    // =========================================================================
+    // 6A-5. LOW-POLY 4-SEAT RESCUE/SAFARI HELICOPTER (EC135-Style, Yellow)
+    // =========================================================================
+    const HeliBuilder = (() => {
+      const yellow    = [0.95, 0.79, 0.30];
+      const yellowDk  = [0.80, 0.63, 0.19];
+      const charcoal  = [0.16, 0.17, 0.19];
+      const rotorGray = [0.48, 0.50, 0.52];
+      const beaconRed = [0.96, 0.18, 0.15];
+      const stripeWht = [0.96, 0.96, 0.96];
+      const seatTan   = [0.38, 0.33, 0.25];
+      const metalDk   = [0.24, 0.26, 0.28];
+
+      function buildBody() {
+        const b = new MeshBatch(textures.flatWhite);
+
+        // Twin landing skids resting cleanly at y = 0 (front is -Z, tail is +Z)
+        for (const sx of [-1.42, 1.42]) {
+          b.addBox(sx, 0.09, -0.15, 0.16, 0.14, 4.45, charcoal, 1, 0.80);
+          // Upturned front skid tips
+          b.addBox(sx, 0.24, -2.55, 0.16, 0.14, 0.56, charcoal, 1, 0.82);
+          // Front & rear support struts angled into cabin floor
+          b.addBox(sx * 0.86, 0.52, -1.25, 0.14, 0.86, 0.16, charcoal, 1, 0.82);
+          b.addBox(sx * 0.86, 0.52,  1.20, 0.14, 0.86, 0.16, charcoal, 1, 0.82);
+        }
+        // Subtle skid crossbars
+        b.addBox(0, 0.82, -1.25, 2.48, 0.10, 0.14, charcoal, 1, 0.80);
+        b.addBox(0, 0.82,  1.20, 2.48, 0.10, 0.14, charcoal, 1, 0.80);
+
+        // Lower cabin floor & belly tub (roomy 2.9m wide × 4.6m long)
+        b.addBox(0, 0.98, -0.10, 2.92, 0.34, 4.55, yellowDk, 1, 0.82);
+        // Sculpted low nose cone so pilot sightline forward & down is wide open!
+        b.addBox(0, 1.18, -2.68, 2.38, 0.48, 1.15, yellow, 1, 0.88);
+        b.addBox(0, 1.06, -3.32, 1.65, 0.34, 0.52, yellowDk, 1, 0.86);
+        // Dark trim stripe along nose lip & lower fuselage sides
+        b.addBox(0, 1.12, -3.56, 1.25, 0.10, 0.10, charcoal, 1, 0.82);
+        for (const sx of [-1.48, 1.48]) {
+          b.addBox(sx, 1.22, -0.05, 0.08, 0.14, 4.42, charcoal, 1, 0.82);
+          // Waist-height side sills (leaves HUGE open windows for all 4 seats!)
+          b.addBox(sx * 0.95, 1.38, -0.05, 0.16, 0.52, 4.25, yellow, 1, 0.86);
+        }
+
+        // Open panoramic windshield & door frame pillars (NO opaque glass slabs!)
+        // A-pillars & center divider
+        b.addBox(-1.26, 2.18, -2.18, 0.12, 1.56, 0.12, yellow, 1, 0.88);
+        b.addBox( 1.26, 2.18, -2.18, 0.12, 1.56, 0.12, yellow, 1, 0.88);
+        b.addBox( 0.00, 2.18, -2.22, 0.08, 1.52, 0.08, charcoal, 1, 0.84);
+        b.addBox( 0.00, 2.94, -2.16, 2.66, 0.12, 0.14, yellow, 1, 0.90);
+        // B-pillars (between front & rear seats)
+        b.addBox(-1.38, 2.22, -0.10, 0.14, 1.48, 0.16, yellow, 1, 0.86);
+        b.addBox( 1.38, 2.22, -0.10, 0.14, 1.48, 0.16, yellow, 1, 0.86);
+        // C-pillars & tapered rear cabin bulkhead
+        b.addBox(-1.34, 2.22,  1.88, 0.22, 1.52, 0.42, yellow, 1, 0.86);
+        b.addBox( 1.34, 2.22,  1.88, 0.22, 1.52, 0.42, yellow, 1, 0.86);
+        b.addBox( 0.00, 2.18,  2.06, 2.74, 1.58, 0.26, yellowDk, 1, 0.84);
+        // Angled charcoal accent stripe sweeping up the rear flank
+        for (const sx of [-1.47, 1.47]) {
+          b.addBox(sx, 1.72, 1.65, 0.08, 0.85, 0.18, charcoal, 1, 0.80);
+          b.addBox(sx, 2.38, 2.08, 0.08, 0.65, 0.20, charcoal, 1, 0.80);
+        }
+
+        // Roof deck & twin turbine engine cowling humps
+        b.addBox(0, 3.00,  0.00, 2.86, 0.20, 4.35, yellow, 1, 0.92);
+        b.addBox(0, 3.24,  0.25, 1.65, 0.36, 2.85, yellow, 1, 0.92);
+        b.addBox(0, 3.40,  1.85, 1.15, 0.26, 0.85, charcoal, 1, 0.80); // Exhaust housing
+        // Rotor mast pedestal
+        b.addBox(0, 3.50, -0.15, 0.44, 0.36, 0.44, metalDk, 1, 0.84);
+
+        // Interior: compact pilot instrument dash + cyclic stick + 4 tan seats
+        b.addBox(0, 1.46, -2.02, 2.32, 0.38, 0.46, charcoal, 1, 0.82);
+        b.addBox(-0.72, 1.56, -1.55, 0.07, 0.52, 0.07, metalDk, 1, 0.84); // Pilot cyclic
+        b.addBox(-0.72, 1.84, -1.55, 0.14, 0.10, 0.18, charcoal, 1, 0.82);
+        const seatCoords = [
+          [-0.72, -0.82], [0.72, -0.82],
+          [-0.72,  0.85], [0.72,  0.85]
+        ];
+        for (const [sx, sz] of seatCoords) {
+          b.addBox(sx, 1.28, sz, 0.72, 0.18, 0.72, seatTan, 1, 0.85);
+          b.addBox(sx, 1.66, sz + 0.30, 0.68, 0.68, 0.14, seatTan, 1, 0.84);
+        }
+
+        // Tapered tail boom (+Z rear)
+        b.addBox(0, 2.48, 3.55, 0.88, 0.74, 2.85, yellow, 1, 0.88);
+        b.addBox(0, 2.42, 5.15, 0.58, 0.54, 1.15, yellow, 1, 0.88);
+        // Tiny red/white safety marking on boom side
+        for (const sx of [-0.31, 0.31]) {
+          b.addBox(sx, 2.42, 5.05, 0.04, 0.16, 0.18, beaconRed, 1, 0.90);
+          b.addBox(sx, 2.42, 5.26, 0.04, 0.16, 0.18, stripeWht, 1, 0.94);
+        }
+        // Horizontal tailplane stabilizers
+        b.addBox(0, 2.28, 4.95, 2.65, 0.10, 0.52, yellow, 1, 0.88);
+        b.addBox(-1.34, 2.34, 4.95, 0.08, 0.38, 0.54, yellowDk, 1, 0.86);
+        b.addBox( 1.34, 2.34, 4.95, 0.08, 0.38, 0.54, yellowDk, 1, 0.86);
+
+        // Fenestron shrouded tail fin ring (open center for spinning tail rotor!)
+        // Bottom, Top, Front, Rear shroud bars forming an octagon-ish duct at z = 6.25, y = 2.38
+        b.addBox(0, 1.56, 6.25, 0.36, 0.24, 1.15, yellow, 1, 0.86); // Bottom rim
+        b.addBox(0, 3.18, 6.25, 0.36, 0.24, 1.15, yellow, 1, 0.86); // Top rim
+        b.addBox(0, 2.38, 5.56, 0.38, 1.48, 0.28, yellow, 1, 0.86); // Front rim
+        b.addBox(0, 2.38, 6.94, 0.36, 1.48, 0.28, yellow, 1, 0.86); // Rear rim
+        // Swept tall upper vertical tail fin with iconic twin charcoal stripes
+        b.addBox(0, 3.82, 6.52, 0.28, 1.24, 1.05, yellow, 1, 0.90);
+        b.addBox(0, 4.55, 6.72, 0.24, 0.58, 0.92, yellow, 1, 0.90);
+        b.addBox(0, 4.38, 6.68, 0.28, 0.14, 0.98, charcoal, 1, 0.82);
+        b.addBox(0, 4.62, 6.76, 0.28, 0.12, 0.94, charcoal, 1, 0.82);
+        // Twin red warning beacons on top of the tail fin
+        b.addBox(-0.07, 4.92, 6.82, 0.10, 0.18, 0.14, beaconRed, 1, 0.98);
+        b.addBox( 0.07, 4.92, 6.62, 0.10, 0.18, 0.14, beaconRed, 1, 0.98);
+
+        b.upload();
+        return b;
+      }
+
+      function buildMainRotor() {
+        const b = new MeshBatch(textures.flatWhite);
+        // Compact yellow rotor hub cap at origin
+        b.addBox(0, 0.06, 0, 0.92, 0.20, 0.92, yellow, 1, 0.92);
+        b.addBox(0, -0.02, 0, 0.56, 0.14, 0.56, charcoal, 1, 0.82);
+        // 4 sleek dark-gray tapered blades (11.4m total rotor diameter!)
+        b.addBox(0, 0.02, 0, 11.4, 0.05, 0.30, rotorGray, 1, 0.88);
+        b.addBox(0, 0.02, 0, 0.30, 0.05, 11.4, rotorGray, 1, 0.88);
+        b.upload();
+        return b;
+      }
+
+      function buildTailRotor() {
+        const b = new MeshBatch(textures.flatWhite);
+        // Yellow center hub inside Fenestron shroud
+        b.addBox(0, 0, 0, 0.32, 0.36, 0.36, yellow, 1, 0.90);
+        // 6 radial rotor blades (diameter 1.38m)
+        b.addBox(0, 0, 0, 0.08, 1.38, 0.12, rotorGray, 1, 0.88);
+        b.addBox(0, 0, 0, 0.08, 0.12, 1.38, rotorGray, 1, 0.88);
+        b.upload();
+        return b;
+      }
+
+      return {
+        bodyMesh: buildBody(),
+        mainRotorMesh: buildMainRotor(),
+        tailRotorMesh: buildTailRotor()
       };
     })();
 
@@ -5889,9 +6037,9 @@
           if (hn < TERRAIN_BANDS.SAND || hn >= TERRAIN_BANDS.GRASS) continue;
           const gy = sampleGroundHeight(gx, gz);
           const edgeFade = Math.max(0.65, 1.0 - (dist / radius) * 0.24);
-          const h = (4.0 + randWorld() * 2.3) * edgeFade;   // 2× taller over-the-head grass!
-          const w = 0.54 + randWorld() * 0.36;              // 2× wider blades
-          const bend = (1.10 + randWorld() * 1.60) * edgeFade;
+          const h = (2.0 + randWorld() * 1.15) * edgeFade;  // Half-height lush tall grass!
+          const w = 0.54 + randWorld() * 0.36;
+          const bend = (0.55 + randWorld() * 0.80) * edgeFade;
           const bladeAngle = randWorld() * Math.PI * 2;
           const sun = 0.78 + randWorld() * 0.36;
           const goldTip = randWorld() > 0.35 ? 1.18 : 0.96;
@@ -5966,6 +6114,24 @@
             { name: 'Rope Turret',     lx:  0.00, ly: 3.45, lz:  2.75 }
           ]
         } : null,
+        heli: (!window.__missionLoadout || window.__missionLoadout.bringHeli) ? (() => {
+          const hx = boatX + 12.5;
+          const hz = boatZ - 14.0;
+          const hy = Math.max(WATER_Y + 0.15, sampleGroundHeight(hx, hz));
+          return {
+            x: hx, y: hy, z: hz,
+            vx: 0, vy: 0, vz: 0,
+            yaw: 0.0, pitch: 0.0, roll: 0.0,
+            rotorAngle: 0.0, tailAngle: 0.0, rotorSpeed: 1.5,
+            seatIndex: -1, // -1 = not seated, 0 = Pilot, 1 = Co-Pilot, 2 = Rear-Left, 3 = Rear-Right
+            seats: [
+              { name: 'Pilot Seat',           lx: -0.72, ly: 2.18, lz: -0.82 },
+              { name: 'Co-Pilot Seat',        lx:  0.72, ly: 2.18, lz: -0.82 },
+              { name: 'Rear-Left Passenger',  lx: -0.72, ly: 2.22, lz:  0.85 },
+              { name: 'Rear-Right Passenger', lx:  0.72, ly: 2.22, lz:  0.85 }
+            ]
+          };
+        })() : null,
         megalodonMesh: sharedMegalodonMesh,
         clearColor: [0.45, 0.77, 0.98, 1.0],
         fogColor: new Float32Array([0.58, 0.83, 0.99]),
@@ -7065,6 +7231,10 @@
         currentScene.jeep.speed = 0;
         currentScene.jeep.ropeTarget = null;
       }
+      if (currentScene && currentScene.heli) {
+        currentScene.heli.seatIndex = -1;
+        currentScene.heli.vx = 0; currentScene.heli.vy = 0; currentScene.heli.vz = 0;
+      }
       const _mf = document.getElementById('jeep-mirror-frame');
       if (_mf) _mf.style.display = 'none';
       const _im = document.getElementById('ipad-map-overlay');
@@ -7284,9 +7454,11 @@
       if (tabletLevelsGrid) tabletLevelsGrid.classList.add('hidden');
       if (tabletWeaponsView) tabletWeaponsView.classList.remove('hidden');
       if (tabletSubtitle) tabletSubtitle.textContent = 'Level 1 \u2022 Mission Loadout';
-      if (tabletFooterHint) tabletFooterHint.innerHTML = 'Pick 1 weapon, toggle Car &amp; Map iPad, then click <strong>Deploy</strong>';
+      if (tabletFooterHint) tabletFooterHint.innerHTML = 'Pick 1 weapon, toggle vehicles &amp; Map iPad, then click <strong>Deploy</strong>';
       updateWeaponPickUI();
       updateLoadoutSwitchStyle(toggleBringCarBtn, window.__missionLoadout.bringCar);
+      const _tHeli = document.getElementById('toggle-bring-heli');
+      updateLoadoutSwitchStyle(_tHeli, window.__missionLoadout.bringHeli);
       updateLoadoutSwitchStyle(toggleBringAmmoBtn, window.__missionLoadout.bringAmmo);
       const _tIpad = document.getElementById('toggle-bring-ipad');
       updateLoadoutSwitchStyle(_tIpad, window.__missionLoadout.bringIpad);
@@ -7308,6 +7480,15 @@
       });
     }
 
+    const toggleBringHeliBtn = document.getElementById('toggle-bring-heli');
+    if (toggleBringHeliBtn) {
+      toggleBringHeliBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.__missionLoadout.bringHeli = !window.__missionLoadout.bringHeli;
+        updateLoadoutSwitchStyle(toggleBringHeliBtn, window.__missionLoadout.bringHeli);
+      });
+    }
+
     if (toggleBringAmmoBtn) {
       toggleBringAmmoBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -7322,6 +7503,20 @@
         e.stopPropagation();
         window.__missionLoadout.bringIpad = !window.__missionLoadout.bringIpad;
         updateLoadoutSwitchStyle(toggleBringIpadBtn, window.__missionLoadout.bringIpad);
+      });
+    }
+
+    window.__previewAllIcons = false;
+    const togglePreviewIconsBtn = document.getElementById('toggle-preview-icons');
+    if (togglePreviewIconsBtn) {
+      togglePreviewIconsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.__previewAllIcons = !window.__previewAllIcons;
+        togglePreviewIconsBtn.textContent = window.__previewAllIcons ? 'Test Icons: ON' : 'Test Icons: OFF';
+        togglePreviewIconsBtn.style.borderColor = window.__previewAllIcons ? '#5ee376' : 'rgba(255,255,255,0.28)';
+        togglePreviewIconsBtn.style.background = window.__previewAllIcons ? 'rgba(46,160,67,0.38)' : 'rgba(16,30,44,0.85)';
+        togglePreviewIconsBtn.style.color = window.__previewAllIcons ? '#caffd2' : '#cfe4f5';
+        if (typeof renderLevelDinoIcons === 'function') renderLevelDinoIcons();
       });
     }
 
@@ -7582,6 +7777,17 @@
       }
       if (e.code === 'KeyE' && !e.repeat && !keys[e.code]) {
         keys[e.code] = true;
+        if (currentScene.heli && currentScene.heli.seatIndex >= 0) {
+          exitHeliSeat();
+          return;
+        }
+        if (currentScene.heli) {
+          const hSeatIdx = getLookedHeliSeat();
+          if (hSeatIdx >= 0) {
+            enterHeliSeat(hSeatIdx);
+            return;
+          }
+        }
         if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) {
           exitJeepSeat();
           return;
@@ -8617,6 +8823,217 @@
       player.onGround = true;
     }
 
+    function getHeliSeatWorldPos(h, idx) {
+      const s = h.seats[idx];
+      const cy = Math.cos(h.yaw), sy = Math.sin(h.yaw);
+      const cp = Math.cos(h.pitch || 0), sp = Math.sin(h.pitch || 0);
+      const cr = Math.cos(h.roll || 0),  sr = Math.sin(h.roll || 0);
+      // Apply local roll & pitch offset lightly for seated feel
+      const lx = s.lx;
+      const ly = s.ly + s.lz * sp - s.lx * sr * 0.4;
+      const lz = s.lz * cp;
+      return {
+        x: h.x + lx * cy + lz * sy,
+        y: h.y + ly,
+        z: h.z - lx * sy + lz * cy
+      };
+    }
+
+    function getLookedHeliSeat() {
+      const h = currentScene.heli;
+      if (!h || h.seatIndex >= 0 || !isPlaying || tabletOpen || transitioning) return -1;
+      const dHeli = Math.hypot(player.x - h.x, player.y - h.y, player.z - h.z);
+      if (dHeli > 8.5) return -1;
+      const eyeY = player.y + PLAYER_EYE_HEIGHT;
+      const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+      const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+      const fx = -sy * cp, fy = sp, fz = -cy * cp;
+
+      const ch = Math.cos(h.yaw), sh = Math.sin(h.yaw);
+      const prdx = player.x - h.x, prdz = player.z - h.z;
+      const plx =  prdx * ch - prdz * sh;
+      const plz =  prdx * sh + prdz * ch;
+
+      const targets = [
+        { lx: -0.95, ly: 1.85, lz: -0.82, radius: 1.65 }, // Pilot (front-left)
+        { lx:  0.95, ly: 1.85, lz: -0.82, radius: 1.65 }, // Co-Pilot (front-right)
+        { lx: -0.95, ly: 1.85, lz:  0.85, radius: 1.60 }, // Rear-Left
+        { lx:  0.95, ly: 1.85, lz:  0.85, radius: 1.60 }  // Rear-Right
+      ];
+
+      let best = -1, bestScore = Infinity;
+      for (let i = 0; i < targets.length; i++) {
+        const t = targets[i];
+        const wx = h.x + t.lx * ch + t.lz * sh;
+        const wy = h.y + t.ly;
+        const wz = h.z - t.lx * sh + t.lz * ch;
+
+        const vx = wx - player.x, vy = wy - eyeY, vz = wz - player.z;
+        const dist = Math.hypot(vx, vy, vz);
+        if (dist > 7.5) continue;
+
+        const proj = vx * fx + vy * fy + vz * fz;
+        if (proj < 0.2) continue;
+
+        const px = vx - fx * proj, py = vy - fy * proj, pz = vz - fz * proj;
+        const perp = Math.hypot(px, py, pz);
+        if (perp > t.radius) continue;
+
+        let sideBias = 0;
+        if ((i === 0 || i === 2) && plx < -0.15) sideBias -= 0.45;
+        if ((i === 1 || i === 3) && plx >  0.15) sideBias -= 0.45;
+        if ((i === 0 || i === 1) && plz <  0.0)  sideBias -= 0.35;
+        if ((i === 2 || i === 3) && plz >  0.0)  sideBias -= 0.35;
+
+        const score = perp + dist * 0.08 + sideBias;
+        if (score < bestScore) { bestScore = score; best = i; }
+      }
+      return best;
+    }
+
+    function enterHeliSeat(idx) {
+      const now = performance.now();
+      if (now - lastSeatToggleTime < 350) return;
+      const h = currentScene.heli;
+      if (!h || idx < 0 || idx >= h.seats.length) return;
+      lastSeatToggleTime = now;
+      h.seatIndex = idx;
+      player.flying = false;
+      player.vx = 0; player.vy = 0; player.vz = 0;
+      const p = getHeliSeatWorldPos(h, idx);
+      player.x = p.x; player.y = p.y - PLAYER_EYE_HEIGHT; player.z = p.z;
+      player.yaw = h.yaw;
+      player.pitch = -0.05;
+      adsHeld = false;
+    }
+
+    function exitHeliSeat() {
+      const now = performance.now();
+      if (now - lastSeatToggleTime < 350) return;
+      const h = currentScene.heli;
+      if (!h || h.seatIndex < 0) return;
+      lastSeatToggleTime = now;
+      const idx = h.seatIndex;
+      h.seatIndex = -1;
+      const side = (idx === 0 || idx === 2) ? -3.4 : 3.4;
+      const cy = Math.cos(h.yaw), sy = Math.sin(h.yaw);
+      player.x = h.x + side * cy;
+      player.z = h.z - side * sy;
+      player.y = Math.max(h.y, currentScene.groundHeight(player.x, player.z));
+      player.peakAirY = player.y;
+      player.onGround = (Math.abs(player.y - currentScene.groundHeight(player.x, player.z)) < 0.25);
+    }
+
+    function updateHeli(dt) {
+      const h = currentScene.heli;
+      if (!h) return;
+
+      const groundY = Math.max((currentScene.waterLevel !== undefined ? currentScene.waterLevel : 0) + 0.05, currentScene.groundHeight(h.x, h.z));
+      const isAirborne = h.y > groundY + 0.25;
+      const active = (h.seatIndex >= 0);
+
+      // Spool rotors smoothly up when occupied or airborne, down when parked & empty
+      const targetRotorSpd = (active || isAirborne) ? 24.0 : 0.8;
+      h.rotorSpeed = (h.rotorSpeed || 0) + (targetRotorSpd - (h.rotorSpeed || 0)) * Math.min(1, dt * (active ? 2.4 : 0.9));
+      h.rotorAngle = (h.rotorAngle || 0) + h.rotorSpeed * dt;
+      h.tailAngle  = (h.tailAngle  || 0) + h.rotorSpeed * 3.1 * dt;
+
+      let targetPitch = 0;
+      let targetRoll  = 0;
+
+      if (h.seatIndex === 0 && isPlaying && !tabletOpen && !transitioning) {
+        const fwdInput = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+        const turnInput = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
+        const vertInput = (keys.Space ? 1 : 0) - ((keys.ShiftLeft || keys.ShiftRight) ? 1 : 0);
+
+        // Smooth yaw turning (A = left, D = right)
+        const yawRate = 1.45;
+        if (turnInput !== 0) {
+          h.yaw += turnInput * yawRate * dt;
+          player.yaw += turnInput * yawRate * dt;
+        }
+
+        // Smooth forward/backward flight thrust along helicopter heading (-Z is forward)
+        const fx = -Math.sin(h.yaw);
+        const fz = -Math.cos(h.yaw);
+        const accel = 26.0;
+        const maxHSpd = 32.0;
+
+        if (fwdInput !== 0 && isAirborne) {
+          h.vx += fx * fwdInput * accel * dt;
+          h.vz += fz * fwdInput * accel * dt;
+        } else if (fwdInput !== 0 && vertInput > 0) {
+          h.vx += fx * fwdInput * accel * 0.5 * dt;
+          h.vz += fz * fwdInput * accel * 0.5 * dt;
+        }
+
+        // Smooth vertical lift (Space up, Shift down)
+        const vertAccel = 22.0;
+        const maxVSpd = 14.0;
+        h.vy += vertInput * vertAccel * dt;
+        if (vertInput === 0) {
+          h.vy *= Math.exp(-5.0 * dt); // Smooth hover hold!
+        }
+        h.vy = Math.max(-maxVSpd, Math.min(maxVSpd, h.vy));
+
+        // Dynamic tilt banking for smooth heli feel
+        if (isAirborne || vertInput > 0) {
+          targetPitch = -fwdInput * 0.16;
+          targetRoll  =  turnInput * 0.18;
+        }
+
+        // Clamp horizontal speed
+        const hSpd = Math.hypot(h.vx, h.vz);
+        if (hSpd > maxHSpd) {
+          h.vx = (h.vx / hSpd) * maxHSpd;
+          h.vz = (h.vz / hSpd) * maxHSpd;
+        }
+      } else {
+        // Gentle descent / braking when unoccupied
+        if (isAirborne) {
+          h.vy -= 4.5 * dt;
+        }
+      }
+
+      // Smooth air drag
+      const drag = isAirborne ? Math.exp(-1.15 * dt) : Math.exp(-5.5 * dt);
+      h.vx *= drag;
+      h.vz *= drag;
+
+      h.x += h.vx * dt;
+      h.y += h.vy * dt;
+      h.z += h.vz * dt;
+
+      // Smoothly interpolate pitch & roll
+      h.pitch = (h.pitch || 0) + (targetPitch - (h.pitch || 0)) * Math.min(1, dt * 4.5);
+      h.roll  = (h.roll  || 0) + (targetRoll  - (h.roll  || 0)) * Math.min(1, dt * 4.5);
+
+      // Keep inside world bounds & ceiling
+      const maxB = (currentScene.bounds ? currentScene.bounds.maxX - 18 : 900);
+      h.x = Math.max(-maxB, Math.min(maxB, h.x));
+      h.z = Math.max(-maxB, Math.min(maxB, h.z));
+      h.y = Math.min(140.0, h.y);
+
+      // Landing skids collision with terrain
+      const gNow = Math.max((currentScene.waterLevel !== undefined ? currentScene.waterLevel : 0) + 0.05, currentScene.groundHeight(h.x, h.z));
+      if (h.y <= gNow) {
+        h.y = gNow;
+        if (h.vy < 0) h.vy = 0;
+        h.vx *= Math.exp(-6.0 * dt);
+        h.vz *= Math.exp(-6.0 * dt);
+      }
+
+      // Keep seated player synced cleanly inside cockpit/cabin
+      if (h.seatIndex >= 0) {
+        const sp = getHeliSeatWorldPos(h, h.seatIndex);
+        player.x = sp.x;
+        player.y = sp.y - PLAYER_EYE_HEIGHT;
+        player.z = sp.z;
+        player.peakAirY = player.y;
+        player.onGround = true;
+      }
+    }
+
     function updateJeep(dt) {
       const j = currentScene.jeep;
       if (!j) return;
@@ -9010,7 +9427,7 @@
       if (!el) return;
       el.innerHTML = '';
       for (const num of LEVEL1_DINO_LIST) {
-        const isCaught = window.__caughtDinos && window.__caughtDinos.has(num);
+        const isCaught = !!window.__previewAllIcons || (window.__caughtDinos && window.__caughtDinos.has(num));
         const slot = document.createElement('div');
         slot.className = 'dino-icon-slot ' + (isCaught ? 'caught' : 'locked');
         slot.title = isCaught ? `#${num} Caught` : `#${num} Undiscovered`;
@@ -9521,13 +9938,15 @@
       }
 
       const inJeep = !!(currentScene.jeep && currentScene.jeep.seatIndex >= 0);
+      const inHeli = !!(currentScene.heli && currentScene.heli.seatIndex >= 0);
       if (isPlaying && !tabletOpen && !transitioning) {
         worldTime += dt;
-        if (!inJeep) {
+        if (!inJeep && !inHeli) {
           updatePlayer(dt);
           updateDarkWaterAndMegalodon(dt);
         }
         updateJeep(dt);
+        updateHeli(dt);
         updateBasketball(dt);
       }
 
@@ -9587,9 +10006,14 @@
 
       let nextPrompt = 'none';
       let jeepSeatHover = -1;
+      let heliSeatHover = -1;
       if (isPlaying && !tabletOpen && !transitioning) {
-        if (inJeep) {
+        if (inHeli) {
+          nextPrompt = 'exitHeli';
+        } else if (inJeep) {
           nextPrompt = 'exitJeep';
+        } else if (currentScene.heli && (heliSeatHover = getLookedHeliSeat()) >= 0) {
+          nextPrompt = 'heliSeat:' + heliSeatHover;
         } else if (currentScene.jeep && (jeepSeatHover = getLookedJeepSeat()) >= 0) {
           nextPrompt = 'jeepSeat:' + jeepSeatHover;
         } else if (getNearbyApple()) {
@@ -9609,7 +10033,23 @@
       if (nextPrompt !== promptMode) {
         promptMode = nextPrompt;
         aimingAtTablet = (nextPrompt === 'tablet');
-        if (nextPrompt === 'exitJeep') {
+        if (nextPrompt === 'exitHeli') {
+          const h = currentScene.heli;
+          const sName = h.seats[h.seatIndex].name;
+          if (h.seatIndex === 0) {
+            interactPrompt.innerHTML = `${sName} &bull; <span class="keycap">WASD</span> Fly/Turn &bull; <span class="keycap">SPACE</span> Up &bull; <span class="keycap">SHIFT</span> Down &bull; <span class="keycap">E</span> Exit`;
+          } else {
+            interactPrompt.innerHTML = `${sName} &bull; <span class="keycap">E</span> Exit`;
+          }
+          interactPrompt.classList.add('visible');
+          crosshair.classList.remove('targeting');
+        } else if (nextPrompt.startsWith('heliSeat:')) {
+          const sIdx = parseInt(nextPrompt.split(':')[1], 10);
+          const sName = currentScene.heli.seats[sIdx].name;
+          interactPrompt.innerHTML = `<span class="keycap">E</span> ${sName}`;
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'exitJeep') {
           const j = currentScene.jeep;
           const sName = j.seats[j.seatIndex].name;
           if (j.seatIndex === 3) {
@@ -10265,6 +10705,19 @@
         }
       }
 
+      // Pass 4A-3: 4-Seat Low-Poly Yellow EC135-Style Helicopter + Spinning Main & Tail Rotors
+      if (currentScene.heli) {
+        const h = currentScene.heli;
+        const heliMat = Mat4.trs(h.x, h.y, h.z, h.pitch || 0, h.yaw, h.roll || 0, 1.0);
+        drawBatch(HeliBuilder.bodyMesh, heliMat);
+        // Main 4-blade rotor mounted cleanly atop rotor mast (0, 3.66, -0.15)
+        const mainRotMat = Mat4.multiply(heliMat, Mat4.trs(0, 3.66, -0.15, 0, h.rotorAngle || 0, 0, 1.0));
+        drawBatch(HeliBuilder.mainRotorMesh, mainRotMat);
+        // Fenestron tail rotor inside shrouded tail fin ring (0, 2.38, 6.25), spinning around X axis
+        const tailRotMat = Mat4.multiply(heliMat, Mat4.trs(0, 2.38, 6.25, h.tailAngle || 0, 0, 0, 1.0));
+        drawBatch(HeliBuilder.tailRotorMesh, tailRotMat);
+      }
+
       // Pass 4A-2: 4-Seat Low-Poly Safari Jeep + Steering Wheels + Swiveling Rope Launcher Turret
       if (currentScene.jeep) {
         const j = currentScene.jeep;
@@ -10416,7 +10869,7 @@
 
       // Pass 5: First-Person Low-Poly Tranquilizer Gun + Safari Explorer Hands
       // (Put away when driving Jeep seat 0, manning Rope Turret seat 3, or holding an empty hotbar slot 2–4!)
-      const hideGunForSeat = !!(currentScene.jeep && (currentScene.jeep.seatIndex === 0 || currentScene.jeep.seatIndex === 3));
+      const hideGunForSeat = !!(currentScene.jeep && (currentScene.jeep.seatIndex === 0 || currentScene.jeep.seatIndex === 3)) || !!(currentScene.heli && currentScene.heli.seatIndex === 0);
       const hideGunForSlot = (window.__activeHotbarSlot !== 0);
       if (currentScene.id !== 'lobby' && !tabletOpen && !mega.active && !hideGunForSeat && !hideGunForSlot) {
         const decay = Math.min(1, dt * 9.5);
