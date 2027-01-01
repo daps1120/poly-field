@@ -1766,21 +1766,23 @@
           <input id="sens-slider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
           <span id="sens-value">1.0x</span>
         </div>
-        <div class="settings-row" style="margin-top:8px;">
-          <label for="fog-dist-slider">Fog Distance</label>
-          <input id="fog-dist-slider" type="range" min="15" max="500" step="5" value="140" />
-          <span id="fog-dist-value">140m</span>
-        </div>
-        <div class="settings-row" style="margin-top:8px;">
-          <label for="fog-dens-slider">Fog Density</label>
-          <input id="fog-dens-slider" type="range" min="0" max="100" step="1" value="100" />
-          <span id="fog-dens-value">100%</span>
-        </div>
-        <div style="margin-top:8px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
-          <button class="spawner-small-btn" id="btn-fog-toggle" style="min-width:100px;padding:6px 12px;font-size:12px;">Fog: ON</button>
-          <button class="spawner-small-btn" id="btn-dino-info-toggle" style="min-width:116px;padding:6px 12px;font-size:12px;">Dino Info: ON</button>
-          <button class="spawner-small-btn" id="btn-instant-sleep-toggle" style="min-width:126px;padding:6px 12px;font-size:12px;opacity:0.72;">1-Hit Sleep: OFF</button>
-          <button class="spawner-small-btn" id="btn-boss-dots-toggle" style="min-width:122px;padding:6px 12px;font-size:12px;opacity:0.72;">Boss Dots: OFF</button>
+        <div id="host-cheats-section">
+          <div class="settings-row" style="margin-top:8px;">
+            <label for="fog-dist-slider">Fog Distance</label>
+            <input id="fog-dist-slider" type="range" min="15" max="500" step="5" value="140" />
+            <span id="fog-dist-value">140m</span>
+          </div>
+          <div class="settings-row" style="margin-top:8px;">
+            <label for="fog-dens-slider">Fog Density</label>
+            <input id="fog-dens-slider" type="range" min="0" max="100" step="1" value="100" />
+            <span id="fog-dens-value">100%</span>
+          </div>
+          <div style="margin-top:8px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+            <button class="spawner-small-btn" id="btn-fog-toggle" style="min-width:100px;padding:6px 12px;font-size:12px;">Fog: ON</button>
+            <button class="spawner-small-btn" id="btn-dino-info-toggle" style="min-width:116px;padding:6px 12px;font-size:12px;">Dino Info: ON</button>
+            <button class="spawner-small-btn" id="btn-instant-sleep-toggle" style="min-width:126px;padding:6px 12px;font-size:12px;opacity:0.72;">1-Hit Sleep: OFF</button>
+            <button class="spawner-small-btn" id="btn-boss-dots-toggle" style="min-width:122px;padding:6px 12px;font-size:12px;opacity:0.72;">Boss Dots: OFF</button>
+          </div>
         </div>
       </div>
     </div>
@@ -7725,6 +7727,7 @@
     }
 
     function openMinimap() {
+      if (typeof mpIsHost === 'function' && !mpIsHost()) return;
       if (!isMissionScene(currentScene) || transitioning || tabletOpen) return;
       minimapOpen = true;
       isPlaying = false;
@@ -7936,6 +7939,7 @@
     }
 
     function checkAimingAtTablet() {
+      if (typeof mpIsHost === 'function' && !mpIsHost()) return false;
       const tab = currentScene.tablet;
       if (!tab) return false;
       const camX = player.x;
@@ -8086,7 +8090,10 @@
       hoopPill.style.display = currentScene.hoop ? '' : 'none';
       hoopScoreEl.textContent = String(bball.hoopScore);
       btnExitLobby.classList.toggle('hidden', currentScene.id === 'lobby');
-      btnDinos.classList.toggle('hidden', currentScene.id === 'lobby');
+      const isHostPlayer = (typeof mpIsHost !== 'function') || mpIsHost();
+      btnDinos.classList.toggle('hidden', currentScene.id === 'lobby' || !isHostPlayer);
+      const cheatsSec = document.getElementById('host-cheats-section');
+      if (cheatsSec) cheatsSec.style.display = isHostPlayer ? '' : 'none';
       const titleLvl = currentScene.id === 'lobby' ? 'Main Lobby' : (currentScene.id === 'level2' ? 'Level 2: Amber Canyon' : 'Level 1: Fern Island');
       document.title = `My Dino Collection — ${titleLvl}`;
 
@@ -8253,6 +8260,7 @@
     }
 
     function openTablet() {
+      if (typeof mpIsHost === 'function' && !mpIsHost()) return;
       if (tabletOpen || transitioning || !currentScene.tablet) return;
       SFX.unlock();
       if (bball.held) dropBasketball();
@@ -12379,6 +12387,9 @@
           wheelHoldTime = 0;
           throwMeter.classList.remove('visible');
           commitMissionSave();
+          if (typeof mpIsHost === 'function' && !mpIsHost() && typeof mpRequestExitMission === 'function') {
+            mpRequestExitMission();
+          }
           teleportToScene('lobby', 'PROGRESS SAVED • RETURNING TO LOBBY...', true);
         }
       } else if (wheelHoldTime > 0) {
@@ -13946,8 +13957,43 @@
         r.slot = slot;
         if (r.labelEl) r.labelEl.textContent = `P${slot}`;
       }
+      r.lastSeen = performance.now();
       return r;
     }
+
+    function mpIsHost() {
+      return mpRole === 'solo' || mpRole === 'host';
+    }
+    window.mpIsHost = mpIsHost;
+
+    function mpPickFreeSlot() {
+      const used = new Set([mpMySlot]);
+      for (const r of mpRemotes.values()) used.add(r.slot);
+      for (const c of mpConns.values()) if (c && c._slot) used.add(c._slot);
+      let s = 2;
+      while (used.has(s)) s++;
+      return s;
+    }
+
+    function mpRequestExitMission() {
+      if (mpRole === 'client') {
+        const hostConn = mpConns.values().next().value;
+        if (hostConn && hostConn.open) {
+          try { hostConn.send({ type: 'exitMission' }); } catch (_) {}
+        }
+      }
+    }
+    window.mpRequestExitMission = mpRequestExitMission;
+
+    const MP_PEER_CONFIG = {
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' }
+        ]
+      }
+    };
 
     function mpRemoveRemote(id) {
       const r = mpRemotes.get(id);
@@ -13959,10 +14005,40 @@
 
     function mpHandleData(fromId, data) {
       if (!data || typeof data !== 'object') return;
+      if (data.type === 'hello' && mpRole === 'host') {
+        const conn = mpConns.get(fromId);
+        if (conn && conn.open) {
+          const slot = conn._slot || mpPickFreeSlot();
+          conn._slot = slot;
+          mpEnsureRemote(fromId, slot);
+          try {
+            conn.send({
+              type: 'welcome',
+              slot,
+              sceneId: currentScene ? currentScene.id : 'lobby',
+              seed: currentScene ? currentScene.seed : undefined
+            });
+          } catch (_) {}
+          mpBroadcast({ type: 'roster', count: mpGetPlayerCount() });
+          mpUpdateBadge();
+        }
+        return;
+      }
       if (data.type === 'welcome') {
+        if (window.__mpJoinTimeout) { clearTimeout(window.__mpJoinTimeout); window.__mpJoinTimeout = null; }
         mpMySlot = data.slot || 2;
         if (titleStatusEl) titleStatusEl.textContent = '';
-        enterLobbyFromTitle(data.sceneId || 'lobby', data.seed);
+        if (window.__titleActive) {
+          enterLobbyFromTitle(data.sceneId || 'lobby', data.seed);
+        }
+        mpUpdateBadge();
+        return;
+      }
+      if (data.type === 'exitMission' && mpRole === 'host') {
+        if (isMissionScene(currentScene)) {
+          commitMissionSave();
+          teleportToScene('lobby', 'RETURNING TO LOBBY...', true);
+        }
         return;
       }
       if (data.type === 'scene') {
@@ -14074,16 +14150,20 @@
         return;
       }
       try {
-        mpPeer = new Peer(MP_PREFIX + code);
+        mpPeer = new Peer(MP_PREFIX + code, MP_PEER_CONFIG);
         mpPeer.on('open', () => {
           mpUpdateBadge();
         });
         mpPeer.on('connection', (conn) => {
-          const slot = mpNextSlot++;
+          // Deduplicate if the same peer reconnects
+          if (mpConns.has(conn.peer)) mpRemoveRemote(conn.peer);
+          const slot = mpPickFreeSlot();
+          conn._slot = slot;
           mpConns.set(conn.peer, conn);
-          mpEnsureRemote(conn.peer, slot);
-          mpUpdateBadge();
-          conn.on('open', () => {
+
+          const sendWelcome = () => {
+            if (!conn.open) return;
+            mpEnsureRemote(conn.peer, slot);
             try {
               conn.send({
                 type: 'welcome',
@@ -14093,7 +14173,11 @@
               });
             } catch (_) {}
             mpBroadcast({ type: 'roster', count: mpGetPlayerCount() });
-          });
+            mpUpdateBadge();
+          };
+          // Handle both already-open connections and normal async open events!
+          if (conn.open) sendWelcome();
+          conn.on('open', sendWelcome);
           conn.on('data', (d) => mpHandleData(conn.peer, d));
           conn.on('close', () => mpRemoveRemote(conn.peer));
           conn.on('error', () => mpRemoveRemote(conn.peer));
@@ -14119,34 +14203,43 @@
       mpRoomCode = code;
       mpRole = 'client';
       if (titleStatusEl) titleStatusEl.textContent = `Connecting to ${code}...`;
+      if (window.__mpJoinTimeout) { clearTimeout(window.__mpJoinTimeout); window.__mpJoinTimeout = null; }
       try {
-        if (mpPeer) { try { mpPeer.destroy(); } catch (_) {} }
-        mpPeer = new Peer();
+        if (mpPeer) { try { mpPeer.destroy(); } catch (_) {} mpPeer = null; }
+        mpConns.clear();
+        mpPeer = new Peer(MP_PEER_CONFIG);
+        let joined = false;
+        window.__mpJoinTimeout = setTimeout(() => {
+          if (!joined && titleStatusEl) {
+            titleStatusEl.textContent = `Could not reach room "${code}" — check the code or Wi-Fi.`;
+          }
+        }, 12000);
         mpPeer.on('open', () => {
           const conn = mpPeer.connect(MP_PREFIX + code, { reliable: true });
           mpConns.set(MP_PREFIX + code, conn);
-          let joined = false;
-          const timeout = setTimeout(() => {
-            if (!joined && titleStatusEl) {
-              titleStatusEl.textContent = `Room "${code}" not found — check the code.`;
-            }
-          }, 8000);
-          conn.on('open', () => {
+          const onConnOpen = () => {
             joined = true;
-            clearTimeout(timeout);
+            if (window.__mpJoinTimeout) { clearTimeout(window.__mpJoinTimeout); window.__mpJoinTimeout = null; }
+            try { conn.send({ type: 'hello' }); } catch (_) {}
             mpUpdateBadge();
-          });
+          };
+          if (conn.open) onConnOpen();
+          conn.on('open', onConnOpen);
           conn.on('data', (d) => mpHandleData(conn.peer, d));
           conn.on('close', () => {
             mpRemoveRemote(conn.peer);
           });
           conn.on('error', () => {
-            clearTimeout(timeout);
-            if (titleStatusEl) titleStatusEl.textContent = `Could not connect to room "${code}".`;
+            if (!joined && titleStatusEl) {
+              titleStatusEl.textContent = `Connection to "${code}" failed — try again.`;
+            }
           });
         });
-        mpPeer.on('error', () => {
-          if (titleStatusEl) titleStatusEl.textContent = `Room "${code}" not found — check the code.`;
+        mpPeer.on('error', (err) => {
+          if (err && err.type === 'peer-unavailable' && titleStatusEl) {
+            if (window.__mpJoinTimeout) { clearTimeout(window.__mpJoinTimeout); window.__mpJoinTimeout = null; }
+            titleStatusEl.textContent = `Room "${code}" not found — check the code.`;
+          }
         });
       } catch (_) {
         if (titleStatusEl) titleStatusEl.textContent = 'Connection error — please try again.';
@@ -14256,7 +14349,11 @@
         }
       }
 
-      // Project floating remote player name tags (P1, P2, P3...)
+      // Project floating remote player name tags (P1, P2, P3...) & prune stale ghosts (>12s silent)
+      const nowMs = performance.now();
+      for (const [rid, r] of Array.from(mpRemotes.entries())) {
+        if (r.lastSeen && (nowMs - r.lastSeen) > 12000) mpRemoveRemote(rid);
+      }
       const vw = canvas.clientWidth || window.innerWidth;
       const vh = canvas.clientHeight || window.innerHeight;
       for (const r of mpRemotes.values()) {
