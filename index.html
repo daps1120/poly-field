@@ -1045,6 +1045,238 @@
       opacity: 1;
     }
 
+    /* Pause Menu -> Dinosaurs Spawner Panel */
+    .dinos-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border: 2px solid #59c8ff;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #1f74b3, #144d7a);
+      color: #eef9ff;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .dinos-btn:hover { filter: brightness(1.1); }
+    .dinos-btn:active { transform: translateY(1px); }
+    .dinos-btn.hidden { display: none; }
+
+    #dino-spawner-panel {
+      display: none;
+      margin-top: 12px;
+      text-align: left;
+    }
+    #dino-spawner-panel.open { display: block; }
+    .spawner-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .spawner-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: #ffe26a;
+      letter-spacing: 0.03em;
+    }
+    .spawner-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .spawner-small-btn {
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.10);
+      color: #eef6ff;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .spawner-small-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .spawner-small-btn.danger {
+      border-color: rgba(255, 110, 96, 0.55);
+      color: #ffb3aa;
+    }
+    .spawner-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      max-height: 290px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-right: 4px;
+    }
+    .spawner-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f4f8ff;
+      cursor: pointer;
+      text-align: left;
+      min-width: 0;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+    .spawner-card:hover {
+      background: rgba(89, 200, 255, 0.16);
+      border-color: #59c8ff;
+      transform: translateY(-1px);
+    }
+    .spawner-card-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .spawner-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cfe6ff;
+    }
+
+    /* M-Key Mini-Map & Terrain Math Details Overlay */
+    #minimap-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(6, 12, 22, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 22;
+      padding: 18px;
+    }
+    #minimap-overlay.hidden { display: none; }
+    .minimap-card {
+      width: min(860px, 96vw);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: rgba(14, 24, 38, 0.96);
+      border: 2px solid rgba(110, 205, 255, 0.55);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+      color: #eef6ff;
+    }
+    .minimap-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .minimap-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: #ffe26a;
+      letter-spacing: 0.03em;
+    }
+    .minimap-sub {
+      font-size: 12px;
+      color: #a9cbe8;
+      margin-top: 2px;
+    }
+    .minimap-layout {
+      display: grid;
+      grid-template-columns: minmax(260px, 360px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    #minimap-canvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: #0c2345;
+      image-rendering: pixelated;
+      display: block;
+    }
+    .minimap-live {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px;
+      line-height: 1.45;
+      color: #dcefff;
+    }
+    .math-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .math-section {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: #d8ebfc;
+    }
+    .math-section h4 {
+      margin: 0 0 5px 0;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #7cd4ff;
+    }
+    .math-formula {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 7px;
+      padding: 6px 8px;
+      color: #ffe88a;
+      margin: 4px 0;
+    }
+    .band-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .band-table th, .band-table td {
+      text-align: left;
+      padding: 4px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .band-table th {
+      color: #9ec5e6;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .band-swatch {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      margin-right: 6px;
+      vertical-align: -1px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+    @media (max-width: 720px) {
+      .minimap-layout { grid-template-columns: 1fr; }
+      .spawner-grid { grid-template-columns: 1fr; }
+    }
+
     @media (max-width: 600px) {
       .controls-bar {
         font-size: 11px;
@@ -1207,10 +1439,22 @@
 
         <div class="menu-actions">
           <button class="play-btn" id="btn-play">Resume Playing</button>
+          <button class="dinos-btn hidden" id="btn-dinos">Dinosaurs</button>
           <button class="exit-lobby-btn hidden" id="btn-exit-lobby">&larr; Exit to Lobby</button>
         </div>
 
-        <div class="controls-grid">
+        <div id="dino-spawner-panel">
+          <div class="spawner-header">
+            <span class="spawner-title">Spawn a Dinosaur</span>
+            <div class="spawner-actions">
+              <button class="spawner-small-btn danger" id="btn-clear-dinos">Clear All</button>
+              <button class="spawner-small-btn" id="btn-spawner-back">&larr; Back</button>
+            </div>
+          </div>
+          <div class="spawner-grid" id="dino-spawner-grid"></div>
+        </div>
+
+        <div class="controls-grid" id="pause-controls-grid">
           <div class="control-item">
             <strong>W A S D + Shift</strong>
             Move &amp; hold Shift to sprint
@@ -1224,8 +1468,8 @@
             Jump around the world
           </div>
           <div class="control-item">
-            <strong>Click / E on Tablet</strong>
-            Select a level in the Cabin
+            <strong>M</strong>
+            Open mini-map &amp; terrain math
           </div>
         </div>
 
@@ -1233,6 +1477,62 @@
           <label for="sens-slider">Mouse Sensitivity</label>
           <input id="sens-slider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
           <span id="sens-value">1.0x</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- M-Key Mini-Map & 0.0–1.0 Terrain Math Details Overlay -->
+    <div id="minimap-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Mini-Map and Terrain Math">
+      <div class="minimap-card">
+        <div class="minimap-header">
+          <div>
+            <div class="minimap-title">ISLAND MINI-MAP &amp; TERRAIN MATH</div>
+            <div class="minimap-sub">Seed: <strong id="mm-seed">—</strong> &bull; Map size: <strong id="mm-size">720m × 720m</strong> &bull; Press <strong>M</strong> or <strong>Esc</strong> to close</div>
+          </div>
+          <div class="spawner-actions">
+            <button class="spawner-small-btn" id="btn-new-seed">New Random Island</button>
+            <button class="spawner-small-btn" id="btn-close-minimap">Close</button>
+          </div>
+        </div>
+        <div class="minimap-layout">
+          <div>
+            <canvas id="minimap-canvas" width="240" height="240"></canvas>
+            <div class="minimap-live" id="mm-live-readout">Position: X 0.0, Z 0.0 &bull; h = 0.000 &bull; Band: —</div>
+          </div>
+          <div class="math-box">
+            <div class="math-section">
+              <h4>1. Decimal Height Value (0.00 to 1.00)</h4>
+              <p>Every spot (x, z) on the island gets a decimal number <strong>h</strong> between <strong>0.00</strong> and <strong>1.00</strong>:</p>
+              <div class="math-formula">raw = 0.50·n1 + 0.25·n2 + 0.125·n3 + 0.0625·n4</div>
+              <div class="math-formula">n_total = raw / 0.9375 &nbsp;(normalized 0 → 1)</div>
+              <div class="math-formula">falloff = 1 − smoothstep(0.32, 0.92, d)</div>
+              <div class="math-formula">h = clamp(n_total × falloff × 1.28, 0.0, 1.0)</div>
+              <p style="margin-top:4px;font-size:11.5px;color:#b2d0ea;">Here <strong>d</strong> is how far you are from the island center (0 = center, 1 = map edge). The falloff forces the outer edges down to <strong>0.00</strong> so the island is always surrounded by dark ocean.</p>
+            </div>
+            <div class="math-section">
+              <h4>2. Elevation Bands (What Each Number Means)</h4>
+              <table class="band-table">
+                <thead>
+                  <tr><th>Range (h)</th><th>Terrain</th><th>Rule</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>0.00 – 0.18</td><td><span class="band-swatch" style="background:#0c2345"></span>Dark Ocean</td><td>Megalodon zone (5s timer)</td></tr>
+                  <tr><td>0.18 – 0.30</td><td><span class="band-swatch" style="background:#2998cf"></span>Shallow Water</td><td>Swimmable turquoise shore</td></tr>
+                  <tr><td>0.30 – 0.38</td><td><span class="band-swatch" style="background:#dcc490"></span>Sand Beach</td><td>Coastline rim above water</td></tr>
+                  <tr><td>0.38 – 0.68</td><td><span class="band-swatch" style="background:#4bb843"></span>Grass &amp; Forest</td><td>Trees spawn where forest noise &gt; 0.52</td></tr>
+                  <tr><td>0.68 – 0.80</td><td><span class="band-swatch" style="background:#3a7d38"></span>Foothills</td><td>Higher slopes leading to peaks</td></tr>
+                  <tr><td>0.80 – 1.00</td><td><span class="band-swatch" style="background:#7b5134"></span>Mountains</td><td>Rocky brown peaks</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="math-section">
+              <h4>3. Converting h to 3D Height (Meters)</h4>
+              <div class="math-formula">waterLevel = 0.0m &nbsp; (at h = 0.30)</div>
+              <div class="math-formula">if h &lt; 0.30: y = (h − 0.30) × 22.0m &nbsp;(seabed)</div>
+              <div class="math-formula">if 0.30 ≤ h &lt; 0.68: y = (h − 0.30) × 16.0m &nbsp;(gentle plains)</div>
+              <div class="math-formula">if h ≥ 0.68: y = 6.08 + ((h − 0.68) / 0.32)^1.5 × 38.0m &nbsp;(peaks)</div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -4226,109 +4526,113 @@
       };
     })();
 
-    // =========================================================================
-    // 7. SCENE BUILDER B: LEVEL 1 — FERN ISLAND (10x Expanded 3D Island World)
-    // =========================================================================
-    function buildGrassWorldScene() {
-      const ISLAND_SCALE = 3.2;   // 3.2× linear = ~10.24× surface area!
-      const TERRAIN_HALF = 360.0; // 720m × 720m expansive island + shallow sea + deep dark ocean
+    // Shared Dinosaur Catalog (with exact numeric scale sizes — no Small/Medium/Large!)
+    const DINO_CATALOG = [
+      { num:  1, name: 'Brachiosaurus',      diet: 'Herbivore', type: 'brachiosaurus',      kind: 'land', scale: 1.15, colR: 1.45, colH: 4.4, shadowScale: 4.8, labelY: 10.2, spawnDist: 10.0 },
+      { num:  2, name: 'T-Rex',              diet: 'Carnivore', type: 'trex',               kind: 'land', scale: 1.12, colR: 1.30, colH: 3.8, shadowScale: 4.0, labelY:  4.5, spawnDist:  8.0 },
+      { num:  3, name: 'Stegosaurus',        diet: 'Herbivore', type: 'stegosaurus',        kind: 'land', scale: 1.02, colR: 1.20, colH: 2.6, shadowScale: 3.5, labelY:  3.7, spawnDist:  7.5 },
+      { num:  4, name: 'Triceratops',        diet: 'Herbivore', type: 'triceratops',        kind: 'land', scale: 1.04, colR: 1.25, colH: 2.3, shadowScale: 3.6, labelY:  3.1, spawnDist:  7.5 },
+      { num:  5, name: 'Ankylosaurus',       diet: 'Herbivore', type: 'ankylosaurus',       kind: 'land', scale: 1.00, colR: 1.15, colH: 1.6, shadowScale: 3.1, labelY:  2.2, spawnDist:  6.5 },
+      { num:  6, name: 'Spinosaurus',        diet: 'Carnivore', type: 'spinosaurus',        kind: 'land', scale: 1.12, colR: 1.38, colH: 4.6, shadowScale: 4.2, labelY:  5.5, spawnDist:  9.0 },
+      { num:  7, name: 'Iguanodon',          diet: 'Herbivore', type: 'iguanodon',          kind: 'land', scale: 1.02, colR: 1.10, colH: 2.5, shadowScale: 3.1, labelY:  2.8, spawnDist:  7.0 },
+      { num:  8, name: 'Pachycephalosaurus', diet: 'Omnivore',  type: 'pachycephalosaurus', kind: 'land', scale: 1.05, colR: 0.75, colH: 1.6, shadowScale: 2.0, labelY:  2.1, spawnDist:  5.5 },
+      { num:  9, name: 'Velociraptor',       diet: 'Carnivore', type: 'velociraptor',       kind: 'land', scale: 1.08, colR: 0.58, colH: 1.3, shadowScale: 1.5, labelY:  1.8, spawnDist:  5.0 },
+      { num: 10, name: 'Plesiosaurus',       diet: 'Carnivore', type: 'plesiosaurus',       kind: 'swim', scale: 0.85, colR: 1.10, colH: 1.6, shadowScale: 2.4, labelY:  1.75, spawnDist: 7.5 },
+      { num: 11, name: 'Mosasaurus',         diet: 'Carnivore', type: 'mosasaurus',         kind: 'swim', scale: 0.84, colR: 1.25, colH: 1.6, shadowScale: 2.8, labelY:  1.85, spawnDist: 8.5 },
+      { num: 12, name: 'Pteranodon',         diet: 'Carnivore', type: 'pteranodon',         kind: 'fly',  scale: 1.45, colR: 0.80, colH: 1.0, shadowScale: 1.8, labelY:  1.55, spawnDist: 9.0 }
+    ];
+
+    // Build shared dinosaur & Megalodon meshes once (reused across map regenerations & spawns!)
+    const sharedDinoMeshes = DinoBuilder.buildAll();
+    const sharedMegalodonMesh = DinoBuilder.buildMegalodon();
+
+    // Shared 0.00–1.00 normalized elevation band thresholds
+    const TERRAIN_BANDS = {
+      DARK_WATER: 0.18,
+      WATER:      0.30,
+      SAND:       0.38,
+      GRASS:      0.68,
+      FOOTHILLS:  0.80
+    };
+
+    function getBandName(h) {
+      if (h < TERRAIN_BANDS.DARK_WATER) return 'Dark Ocean';
+      if (h < TERRAIN_BANDS.WATER)      return 'Shallow Water';
+      if (h < TERRAIN_BANDS.SAND)       return 'Sand Beach';
+      if (h < TERRAIN_BANDS.GRASS)      return 'Grass / Forest';
+      if (h < TERRAIN_BANDS.FOOTHILLS)  return 'Foothills';
+      return 'Mountains';
+    }
+
+    // Smooth 2D seeded value noise -> returns decimal in [0.0, 1.0]
+    function makeNoise2D(seed) {
+      function hash(ix, iz) {
+        let n = Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(seed, 1442695041);
+        n = (n ^ (n >>> 13)) | 0;
+        n = Math.imul(n, 1274126177);
+        return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+      }
+      function smooth(t) { return t * t * (3 - 2 * t); }
+      return function valueNoise(x, z) {
+        const ix = Math.floor(x);
+        const iz = Math.floor(z);
+        const fx = smooth(x - ix);
+        const fz = smooth(z - iz);
+        const a = hash(ix, iz);
+        const b = hash(ix + 1, iz);
+        const c = hash(ix, iz + 1);
+        const d = hash(ix + 1, iz + 1);
+        return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz;
+      };
+    }
+
+    function buildGrassWorldScene(seed = Math.floor(Math.random() * 900000) + 100000) {
+      const TERRAIN_HALF = 360.0; // 720m × 720m island + shallow turquoise coast + dark Megalodon ocean
       const TERRAIN_STEP = 6.0;
       const WATER_Y = 0.0;
-      const DARK_WATER_THRESHOLD = -0.24; // ~24m of bright shallow turquoise water around the entire coast
 
-      // Spacious inland crystal-blue lake on the western edge of the green plain (for Plesiosaurus & Mosasaurus)
-      const LAKE_X = -44.0;
-      const LAKE_Z = 44.0;
-      const LAKE_RX = 18.0;
-      const LAKE_RZ = 14.5;
-      const LAKE_WATER_Y = 0.85;
+      const noiseA = makeNoise2D(seed);
+      const forestNoise = makeNoise2D(seed ^ 0x5f3759df);
+      const randWorld = mulberry32(seed);
 
-      function lobe(x, z, cx, cz, rx, rz) {
-        return 1.0 - Math.hypot((x - cx) / rx, (z - cz) / rz);
+      // Returns normalized decimal height h in [0.00, 1.00]
+      function sampleNormHeight(x, z) {
+        const freq = 0.0085;
+        const n1 = noiseA(x * freq,       z * freq);
+        const n2 = noiseA(x * freq * 2.0, z * freq * 2.0);
+        const n3 = noiseA(x * freq * 4.0, z * freq * 4.0);
+        const n4 = noiseA(x * freq * 8.0, z * freq * 8.0);
+        const raw = 0.50 * n1 + 0.25 * n2 + 0.125 * n3 + 0.0625 * n4;
+        const nTotal = raw / 0.9375;
+
+        // Radial island falloff forces outer edges smoothly to 0.00 (surrounding dark ocean!)
+        const d = Math.min(1.0, Math.hypot(x / TERRAIN_HALF, z / TERRAIN_HALF));
+        const t = Math.max(0.0, Math.min(1.0, (d - 0.32) / (0.92 - 0.32)));
+        const smoothT = t * t * (3 - 2 * t);
+        const falloff = 1.0 - smoothT;
+
+        return Math.max(0.0, Math.min(1.0, nTotal * falloff * 1.28));
       }
 
-      // Smooth-max blends overlapping map lobes into natural peninsulas & coves
-      function smax(a, b, k = 0.14) {
-        const h = Math.max(k - Math.abs(a - b), 0.0) / k;
-        return Math.max(a, b) + h * h * k * 0.25;
+      // Forest density noise in [0.0, 1.0]
+      function sampleForestNoise(x, z) {
+        return forestNoise(x * 0.022 + 13.7, z * 0.022 - 9.4);
       }
 
-      // Positive = land, 0..0.11 = sandy coast, -0.24..0 = shallow turquoise water, < -0.24 = dark deep water
-      function islandMask(x, z) {
-        const sx = x / ISLAND_SCALE;
-        const sz = z / ISLAND_SCALE;
-        let m = lobe(sx, sz, -12, -2, 34, 30);
-        m = smax(m, lobe(sx, sz,  18,   2, 30, 22), 0.18);
-        m = smax(m, lobe(sx, sz,  -8, -32, 24, 20), 0.16);
-        m = smax(m, lobe(sx, sz,  28, -24, 24, 21), 0.16);
-        m = smax(m, lobe(sx, sz, -10,  32, 16, 20), 0.15);
-        m = smax(m, lobe(sx, sz, -43,   4, 15, 11), 0.14);
-        m = smax(m, lobe(sx, sz,  44,  -6, 13, 12), 0.14);
-
-        // Little Southeast Satellite Islet across a swimmable shallow turquoise channel!
-        const islet = lobe(sx, sz, 25, 42, 12.5, 11.5);
-        m = Math.max(m, islet);
-
-        // Organic coastline wobble matching the jagged 2D map bays & capes
-        const wobble =
-          Math.sin(sx * 0.12 + sz * 0.08) * 0.055 +
-          Math.cos(sx * 0.08 - sz * 0.13) * 0.045;
-        return m + wobble;
-      }
-
-      // Towering northern & northeastern brown mountain ranges matching the 2D map
-      function mountainHeight(x, z) {
-        const sx = x / ISLAND_SCALE;
-        const sz = z / ISLAND_SCALE;
-        const peaks = [
-          // North-central big range
-          [-10, -37, 13.5, 11.5, 38.0],
-          [-23, -32, 10.5,  9.5, 25.0],
-          [ -1, -33,  9.5,  9.0, 24.0],
-          // Northeast big range
-          [ 27, -28, 13.0, 11.5, 35.0],
-          [ 16, -24,  9.5,  8.5, 22.0],
-          [ 31, -15,  9.5,  8.5, 20.0]
-        ];
-        let mh = 0;
-        for (const [px, pz, rx, rz, hMax] of peaks) {
-          const d = Math.hypot((sx - px) / rx, (sz - pz) / rz);
-          if (d < 1.0) {
-            const t = 1.0 - d;
-            const crag = 0.88 + 0.12 * Math.sin(sx * 0.35) * Math.cos(sz * 0.32);
-            mh = Math.max(mh, Math.pow(t, 1.35) * hMax * crag);
-          }
+      // Converts normalized decimal h in [0.0, 1.0] to 3D meters Y
+      function normToMeters(h) {
+        if (h < TERRAIN_BANDS.WATER) {
+          return (h - TERRAIN_BANDS.WATER) * 22.0; // Seabed drops below 0.0m
         }
-        return mh;
+        if (h < TERRAIN_BANDS.GRASS) {
+          return (h - TERRAIN_BANDS.WATER) * 16.0; // Gentle rolling green plains (0.0m → 6.08m)
+        }
+        const m = (h - TERRAIN_BANDS.GRASS) / (1.0 - TERRAIN_BANDS.GRASS);
+        return 6.08 + Math.pow(m, 1.5) * 38.0; // Foothills & dramatic brown mountain peaks
       }
 
       function rawHeight(x, z) {
-        const mask = islandMask(x, z);
-        let h;
-        if (mask < 0) {
-          // Gently sloping sandy seabed in shallow zone, dropping deeper in dark ocean
-          const depthFrac = Math.min(1.0, -mask / 0.55);
-          h = -0.35 - Math.pow(depthFrac, 1.25) * 6.5;
-        } else {
-          // Beach rise -> expansive rolling green plain with pleasant small hills!
-          const coastRamp = Math.min(1.0, mask / 0.16);
-          const smoothCoast = coastRamp * coastRamp * (3 - 2 * coastRamp);
-          const rollingHills =
-            Math.sin(x * 0.032) * Math.cos(z * 0.028) * 1.45 +
-            Math.sin((x - z) * 0.052) * 0.65 +
-            Math.cos(x * 0.018 + z * 0.022) * 0.95;
-          h = 0.18 + smoothCoast * (1.85 + rollingHills * 0.90);
-          h += mountainHeight(x, z) * Math.min(1.0, mask / 0.12);
-        }
-
-        // Carve smooth shallow inland lake basin on the west edge of the green plain
-        const ld = Math.hypot((x - LAKE_X) / LAKE_RX, (z - LAKE_Z) / LAKE_RZ);
-        if (ld < 1.35 && mask > 0.12) {
-          const t = Math.max(0, 1.0 - ld / 1.35);
-          const smooth = t * t * (3 - 2 * t);
-          h = h * (1 - smooth) + (LAKE_WATER_Y - 1.05) * smooth;
-        }
-        return h;
+        return normToMeters(sampleNormHeight(x, z));
       }
 
       function sampleGroundHeight(x, z) {
@@ -4357,7 +4661,7 @@
       }
 
       function isDarkWaterAt(x, z) {
-        return islandMask(x, z) < DARK_WATER_THRESHOLD;
+        return sampleNormHeight(x, z) < TERRAIN_BANDS.DARK_WATER;
       }
 
       const batches = {
@@ -4365,8 +4669,6 @@
         sand: new MeshBatch(textures.sand),
         mountain: new MeshBatch(textures.mountainRock),
         stone: new MeshBatch(textures.stone),
-        wood: new MeshBatch(textures.wood),
-        crate: new MeshBatch(textures.crate),
         foliage: new MeshBatch(textures.foliage),
         bark: new MeshBatch(textures.bark),
         water: new MeshBatch(textures.pondWater),
@@ -4374,9 +4676,8 @@
       };
 
       const colliders = [];
-      const randWorld = mulberry32(6464);
 
-      // 7A. Low-Poly 3D Island Terrain + Coastal Sand + Towering Northern Mountains + Shallow & Deep Ocean
+      // 7A. Low-Poly 3D Island Terrain Driven Directly by 0.00–1.00 Heightmap
       const count = Math.round((TERRAIN_HALF * 2) / TERRAIN_STEP);
       const uvPerQuad = 0.85;
       for (let gz = 0; gz < count; gz++) {
@@ -4388,65 +4689,70 @@
           const mx = (x0 + x1) * 0.5;
           const mz = (z0 + z1) * 0.5;
 
-          const p00 = [x0, rawHeight(x0, z0), z0];
-          const p10 = [x1, rawHeight(x1, z0), z0];
-          const p01 = [x0, rawHeight(x0, z1), z1];
-          const p11 = [x1, rawHeight(x1, z1), z1];
+          const h00 = sampleNormHeight(x0, z0);
+          const h10 = sampleNormHeight(x1, z0);
+          const h01 = sampleNormHeight(x0, z1);
+          const h11 = sampleNormHeight(x1, z1);
+          const avgN = (h00 + h10 + h01 + h11) * 0.25;
+          const minN = Math.min(h00, h10, h01, h11);
 
-          const avgH = (p00[1] + p10[1] + p01[1] + p11[1]) * 0.25;
-          const minH = Math.min(p00[1], p10[1], p01[1], p11[1]);
-          const mMask = islandMask(mx, mz);
+          const p00 = [x0, normToMeters(h00), z0];
+          const p10 = [x1, normToMeters(h10), z0];
+          const p01 = [x0, normToMeters(h01), z1];
+          const p11 = [x1, normToMeters(h11), z1];
+
           const u0 = gx * uvPerQuad, v0 = gz * uvPerQuad;
           const u1 = (gx + 1) * uvPerQuad, v1 = (gz + 1) * uvPerQuad;
 
-          // Choose terrain material batch cleanly by elevation & coastline zone
-          if (avgH > 6.2) {
-            // Faceted brown northern & northeastern mountains
-            const shade = (p) => {
-              const s = 0.84 + Math.min(0.34, (p[1] - 5.5) * 0.012);
-              return [s * 1.04, s * 0.96, s * 0.88];
+          if (avgN >= TERRAIN_BANDS.FOOTHILLS) {
+            // Rocky brown mountains (0.80 – 1.00)
+            const shade = (h) => {
+              const s = 0.86 + (h - TERRAIN_BANDS.FOOTHILLS) * 1.4;
+              return [s * 1.05, s * 0.96, s * 0.88];
             };
-            batches.mountain.addTri(p00, p11, p10, [u0, v0], [u1, v1], [u1, v0], shade(p00), shade(p11), shade(p10));
-            batches.mountain.addTri(p00, p01, p11, [u0, v0], [u0, v1], [u1, v1], shade(p00), shade(p01), shade(p11));
-          } else if (mMask < 0.095) {
-            // Sandy coastal beach & shallow seabed
-            const sCol = (p) => {
-              const wet = p[1] < 0.16 ? 0.78 : 1.02;
+            batches.mountain.addTri(p00, p11, p10, [u0, v0], [u1, v1], [u1, v0], shade(h00), shade(h11), shade(h10));
+            batches.mountain.addTri(p00, p01, p11, [u0, v0], [u0, v1], [u1, v1], shade(h00), shade(h01), shade(h11));
+          } else if (avgN >= TERRAIN_BANDS.GRASS) {
+            // Darker green foothills leading up to mountain peaks (0.68 – 0.80)
+            const fh = (h) => {
+              const s = 0.78 + (h - TERRAIN_BANDS.GRASS) * 0.7;
+              return [s * 0.92, s * 1.02, s * 0.82];
+            };
+            batches.grass.addTri(p00, p11, p10, [u0, v0], [u1, v1], [u1, v0], fh(h00), fh(h11), fh(h10));
+            batches.grass.addTri(p00, p01, p11, [u0, v0], [u0, v1], [u1, v1], fh(h00), fh(h01), fh(h11));
+          } else if (avgN < TERRAIN_BANDS.SAND) {
+            // Sandy coastal beach & seabed (0.00 – 0.38)
+            const sCol = (h) => {
+              const wet = h < TERRAIN_BANDS.WATER + 0.01 ? 0.76 : 1.02;
               return [wet * 1.04, wet * 1.00, wet * 0.90];
             };
-            batches.sand.addTri(p00, p11, p10, [u0, v0], [u1, v1], [u1, v0], sCol(p00), sCol(p11), sCol(p10));
-            batches.sand.addTri(p00, p01, p11, [u0, v0], [u0, v1], [u1, v1], sCol(p00), sCol(p01), sCol(p11));
+            batches.sand.addTri(p00, p11, p10, [u0, v0], [u1, v1], [u1, v0], sCol(h00), sCol(h11), sCol(h10));
+            batches.sand.addTri(p00, p01, p11, [u0, v0], [u0, v1], [u1, v1], sCol(h00), sCol(h01), sCol(h11));
           } else {
-            // Lush sunlit rolling green plains & forest floor
-            const gCol = (p) => {
-              const hTint = Math.max(-0.08, Math.min(0.14, (p[1] - 1.8) * 0.032));
-              const patch = Math.sin(p[0] * 0.06) * Math.cos(p[2] * 0.06) * 0.05;
-              return [0.92 + patch + hTint, 1.04 + patch + hTint, 0.86 + patch];
+            // Sunlit rolling grass / forest land (0.38 – 0.68)
+            const fn = sampleForestNoise(mx, mz);
+            const gCol = (h) => {
+              const hTint = (h - 0.50) * 0.25;
+              const fTint = fn > 0.52 ? -0.07 : 0.02;
+              return [0.92 + fTint + hTint, 1.05 + fTint + hTint, 0.86 + fTint];
             };
-            batches.grass.addTri(p00, p11, p10, [u0, v0], [u1, v1], [u1, v0], gCol(p00), gCol(p11), gCol(p10));
-            batches.grass.addTri(p00, p01, p11, [u0, v0], [u0, v1], [u1, v1], gCol(p00), gCol(p01), gCol(p11));
+            batches.grass.addTri(p00, p11, p10, [u0, v0], [u1, v1], [u1, v0], gCol(h00), gCol(h11), gCol(h10));
+            batches.grass.addTri(p00, p01, p11, [u0, v0], [u0, v1], [u1, v1], gCol(h00), gCol(h01), gCol(h11));
           }
 
-          // Ocean Water Plane at WATER_Y = 0.0 wherever seabed dips below water!
-          if (minH < WATER_Y + 0.08 && mMask < 0.04) {
+          // Ocean Water Plane at WATER_Y = 0.0 wherever h dips below 0.30
+          if (minN < TERRAIN_BANDS.WATER + 0.01) {
             const w00 = [x0, WATER_Y, z0];
             const w10 = [x1, WATER_Y, z0];
             const w01 = [x0, WATER_Y, z1];
             const w11 = [x1, WATER_Y, z1];
-            const isDark = mMask < DARK_WATER_THRESHOLD;
-            if (isDark) {
-              // Deep dark navy ocean (Megalodon territory!)
+            if (avgN < TERRAIN_BANDS.DARK_WATER) {
               const dc = [0.96, 1.00, 1.10];
               batches.deepWater.addTri(w00, w11, w10, [u0, v0], [u1, v1], [u1, v0], dc, dc, dc);
               batches.deepWater.addTri(w00, w01, w11, [u0, v0], [u0, v1], [u1, v1], dc, dc, dc);
             } else {
-              // Bright shallow turquoise swimmable water near the shore!
-              const nearEdge = Math.max(0, Math.min(1, (-mMask) / Math.abs(DARK_WATER_THRESHOLD)));
-              const sc = [
-                1.08 - nearEdge * 0.24,
-                1.16 - nearEdge * 0.16,
-                1.22 - nearEdge * 0.08
-              ];
+              const nearEdge = Math.max(0, Math.min(1, (TERRAIN_BANDS.WATER - avgN) / (TERRAIN_BANDS.WATER - TERRAIN_BANDS.DARK_WATER)));
+              const sc = [1.08 - nearEdge * 0.24, 1.16 - nearEdge * 0.16, 1.22 - nearEdge * 0.08];
               batches.water.addTri(w00, w11, w10, [u0, v0], [u1, v1], [u1, v0], sc, sc, sc);
               batches.water.addTri(w00, w01, w11, [u0, v0], [u0, v1], [u1, v1], sc, sc, sc);
             }
@@ -4454,32 +4760,35 @@
         }
       }
 
-      // 7B. Crystal-Blue Inland Lake Surface (home for Plesiosaurus & Mosasaurus)
-      const lakeSegs = 20;
-      const lakeColC = [1.08, 1.16, 1.24];
-      const lakeColE = [0.92, 1.08, 1.18];
-      for (let i = 0; i < lakeSegs; i++) {
-        const a0 = (i / lakeSegs) * Math.PI * 2;
-        const a1 = ((i + 1) / lakeSegs) * Math.PI * 2;
-        const p0 = [LAKE_X + Math.cos(a0) * (LAKE_RX + 1.2), LAKE_WATER_Y, LAKE_Z + Math.sin(a0) * (LAKE_RZ + 1.2)];
-        const p1 = [LAKE_X + Math.cos(a1) * (LAKE_RX + 1.2), LAKE_WATER_Y, LAKE_Z + Math.sin(a1) * (LAKE_RZ + 1.2)];
-        batches.water.addTri(
-          [LAKE_X, LAKE_WATER_Y, LAKE_Z], p1, p0,
-          [0.5, 0.5], [0.5 + Math.cos(a1) * 3.0, 0.5 + Math.sin(a1) * 3.0], [0.5 + Math.cos(a0) * 3.0, 0.5 + Math.sin(a0) * 3.0],
-          lakeColC, lakeColE, lakeColE
-        );
+      // 7B. Pick a Safe Dry Grass Spawn Point Near the Island Center
+      let spawnX = 0, spawnZ = 0, bestScore = -999;
+      for (let r = 0; r <= 120; r += 12) {
+        for (let a = 0; a < 12; a++) {
+          const ang = (a / 12) * Math.PI * 2;
+          const tx = Math.cos(ang) * r;
+          const tz = Math.sin(ang) * r;
+          const hn = sampleNormHeight(tx, tz);
+          if (hn >= 0.42 && hn <= 0.62) {
+            const score = 100 - r * 0.5 - Math.abs(hn - 0.50) * 80;
+            if (score > bestScore) { bestScore = score; spawnX = tx; spawnZ = tz; }
+          }
+        }
+        if (bestScore > 60) break;
       }
 
-      // 7C. Expansive Dense Low-Poly Forests Matching the 2D Map Tree Zones!
+      // 7C. Scatter Low-Poly Pine Forests Guided by Height Band + Forest Noise
+      const treeDots = []; // Saved for crisp mini-map tree dots!
       const placedTrees = [];
-      function addLowPolyTree(x, z, scale) {
-        const gy = sampleGroundHeight(x, z);
-        if (gy < 0.85 || gy > 6.8) return false;
-        if (Math.hypot((x - LAKE_X) / (LAKE_RX + 3.2), (z - LAKE_Z) / (LAKE_RZ + 3.2)) < 1.0) return false;
+      function tryPlaceTree(x, z, scale) {
+        const hn = sampleNormHeight(x, z);
+        if (hn < TERRAIN_BANDS.SAND + 0.02 || hn >= TERRAIN_BANDS.GRASS + 0.04) return false;
+        if (Math.hypot(x - spawnX, z - spawnZ) < 12.0) return false;
         for (const [tx, tz] of placedTrees) {
-          if (Math.hypot(x - tx, z - tz) < 6.4) return false;
+          if (Math.hypot(x - tx, z - tz) < 7.2) return false;
         }
         placedTrees.push([x, z]);
+        treeDots.push([x, z]);
+        const gy = sampleGroundHeight(x, z);
         const baseY = gy - 0.25;
         const trunkH = 2.2 * scale;
         const shade = 0.85 + randWorld() * 0.26;
@@ -4488,49 +4797,32 @@
         batches.foliage.addCone(x, baseY + trunkH * 1.45, z, 1.64 * scale, 2.4 * scale, 7, [0.74 * shade, 0.96 * shade, 0.70 * shade], [1.04 * shade, 1.18 * shade, 0.90 * shade]);
         batches.foliage.addCone(x, baseY + trunkH * 2.10, z, 1.14 * scale, 2.0 * scale, 6, [0.82 * shade, 1.04 * shade, 0.76 * shade], [1.14 * shade, 1.24 * shade, 0.96 * shade]);
 
-        const r = 0.50 * scale;
+        const rad = 0.50 * scale;
         colliders.push({
-          minX: x - r, maxX: x + r,
+          minX: x - rad, maxX: x + rad,
           minY: baseY, maxY: baseY + trunkH + 4.2 * scale,
-          minZ: z - r, maxZ: z + r,
+          minZ: z - rad, maxZ: z + rad,
           material: 'wood'
         });
         return true;
       }
 
-      // Forest clusters directly matching the lush tree regions in the 2D map (scaled 3.2× across the 10×-area island!)
-      const forestZones = [
-        // [cx, cz, rx, rz, count]
-        [-28 * ISLAND_SCALE, -14 * ISLAND_SCALE, 14 * ISLAND_SCALE, 12 * ISLAND_SCALE, 105], // West-Northwest dense forest
-        [-26 * ISLAND_SCALE,   4 * ISLAND_SCALE, 11 * ISLAND_SCALE, 10 * ISLAND_SCALE,  80], // West-Center dense forest
-        [  2 * ISLAND_SCALE, -19 * ISLAND_SCALE, 15 * ISLAND_SCALE,  8 * ISLAND_SCALE,  85], // North-Center forest belt below mountains
-        [-22 * ISLAND_SCALE,  25 * ISLAND_SCALE, 10 * ISLAND_SCALE,  9 * ISLAND_SCALE,  58], // Southwest forest grove
-        [ 38 * ISLAND_SCALE,  -4 * ISLAND_SCALE, 10 * ISLAND_SCALE,  9 * ISLAND_SCALE,  60], // East flank forest grove
-        [ 14 * ISLAND_SCALE, -36 * ISLAND_SCALE,  9 * ISLAND_SCALE,  7 * ISLAND_SCALE,  32], // Northeast pass woods
-        [ 25 * ISLAND_SCALE,  42 * ISLAND_SCALE,  9 * ISLAND_SCALE,  8 * ISLAND_SCALE,  26]  // Little Southeast satellite islet woods!
-      ];
-      for (const [fx, fz, rx, rz, targetCount] of forestZones) {
-        let added = 0;
-        for (let tries = 0; tries < targetCount * 6 && added < targetCount; tries++) {
-          const ang = randWorld() * Math.PI * 2;
-          const rad = Math.sqrt(randWorld());
-          const tx = fx + Math.cos(ang) * rx * rad;
-          const tz = fz + Math.sin(ang) * rz * rad;
-          // Keep the spawn clearing and primary dino herd corridor open
-          if (Math.hypot(tx - 12, tz - 42) < 16.0) continue;
-          if (addLowPolyTree(tx, tz, 1.15 + randWorld() * 0.95)) added++;
-        }
+      for (let i = 0; i < 1600 && placedTrees.length < 340; i++) {
+        const tx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.78);
+        const tz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.78);
+        const fn = sampleForestNoise(tx, tz);
+        if (fn < 0.52 && randWorld() > 0.10) continue;
+        tryPlaceTree(tx, tz, 1.15 + randWorld() * 0.95);
       }
 
-      // 7D. Scenic Island Boulders & Meadow Flowers
-      for (let i = 0; i < 30; i++) {
-        const rx = (randWorld() * 2 - 1) * 155;
-        const rz = (randWorld() * 2 - 1) * 145;
-        const mask = islandMask(rx, rz);
-        if (mask < 0.06 || mask > 0.85) continue;
-        if (Math.hypot(rx - 12, rz - 42) < 12) continue;
+      // 7D. Boulders & Wildflowers
+      for (let i = 0; i < 36; i++) {
+        const rx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.75);
+        const rz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.75);
+        const hn = sampleNormHeight(rx, rz);
+        if (hn < TERRAIN_BANDS.WATER + 0.02 || hn > TERRAIN_BANDS.FOOTHILLS) continue;
+        if (Math.hypot(rx - spawnX, rz - spawnZ) < 10.0) continue;
         const gy = sampleGroundHeight(rx, rz);
-        if (gy > 6.5) continue;
         const sx = 1.4 + randWorld() * 1.4;
         const sy = 0.9 + randWorld() * 0.9;
         const sz = 1.3 + randWorld() * 1.3;
@@ -4543,13 +4835,12 @@
         });
       }
 
-      for (let i = 0; i < 320; i++) {
-        const fx = (randWorld() * 2 - 1) * 160;
-        const fz = (randWorld() * 2 - 1) * 150;
-        if (islandMask(fx, fz) < 0.14) continue;
-        if (Math.hypot((fx - LAKE_X) / (LAKE_RX + 1.5), (fz - LAKE_Z) / (LAKE_RZ + 1.5)) < 1.05) continue;
+      for (let i = 0; i < 300; i++) {
+        const fx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
+        const fz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
+        const hn = sampleNormHeight(fx, fz);
+        if (hn < TERRAIN_BANDS.SAND + 0.01 || hn >= TERRAIN_BANDS.GRASS) continue;
         const gy = sampleGroundHeight(fx, fz);
-        if (gy > 5.8) continue;
         const h = 0.26 + randWorld() * 0.28;
         const w = 0.18 + randWorld() * 0.14;
         const isFlower = randWorld() > 0.68;
@@ -4559,83 +4850,23 @@
         batches.foliage.addCone(fx, gy - 0.04, fz, w, h, 4, [0.65, 0.92, 0.55], topCol);
       }
 
-      // 7E. Spawn All 12 Low-Poly Dinosaurs Across the Huge Island!
-      const dinoMeshes = DinoBuilder.buildAll();
-      const megalodonMesh = DinoBuilder.buildMegalodon();
-      const dinos = [];
-      function spawnLandDino(num, name, size, diet, type, x, z, yaw, scale, colR, colH, shadowScale, labelY, phase) {
-        const gy = sampleGroundHeight(x, z);
-        dinos.push({
-          num, name, size, diet, type, kind: 'land',
-          mesh: dinoMeshes[type],
-          x, y: gy, z, curX: x, curY: gy, curZ: z,
-          yaw, scale, shadowScale, labelY, phase
-        });
-        colliders.push({
-          minX: x - colR, maxX: x + colR,
-          minY: gy - 0.2, maxY: gy + colH,
-          minZ: z - colR, maxZ: z + colR,
-          material: 'stone'
-        });
-      }
-
-      // 9 Grounded Land Dinosaurs spread naturally across the expansive rolling plains & forest borders!
-      spawnLandDino( 1, 'Brachiosaurus',      'Huge',   'Herbivore', 'brachiosaurus',      -24.0,   4.0,  1.22, 1.15, 1.45, 4.4, 4.8, 10.2, 0.2);
-      spawnLandDino( 2, 'T-Rex',              'Large',  'Carnivore', 'trex',                20.0,  -8.0, -0.35, 1.12, 1.30, 3.8, 4.0,  4.5, 1.1);
-      spawnLandDino( 3, 'Stegosaurus',        'Large',  'Herbivore', 'stegosaurus',         -6.0,  20.0,  1.18, 1.02, 1.20, 2.6, 3.5,  3.7, 2.0);
-      spawnLandDino( 4, 'Triceratops',        'Large',  'Herbivore', 'triceratops',         10.0,  17.0,  0.25, 1.04, 1.25, 2.3, 3.6,  3.1, 2.8);
-      spawnLandDino( 5, 'Ankylosaurus',       'Medium', 'Herbivore', 'ankylosaurus',        34.0,  18.0, -1.05, 1.00, 1.15, 1.6, 3.1,  2.2, 3.6);
-      spawnLandDino( 6, 'Spinosaurus',        'Huge',   'Carnivore', 'spinosaurus',        -18.0, -34.0,  0.92, 1.12, 1.38, 4.6, 4.2,  5.5, 4.4);
-      spawnLandDino( 7, 'Iguanodon',          'Medium', 'Herbivore', 'iguanodon',           64.0,  -6.0, -1.45, 1.02, 1.10, 2.5, 3.1,  2.8, 5.1);
-      spawnLandDino( 8, 'Pachycephalosaurus', 'Small',  'Omnivore',  'pachycephalosaurus',  -2.0, -16.0,  0.75, 1.05, 0.75, 1.6, 2.0,  2.1, 5.9);
-      spawnLandDino( 9, 'Velociraptor',       'Small',  'Carnivore', 'velociraptor',        24.0,  29.0, -0.82, 1.08, 0.58, 1.3, 1.5,  1.8, 0.7);
-
-      // 2 Marine Dinosaurs cruising across the spacious inland lake!
-      dinos.push({
-        num: 10, name: 'Plesiosaurus', size: 'Large', diet: 'Carnivore',
-        type: 'plesiosaurus', kind: 'swim',
-        mesh: dinoMeshes.plesiosaurus,
-        cx: LAKE_X - 3.5, cz: LAKE_Z - 2.2,
-        curX: LAKE_X - 3.5, curY: LAKE_WATER_Y, curZ: LAKE_Z - 2.2,
-        orbitRx: 6.2, orbitRz: 4.4,
-        speed: 0.24, waterY: LAKE_WATER_Y - 0.14,
-        scale: 0.85, labelY: 1.75, phase: 0.4
-      });
-      dinos.push({
-        num: 11, name: 'Mosasaurus', size: 'Huge', diet: 'Carnivore',
-        type: 'mosasaurus', kind: 'swim',
-        mesh: dinoMeshes.mosasaurus,
-        cx: LAKE_X + 3.2, cz: LAKE_Z + 2.5,
-        curX: LAKE_X + 3.2, curY: LAKE_WATER_Y, curZ: LAKE_Z + 2.5,
-        orbitRx: 6.8, orbitRz: 4.8,
-        speed: -0.20, waterY: LAKE_WATER_Y - 0.16,
-        scale: 0.84, labelY: 1.85, phase: 2.6
-      });
-
-      // 1 Flying Pteranodon soaring & flapping high over the giant island!
-      dinos.push({
-        num: 12, name: 'Pteranodon', size: 'Medium', diet: 'Carnivore',
-        type: 'pteranodon', kind: 'fly',
-        mesh: dinoMeshes.pteranodon,
-        cx: 8.0, cz: -8.0,
-        curX: 8.0, curY: 21.0, curZ: -8.0,
-        orbitRx: 58.0, orbitRz: 46.0,
-        speed: 0.18, baseY: 21.0,
-        scale: 1.45, labelY: 1.55, phase: 0.9
-      });
-
       const batchList = Object.values(batches);
       for (const b of batchList) b.upload();
 
       const maxPos = TERRAIN_HALF - 8.0;
       return {
         id: 'level1',
+        seed,
+        terrainHalf: TERRAIN_HALF,
         hudName: 'LEVEL 1: FERN ISLAND',
-        pauseSub: 'My Dino Collection &bull; Level 1: Fern Island<br />Mouse is free &mdash; camera is paused',
+        pauseSub: 'Level 1: Fern Island (Seed ' + seed + ')<br />Mouse is free &mdash; camera is paused',
         hasSky: true,
         waterLevel: WATER_Y,
+        sampleNormHeight,
+        sampleForestNoise,
+        treeDots,
         isDarkWater: isDarkWaterAt,
-        megalodonMesh,
+        megalodonMesh: sharedMegalodonMesh,
         clearColor: [0.45, 0.77, 0.98, 1.0],
         fogColor: new Float32Array([0.58, 0.83, 0.99]),
         fogStart: 195.0,
@@ -4644,14 +4875,34 @@
         ambientLow: new Float32Array([0.42, 0.50, 0.62]),
         ambientHigh: new Float32Array([0.68, 0.78, 0.90]),
         bounds: { minX: -maxPos, maxX: maxPos, minZ: -maxPos, maxZ: maxPos },
-        spawn: { x: 12.0, z: 42.0, yaw: 0.08, pitch: -0.04 },
+        spawn: { x: spawnX, z: spawnZ, yaw: 0.08, pitch: -0.04 },
         groundHeight: sampleGroundHeight,
         defaultGroundMat: 'grass',
         batches: batchList,
         colliders,
-        dinos,
+        dinos: [], // No auto-spawned dinosaurs — spawn any dinosaur via Pause → Dinosaurs!
         tablet: null
       };
+    }
+
+    function disposeSceneBuffers(scene) {
+      if (!scene || !scene.batches) return;
+      for (const b of scene.batches) {
+        if (b.buffer) gl.deleteBuffer(b.buffer);
+      }
+    }
+
+    function clearSpawnedDinos(scene) {
+      if (!scene || !scene.dinos) return;
+      for (const d of scene.dinos) {
+        if (d.labelEl && d.labelEl.parentNode) {
+          d.labelEl.parentNode.removeChild(d.labelEl);
+        }
+      }
+      scene.dinos.length = 0;
+      if (scene.colliders) {
+        scene.colliders = scene.colliders.filter(c => !c.isDino);
+      }
     }
 
     // Build both scenes up-front for instant seamless teleporting!
@@ -4660,6 +4911,19 @@
       level1: buildGrassWorldScene()
     };
     let currentScene = scenes.lobby;
+
+    function regenerateLevel1() {
+      const old = scenes.level1;
+      clearSpawnedDinos(old);
+      disposeSceneBuffers(old);
+      scenes.level1 = buildGrassWorldScene();
+      if (currentScene === old) {
+        currentScene = scenes.level1;
+        spawnPlayerInScene(currentScene);
+      }
+      minimapCacheCanvas = null;
+      updateUIState();
+    }
 
     // =========================================================================
     // 8. FIRST-PERSON PLAYER CONTROLLER & SCENE TELEPORTATION
@@ -4791,34 +5055,242 @@
     const dwTimerEl = document.getElementById('dw-timer');
     const dwFill = document.getElementById('dw-fill');
     const biteFlash = document.getElementById('bite-flash');
+    const btnDinos = document.getElementById('btn-dinos');
+    const dinoSpawnerPanel = document.getElementById('dino-spawner-panel');
+    const dinoSpawnerGrid = document.getElementById('dino-spawner-grid');
+    const btnClearDinos = document.getElementById('btn-clear-dinos');
+    const btnSpawnerBack = document.getElementById('btn-spawner-back');
+    const pauseControlsGrid = document.getElementById('pause-controls-grid');
+    const minimapOverlay = document.getElementById('minimap-overlay');
+    const minimapCanvas = document.getElementById('minimap-canvas');
+    const minimapCtx = minimapCanvas.getContext('2d');
+    const mmSeedEl = document.getElementById('mm-seed');
+    const mmLiveReadout = document.getElementById('mm-live-readout');
+    const btnNewSeed = document.getElementById('btn-new-seed');
+    const btnCloseMinimap = document.getElementById('btn-close-minimap');
+
+    let spawnerOpen = false;
+    let minimapOpen = false;
+    let minimapCacheCanvas = null;
 
     spawnPlayerInScene(currentScene);
 
-    function initDinoLabels(scene) {
-      if (!scene.dinos) return;
-      for (const d of scene.dinos) {
-        if (d.labelEl) continue;
-        const el = document.createElement('div');
-        el.className = 'dino-tag';
-        const numStr = '#' + String(d.num).padStart(2, '0');
-        const dietCls = d.diet.toLowerCase();
-        el.innerHTML =
-          `<div class="dino-tag-header">` +
+    function createDinoLabel(d) {
+      if (d.labelEl) return;
+      const el = document.createElement('div');
+      el.className = 'dino-tag';
+      const numStr = '#' + String(d.num).padStart(2, '0');
+      const dietCls = d.diet.toLowerCase();
+      el.innerHTML =
+        `<div class="dino-tag-header">` +
+          `<span class="dino-num">${numStr}</span>` +
+          `<span class="dino-name">${d.name}</span>` +
+        `</div>` +
+        `<div class="dino-tag-meta">` +
+          `<span class="dino-size">Scale: ${d.scale.toFixed(2)}x</span>` +
+          `<span class="dino-diet ${dietCls}">${d.diet}</span>` +
+        `</div>`;
+      dinoLabelsLayer.appendChild(el);
+      d.labelEl = el;
+    }
+
+    function spawnDinoInFrontOfPlayer(spec) {
+      if (currentScene.id !== 'level1') return;
+      const sinY = Math.sin(player.yaw);
+      const cosY = Math.cos(player.yaw);
+      const dist = spec.spawnDist || 7.5;
+      const sx = Math.max(currentScene.bounds.minX + 2, Math.min(currentScene.bounds.maxX - 2, player.x - sinY * dist));
+      const sz = Math.max(currentScene.bounds.minZ + 2, Math.min(currentScene.bounds.maxZ - 2, player.z - cosY * dist));
+      const gy = currentScene.groundHeight(sx, sz);
+      const facingYaw = Math.atan2(player.x - sx, player.z - sz);
+      const phase = Math.random() * Math.PI * 2;
+
+      let dinoObj;
+      if (spec.kind === 'land') {
+        dinoObj = {
+          num: spec.num, name: spec.name, diet: spec.diet, type: spec.type, kind: 'land',
+          mesh: sharedDinoMeshes[spec.type],
+          x: sx, y: gy, z: sz, curX: sx, curY: gy, curZ: sz,
+          yaw: facingYaw, scale: spec.scale, shadowScale: spec.shadowScale, labelY: spec.labelY, phase
+        };
+        currentScene.colliders.push({
+          isDino: true,
+          minX: sx - spec.colR, maxX: sx + spec.colR,
+          minY: gy - 0.2, maxY: gy + spec.colH,
+          minZ: sz - spec.colR, maxZ: sz + spec.colR,
+          material: 'stone'
+        });
+      } else if (spec.kind === 'swim') {
+        const wy = Math.max(currentScene.waterLevel - 0.14, gy - 0.10);
+        dinoObj = {
+          num: spec.num, name: spec.name, diet: spec.diet, type: spec.type, kind: 'swim',
+          mesh: sharedDinoMeshes[spec.type],
+          cx: sx, cz: sz, curX: sx, curY: wy, curZ: sz,
+          orbitRx: 4.5, orbitRz: 3.5, speed: 0.28, waterY: wy,
+          scale: spec.scale, labelY: spec.labelY, phase
+        };
+      } else {
+        const flyY = Math.max(gy + 8.5, 16.0);
+        dinoObj = {
+          num: spec.num, name: spec.name, diet: spec.diet, type: spec.type, kind: 'fly',
+          mesh: sharedDinoMeshes[spec.type],
+          cx: sx, cz: sz, curX: sx, curY: flyY, curZ: sz,
+          orbitRx: 14.0, orbitRz: 11.0, speed: 0.30, baseY: flyY,
+          scale: spec.scale, labelY: spec.labelY, phase
+        };
+      }
+
+      createDinoLabel(dinoObj);
+      currentScene.dinos.push(dinoObj);
+    }
+
+    function buildDinoSpawnerUI() {
+      dinoSpawnerGrid.innerHTML = '';
+      for (const spec of DINO_CATALOG) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'spawner-card';
+        const numStr = '#' + String(spec.num).padStart(2, '0');
+        const dietCls = spec.diet.toLowerCase();
+        btn.innerHTML =
+          `<div class="spawner-card-top">` +
             `<span class="dino-num">${numStr}</span>` +
-            `<span class="dino-name">${d.name}</span>` +
+            `<span>${spec.name}</span>` +
           `</div>` +
-          `<div class="dino-tag-meta">` +
-            `<span class="dino-size">Size: ${d.size}</span>` +
-            `<span class="dino-diet ${dietCls}">${d.diet}</span>` +
+          `<div class="spawner-card-meta">` +
+            `<span>Scale: ${spec.scale.toFixed(2)}x</span>` +
+            `<span class="dino-diet ${dietCls}">${spec.diet}</span>` +
           `</div>`;
-        dinoLabelsLayer.appendChild(el);
-        d.labelEl = el;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          spawnDinoInFrontOfPlayer(spec);
+          spawnerOpen = false;
+          startPlaying(true);
+        });
+        dinoSpawnerGrid.appendChild(btn);
       }
     }
-    initDinoLabels(scenes.level1);
+    buildDinoSpawnerUI();
+
+    function buildMinimapCache(scene) {
+      const size = 240;
+      const off = document.createElement('canvas');
+      off.width = size;
+      off.height = size;
+      const ctx = off.getContext('2d');
+      const img = ctx.createImageData(size, size);
+      const data = img.data;
+      const half = scene.terrainHalf;
+
+      for (let py = 0; py < size; py++) {
+        const wz = -half + (py / (size - 1)) * (half * 2);
+        for (let px = 0; px < size; px++) {
+          const wx = -half + (px / (size - 1)) * (half * 2);
+          const h = scene.sampleNormHeight(wx, wz);
+          let r, g, b;
+          if (h < TERRAIN_BANDS.DARK_WATER) {
+            const s = 0.65 + (h / TERRAIN_BANDS.DARK_WATER) * 0.35;
+            r = Math.round(12 * s); g = Math.round(35 * s); b = Math.round(69 * s);
+          } else if (h < TERRAIN_BANDS.WATER) {
+            const s = (h - TERRAIN_BANDS.DARK_WATER) / (TERRAIN_BANDS.WATER - TERRAIN_BANDS.DARK_WATER);
+            r = Math.round(24 + s * 28); g = Math.round(115 + s * 55); b = Math.round(170 + s * 45);
+          } else if (h < TERRAIN_BANDS.SAND) {
+            r = 220; g = 196; b = 144;
+          } else if (h < TERRAIN_BANDS.GRASS) {
+            const s = 0.85 + ((h - TERRAIN_BANDS.SAND) / (TERRAIN_BANDS.GRASS - TERRAIN_BANDS.SAND)) * 0.25;
+            r = Math.round(72 * s); g = Math.round(176 * s); b = Math.round(66 * s);
+          } else if (h < TERRAIN_BANDS.FOOTHILLS) {
+            r = 58; g = 125; b = 56;
+          } else {
+            const s = 0.85 + ((h - TERRAIN_BANDS.FOOTHILLS) / 0.20) * 0.45;
+            r = Math.round(123 * s); g = Math.round(81 * s); b = Math.round(52 * s);
+          }
+          const idx = (py * size + px) * 4;
+          data[idx] = r; data[idx + 1] = g; data[idx + 2] = b; data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+
+      // Draw tiny dark-green forest tree dots
+      ctx.fillStyle = '#1e5c24';
+      for (const [tx, tz] of (scene.treeDots || [])) {
+        const mx = ((tx + half) / (half * 2)) * size;
+        const my = ((tz + half) / (half * 2)) * size;
+        ctx.fillRect(Math.round(mx) - 1, Math.round(my) - 1, 2, 2);
+      }
+      minimapCacheCanvas = off;
+      return off;
+    }
+
+    function renderMinimap() {
+      if (!minimapOpen || currentScene.id !== 'level1') return;
+      if (!minimapCacheCanvas) buildMinimapCache(currentScene);
+      const size = minimapCanvas.width;
+      const half = currentScene.terrainHalf;
+      minimapCtx.drawImage(minimapCacheCanvas, 0, 0);
+
+      // Spawned dinosaur dots
+      for (const d of currentScene.dinos) {
+        const dx = ((d.curX + half) / (half * 2)) * size;
+        const dy = ((d.curZ + half) / (half * 2)) * size;
+        minimapCtx.fillStyle = d.diet === 'Carnivore' ? '#ff5f4f' : (d.diet === 'Omnivore' ? '#ffd24d' : '#73ff95');
+        minimapCtx.beginPath();
+        minimapCtx.arc(dx, dy, 3.2, 0, Math.PI * 2);
+        minimapCtx.fill();
+      }
+
+      // Player position marker & facing arrow
+      const px = ((player.x + half) / (half * 2)) * size;
+      const py = ((player.z + half) / (half * 2)) * size;
+      const fx = -Math.sin(player.yaw);
+      const fz = -Math.cos(player.yaw);
+
+      minimapCtx.strokeStyle = '#ffffff';
+      minimapCtx.lineWidth = 2.2;
+      minimapCtx.beginPath();
+      minimapCtx.moveTo(px, py);
+      minimapCtx.lineTo(px + fx * 11, py + fz * 11);
+      minimapCtx.stroke();
+
+      minimapCtx.fillStyle = '#ffe26a';
+      minimapCtx.strokeStyle = '#0c1622';
+      minimapCtx.lineWidth = 1.6;
+      minimapCtx.beginPath();
+      minimapCtx.arc(px, py, 4.2, 0, Math.PI * 2);
+      minimapCtx.fill();
+      minimapCtx.stroke();
+
+      const hHere = currentScene.sampleNormHeight(player.x, player.z);
+      const bandHere = getBandName(hHere);
+      mmSeedEl.textContent = String(currentScene.seed);
+      mmLiveReadout.innerHTML =
+        `You: <strong>X ${player.x.toFixed(1)}, Z ${player.z.toFixed(1)}</strong> &bull; ` +
+        `<strong>h = ${hHere.toFixed(3)}</strong> (${bandHere}) &bull; ` +
+        `Y ${player.y.toFixed(1)}m &bull; Spawned dinos: <strong>${currentScene.dinos.length}</strong>`;
+    }
+
+    function openMinimap() {
+      if (currentScene.id !== 'level1' || transitioning || tabletOpen) return;
+      minimapOpen = true;
+      isPlaying = false;
+      spawnerOpen = false;
+      hasLastMouse = false;
+      for (const k in keys) keys[k] = false;
+      if (document.pointerLockElement === canvas && document.exitPointerLock) {
+        document.exitPointerLock();
+      }
+      updateUIState();
+      renderMinimap();
+    }
+
+    function closeMinimap() {
+      if (!minimapOpen) return;
+      minimapOpen = false;
+      startPlaying(false);
+    }
 
     function updateDinoLabels(viewProj, camX, camY, camZ) {
-      const show = isPlaying && !tabletOpen && !transitioning && currentScene.dinos && currentScene.dinos.length > 0;
+      const show = isPlaying && !tabletOpen && !minimapOpen && !transitioning && currentScene.dinos && currentScene.dinos.length > 0;
       const vw = canvas.clientWidth || window.innerWidth;
       const vh = canvas.clientHeight || window.innerHeight;
       const allDinos = scenes.level1.dinos || [];
@@ -5156,11 +5628,24 @@
       hoopPill.style.display = currentScene.hoop ? '' : 'none';
       hoopScoreEl.textContent = String(bball.hoopScore);
       btnExitLobby.classList.toggle('hidden', currentScene.id === 'lobby');
-      document.title = `My Dino Collection — ${currentScene.id === 'lobby' ? 'Main Lobby' : 'Level 1: Fern Valley'}`;
+      btnDinos.classList.toggle('hidden', currentScene.id === 'lobby');
+      document.title = `My Dino Collection — ${currentScene.id === 'lobby' ? 'Main Lobby' : 'Level 1: Fern Island'}`;
 
-      if (tabletOpen) {
+      if (minimapOpen) {
+        overlay.classList.add('hidden');
+        tabletOverlay.classList.add('hidden');
+        minimapOverlay.classList.remove('hidden');
+        crosshair.classList.remove('visible');
+        interactPrompt.classList.remove('visible');
+        lockBanner.classList.remove('visible');
+        throwMeter.classList.remove('visible');
+        sprintHud.classList.remove('visible');
+        darkWaterBar.classList.remove('visible');
+        canvas.classList.remove('playing');
+      } else if (tabletOpen) {
         overlay.classList.add('hidden');
         tabletOverlay.classList.remove('hidden');
+        minimapOverlay.classList.add('hidden');
         crosshair.classList.remove('visible');
         interactPrompt.classList.remove('visible');
         lockBanner.classList.remove('visible');
@@ -5169,8 +5654,10 @@
         darkWaterBar.classList.remove('visible');
         canvas.classList.remove('playing');
       } else if (isPlaying) {
+        spawnerOpen = false;
         overlay.classList.add('hidden');
         tabletOverlay.classList.add('hidden');
+        minimapOverlay.classList.add('hidden');
         crosshair.classList.add('visible');
         sprintHud.classList.add('visible');
         canvas.classList.add('playing');
@@ -5178,6 +5665,9 @@
       } else {
         overlay.classList.remove('hidden');
         tabletOverlay.classList.add('hidden');
+        minimapOverlay.classList.add('hidden');
+        dinoSpawnerPanel.classList.toggle('open', spawnerOpen && currentScene.id === 'level1');
+        pauseControlsGrid.style.display = (spawnerOpen && currentScene.id === 'level1') ? 'none' : '';
         crosshair.classList.remove('visible');
         interactPrompt.classList.remove('visible');
         lockBanner.classList.remove('visible');
@@ -5209,6 +5699,8 @@
       bball.charging = false;
       bball.charge = 0;
       tabletOpen = false;
+      minimapOpen = false;
+      spawnerOpen = false;
       tabletBlend = 0.0;
       aimingAtTablet = false;
       hasLastMouse = false;
@@ -5218,6 +5710,7 @@
       teleportFade.classList.add('active');
       overlay.classList.add('hidden');
       tabletOverlay.classList.add('hidden');
+      minimapOverlay.classList.add('hidden');
       interactPrompt.classList.remove('visible');
       lockBanner.classList.remove('visible');
       throwMeter.classList.remove('visible');
@@ -5227,6 +5720,10 @@
       }
 
       setTimeout(() => {
+        if (sceneId === 'level1') {
+          // Generate a fresh random 0.00–1.00 heightmap island every time the player enters Level 1!
+          regenerateLevel1();
+        }
         currentScene = scenes[sceneId];
         spawnPlayerInScene(currentScene);
         isPlaying = true;
@@ -5306,6 +5803,37 @@
       teleportToScene('lobby', 'RETURNING TO CABIN LOBBY...', true);
     });
 
+    btnDinos.addEventListener('click', (e) => {
+      e.stopPropagation();
+      spawnerOpen = !spawnerOpen;
+      updateUIState();
+    });
+
+    btnSpawnerBack.addEventListener('click', (e) => {
+      e.stopPropagation();
+      spawnerOpen = false;
+      updateUIState();
+    });
+
+    btnClearDinos.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearSpawnedDinos(currentScene);
+    });
+
+    btnCloseMinimap.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeMinimap();
+    });
+
+    btnNewSeed.addEventListener('click', (e) => {
+      e.stopPropagation();
+      regenerateLevel1();
+      minimapOpen = true;
+      isPlaying = false;
+      updateUIState();
+      renderMinimap();
+    });
+
     btnTabletBack.addEventListener('click', (e) => {
       e.stopPropagation();
       closeTablet(true);
@@ -5356,7 +5884,7 @@
         const wasLocked = pointerLocked;
         pointerLocked = false;
         hasLastMouse = false;
-        if (wasLocked && isPlaying && !tabletOpen && !transitioning) {
+        if (wasLocked && isPlaying && !tabletOpen && !minimapOpen && !transitioning) {
           pausePlaying();
         } else {
           updateUIState();
@@ -5451,6 +5979,15 @@
       if (transitioning) return;
       if (e.code === 'Escape') {
         e.preventDefault();
+        if (minimapOpen) {
+          closeMinimap();
+          return;
+        }
+        if (spawnerOpen && !isPlaying) {
+          spawnerOpen = false;
+          updateUIState();
+          return;
+        }
         if (tabletOpen) {
           closeTablet(false);
           return;
@@ -5463,6 +6000,17 @@
         } else if (performance.now() - lastPauseTime > 250) {
           startPlaying(false);
         }
+        return;
+      }
+
+      if (e.code === 'KeyM' && !e.repeat && currentScene.id === 'level1' && !tabletOpen) {
+        e.preventDefault();
+        if (minimapOpen) closeMinimap();
+        else openMinimap();
+        return;
+      }
+
+      if (minimapOpen) {
         return;
       }
 
