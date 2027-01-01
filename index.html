@@ -1529,8 +1529,8 @@
               <h4>3. Converting h to 3D Height (Meters)</h4>
               <div class="math-formula">waterLevel = 0.0m &nbsp; (at h = 0.30)</div>
               <div class="math-formula">if h &lt; 0.30: y = (h − 0.30) × 24.0m &nbsp;(seabed)</div>
-              <div class="math-formula">if 0.30 ≤ h &lt; 0.68: y = (h − 0.30) × 26.0m &nbsp;(rolling hills)</div>
-              <div class="math-formula">if h ≥ 0.68: y = 9.88 + ((h − 0.68) / 0.32)^1.5 × 46.0m &nbsp;(peaks)</div>
+              <div class="math-formula">if 0.30 ≤ h &lt; 0.68: y = (h − 0.30) × 34.0m &nbsp;(rolling hills)</div>
+              <div class="math-formula">if h ≥ 0.68: y = 12.92 + ((h − 0.68) / 0.32)^1.38 × 112.0m &nbsp;(tall peaks)</div>
             </div>
           </div>
         </div>
@@ -4627,13 +4627,19 @@
         const smoothT = t * t * (3 - 2 * t);
         const falloff = 1.0 - smoothT;
 
-        let h = nTotal * falloff * 1.28;
+        let h = nTotal * falloff * 1.32;
 
-        // Guaranteed Forest Biome blends land gently into rolling grass hills [0.42, 0.64]
+        // Add subtle medium-scale rolling hills across dry land so it never feels flat
+        if (h > TERRAIN_BANDS.SAND) {
+          const landBlend = Math.min(1.0, (h - TERRAIN_BANDS.SAND) / 0.14);
+          h += ((n3 - 0.5) * 0.08 + (n4 - 0.5) * 0.035) * landBlend * falloff;
+        }
+
+        // Guaranteed Forest Biome blends land gently into undulating grass hills [0.42, 0.65]
         const fBio = sampleForestBiome(x, z);
         if (fBio > 0.0) {
-          const forestTarget = 0.44 + (n2 * 0.14 + n3 * 0.08);
-          h = h * (1.0 - fBio * 0.65) + forestTarget * (fBio * 0.65);
+          const forestTarget = 0.44 + (n2 * 0.14 + n3 * 0.10);
+          h = h * (1.0 - fBio * 0.58) + forestTarget * (fBio * 0.58);
         }
 
         return Math.max(0.0, Math.min(1.0, h));
@@ -4650,10 +4656,10 @@
           return (h - TERRAIN_BANDS.WATER) * 24.0; // Seabed drops below 0.0m
         }
         if (h < TERRAIN_BANDS.GRASS) {
-          return (h - TERRAIN_BANDS.WATER) * 26.0; // Lively rolling green hills (0.0m → 9.88m)
+          return (h - TERRAIN_BANDS.WATER) * 34.0; // Noticeably rolling green hills (0.0m → 12.92m)
         }
         const m = (h - TERRAIN_BANDS.GRASS) / (1.0 - TERRAIN_BANDS.GRASS);
-        return 9.88 + Math.pow(m, 1.5) * 46.0; // Natural brown mountain peaks (~56m tall)
+        return 12.92 + Math.pow(m, 1.38) * 112.0; // Tall dramatic rocky mountain peaks (~125m!)
       }
 
       function rawHeight(x, z) {
@@ -4689,12 +4695,16 @@
         return sampleNormHeight(x, z) < TERRAIN_BANDS.DARK_WATER;
       }
 
+      const tallGrassBatch = new MeshBatch(textures.grass);
+      tallGrassBatch.doubleSided = true;
+
       const batches = {
         grass: new MeshBatch(textures.grass),
         sand: new MeshBatch(textures.sand),
         mountain: new MeshBatch(textures.mountainRock),
         stone: new MeshBatch(textures.stone),
         foliage: new MeshBatch(textures.foliage),
+        tallGrass: tallGrassBatch,
         bark: new MeshBatch(textures.bark),
         water: new MeshBatch(textures.pondWater),
         deepWater: new MeshBatch(textures.deepWater)
@@ -4894,6 +4904,28 @@
         }
       }
 
+      // 7D-2. Jagged Rock Outcrops Sticking Out of Mountains (so mountains aren't smooth!)
+      let mtnRocks = 0;
+      for (let i = 0; i < 3200 && mtnRocks < 340; i++) {
+        const rx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.74);
+        const rz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.74);
+        const hn = sampleNormHeight(rx, rz);
+        if (hn < TERRAIN_BANDS.GRASS + 0.015) continue;
+        const gy = sampleGroundHeight(rx, rz);
+        const sx = 4.2 + randWorld() * 7.2;
+        const sy = 4.8 + randWorld() * 8.8;
+        const sz = 3.8 + randWorld() * 6.8;
+        const shade = 0.78 + randWorld() * 0.34;
+        const useSlate = randWorld() > 0.42;
+        const col = useSlate
+          ? [0.82 * shade, 0.80 * shade, 0.82 * shade]
+          : [1.02 * shade, 0.88 * shade, 0.76 * shade];
+        const targetBatch = useSlate ? batches.stone : batches.mountain;
+        // Sink rock partially into the mountain so it juts out naturally from the slope
+        targetBatch.addRock(rx, gy + sy * 0.14, rz, sx, sy, sz, col, randWorld);
+        mtnRocks++;
+      }
+
       // 7E. Walkthrough Leafy Bushes (NO colliders — step right through them!)
       for (let i = 0; i < 260; i++) {
         const bx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.76);
@@ -4918,26 +4950,80 @@
         }
       }
 
-      // 7F. Abundant Tall Walkthrough Grass, Ferns & Wildflowers (NO colliders!)
-      for (let i = 0; i < 2400; i++) {
-        const fx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.74);
-        const fz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.74);
-        const hn = sampleNormHeight(fx, fz);
-        if (hn < TERRAIN_BANDS.SAND + 0.01 || hn >= TERRAIN_BANDS.GRASS + 0.03) continue;
-        const gy = sampleGroundHeight(fx, fz);
-        const isFlower = randWorld() > 0.88;
-        const blades = isFlower ? 1 : (3 + Math.floor(randWorld() * 2));
-        for (let b = 0; b < blades; b++) {
-          const ox = (randWorld() - 0.5) * 1.65;
-          const oz = (randWorld() - 0.5) * 1.65;
-          const h = isFlower ? (0.42 + randWorld() * 0.34) : (0.78 + randWorld() * 0.96);
-          const w = isFlower ? (0.22 + randWorld() * 0.14) : (0.18 + randWorld() * 0.22);
-          const shade = 0.86 + randWorld() * 0.30;
-          const topCol = isFlower
-            ? (randWorld() > 0.5 ? [1.35, 1.25, 0.45] : [1.35, 0.65, 0.65])
-            : [0.92 * shade, 1.24 * shade, 0.58 * shade];
-          batches.foliage.addCone(fx + ox, gy - 0.08, fz + oz, w, h, 3, [0.50 * shade, 0.82 * shade, 0.42 * shade], topCol);
+      // 7F. Over-the-Head Tall Arching Grass Meadows (NO colliders — walk straight through!)
+      // Double-sided curved ribbon blades rising 2.0m–3.1m tall (above player's 1.72m eye height)
+      function addTallGrassBlade(bx, by, bz, angle, width, height, bend, baseCol, midCol, tipCol) {
+        const dx = Math.cos(angle), dz = Math.sin(angle);   // Arch outward direction
+        const px = -dz, pz = dx;                            // Sideways ribbon width axis
+        const w0 = width * 0.5;
+        const w1 = width * 0.36;
+
+        const bL = [bx - px * w0, by - 0.14, bz - pz * w0];
+        const bR = [bx + px * w0, by - 0.14, bz + pz * w0];
+
+        const mx = bx + dx * (bend * 0.34);
+        const my = by + height * 0.54;
+        const mz = bz + dz * (bend * 0.34);
+        const mL = [mx - px * w1, my, mz - pz * w1];
+        const mR = [mx + px * w1, my, mz + pz * w1];
+
+        const tip = [bx + dx * bend, by + height, bz + dz * bend];
+
+        tallGrassBatch.addTri(bL, bR, mR, [0, 1], [1, 1], [1, 0.45], baseCol, baseCol, midCol);
+        tallGrassBatch.addTri(bL, mR, mL, [0, 1], [1, 0.45], [0, 0.45], baseCol, midCol, midCol);
+        tallGrassBatch.addTri(mL, mR, tip, [0, 0.45], [1, 0.45], [0.5, 0], midCol, midCol, tipCol);
+      }
+
+      function populateTallGrassMeadow(cx, cz, radius, bladeCount) {
+        for (let i = 0; i < bladeCount; i++) {
+          const ang = randWorld() * Math.PI * 2;
+          const dist = Math.sqrt(randWorld()) * radius;
+          const gx = cx + Math.cos(ang) * dist;
+          const gz = cz + Math.sin(ang) * dist;
+          const hn = sampleNormHeight(gx, gz);
+          if (hn < TERRAIN_BANDS.SAND + 0.015 || hn >= TERRAIN_BANDS.GRASS + 0.02) continue;
+          const gy = sampleGroundHeight(gx, gz);
+          const edgeFade = Math.max(0.58, 1.0 - (dist / radius) * 0.32);
+          const h = (1.95 + randWorld() * 1.15) * edgeFade; // Tall over-the-head grass!
+          const w = 0.22 + randWorld() * 0.16;
+          const bend = (0.55 + randWorld() * 0.85) * edgeFade;
+          const bladeAngle = randWorld() * Math.PI * 2;
+          const sun = 0.78 + randWorld() * 0.36;
+          const goldTip = randWorld() > 0.35 ? 1.18 : 0.96;
+          const baseCol = [0.22 * sun, 0.42 * sun, 0.16 * sun];
+          const midCol  = [0.46 * sun, 0.72 * sun, 0.22 * sun];
+          const tipCol  = [0.82 * sun * goldTip, 0.96 * sun * goldTip, 0.30 * sun];
+          addTallGrassBlade(gx, gy, gz, bladeAngle, w, h, bend, baseCol, midCol, tipCol);
         }
+      }
+
+      // 1) Guaranteed Tall Grass Meadow right ahead of Level 1 spawn so it's immediately unmistakable!
+      const fwdX = -Math.sin(spawnYaw), fwdZ = -Math.cos(spawnYaw);
+      populateTallGrassMeadow(spawnX + fwdX * 14.0, spawnZ + fwdZ * 14.0, 26.0, 720);
+      populateTallGrassMeadow(spawnX + fwdX * 36.0 + fwdZ * 18.0, spawnZ + fwdZ * 36.0 - fwdX * 18.0, 24.0, 520);
+
+      // 2) Sweep of 54 lush dense Tall Grass Meadows across the island's rolling hills & forest edges
+      let meadowCount = 0;
+      for (let i = 0; i < 420 && meadowCount < 54; i++) {
+        const mx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.68);
+        const mz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.68);
+        const hn = sampleNormHeight(mx, mz);
+        if (hn < TERRAIN_BANDS.SAND + 0.025 || hn >= TERRAIN_BANDS.GRASS - 0.01) continue;
+        const rad = 22.0 + randWorld() * 24.0;
+        const countBlades = Math.round(180 + randWorld() * 140);
+        populateTallGrassMeadow(mx, mz, rad, countBlades);
+        meadowCount++;
+      }
+
+      // 3) Subtle wildflowers scattered lightly outside tall grass meadows
+      for (let i = 0; i < 240; i++) {
+        const fx = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
+        const fz = (randWorld() * 2 - 1) * (TERRAIN_HALF * 0.72);
+        const hn = sampleNormHeight(fx, fz);
+        if (hn < TERRAIN_BANDS.SAND + 0.015 || hn >= TERRAIN_BANDS.GRASS) continue;
+        const gy = sampleGroundHeight(fx, fz);
+        const topCol = randWorld() > 0.5 ? [1.35, 1.25, 0.45] : [1.35, 0.65, 0.65];
+        batches.foliage.addCone(fx, gy - 0.06, fz, 0.28, 0.52, 4, [0.58, 0.88, 0.48], topCol);
       }
 
       const batchList = Object.values(batches);
@@ -6309,14 +6395,58 @@
       const baseSpd = player.inWater ? SWIM_SPEED : MOVE_SPEED;
       const sprintSpd = player.inWater ? SWIM_SPRINT_SPEED : SPRINT_SPEED;
       const moveSpeed = player.sprinting ? sprintSpd : baseSpd;
-      const targetVX = dirX * moveSpeed;
-      const targetVZ = dirZ * moveSpeed;
-      const accel = player.onGround ? GROUND_ACCEL : AIR_ACCEL;
+      // Check terrain slope steepness so players slide down steep mountain faces instead of walking up them
+      let onSteepSlope = false;
+      let slopeDHX = 0, slopeDHZ = 0, slopeNy = 1.0;
+      if (currentScene.hasSky && player.onGround && !player.inWater) {
+        const eps = 0.9;
+        const hL = currentScene.groundHeight(player.x - eps, player.z);
+        const hR = currentScene.groundHeight(player.x + eps, player.z);
+        const hB = currentScene.groundHeight(player.x, player.z - eps);
+        const hF = currentScene.groundHeight(player.x, player.z + eps);
+        const gx = -(hR - hL) / (eps * 2);
+        const gz = -(hF - hB) / (eps * 2);
+        const nLen = Math.hypot(gx, 1.0, gz);
+        slopeNy = 1.0 / nLen;
+        if (slopeNy < 0.80) { // Steeper than ~37° -> slide down!
+          onSteepSlope = true;
+          const hLen = Math.hypot(gx, gz) || 1.0;
+          slopeDHX = gx / hLen;
+          slopeDHZ = gz / hLen;
+        }
+      }
+
+      let moveDirX = dirX;
+      let moveDirZ = dirZ;
+      if (onSteepSlope) {
+        // Remove any uphill component of player input so you cannot climb steep cliffs
+        const dotIn = moveDirX * slopeDHX + moveDirZ * slopeDHZ;
+        if (dotIn < 0) {
+          moveDirX -= slopeDHX * dotIn;
+          moveDirZ -= slopeDHZ * dotIn;
+        }
+      }
+
+      const targetVX = moveDirX * moveSpeed;
+      const targetVZ = moveDirZ * moveSpeed;
+      const accel = player.onGround ? (onSteepSlope ? 14.0 : GROUND_ACCEL) : AIR_ACCEL;
       const blend = Math.min(1.0, accel * dt);
       player.vx += (targetVX - player.vx) * blend;
       player.vz += (targetVZ - player.vz) * blend;
 
-      if (player.onGround) {
+      if (onSteepSlope) {
+        // Strip uphill velocity and accelerate downhill smoothly!
+        const dotVel = player.vx * slopeDHX + player.vz * slopeDHZ;
+        if (dotVel < 0) {
+          player.vx -= slopeDHX * dotVel;
+          player.vz -= slopeDHZ * dotVel;
+        }
+        const slideAccel = (1.0 - slopeNy) * 62.0;
+        player.vx += slopeDHX * slideAccel * dt;
+        player.vz += slopeDHZ * slideAccel * dt;
+      }
+
+      if (player.onGround && !onSteepSlope) {
         player.coyoteTimer = 0.095;
       } else {
         player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
@@ -6336,7 +6466,7 @@
         return;
       }
 
-      if (player.jumpBuffer > 0 && (player.coyoteTimer > 0 || player.inWater)) {
+      if (player.jumpBuffer > 0 && !onSteepSlope && (player.coyoteTimer > 0 || player.inWater)) {
         player.vy = player.inWater ? 6.8 : JUMP_SPEED;
         player.onGround = false;
         player.coyoteTimer = 0;
