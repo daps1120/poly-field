@@ -1368,6 +1368,15 @@
     </div>
 
     <div id="sprint-hud" aria-hidden="true">
+      <div id="vehicle-hp-wrap" style="display:none;margin-bottom:7px;">
+        <div class="sprint-top" style="margin-bottom:3px;">
+          <span id="vehicle-hp-label" style="color:#ffd97d;">VEHICLE HP</span>
+          <span id="vehicle-hp-value" style="display:inline;color:#fff0bd;font-size:10px;font-weight:800;">100</span>
+        </div>
+        <div style="height:8px;border-radius:999px;background:rgba(0,0,0,0.48);overflow:hidden;border:1px solid rgba(255,215,110,0.34);">
+          <div id="vehicle-hp-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#e09f2d,#7dff8c);transition:width 0.14s ease;"></div>
+        </div>
+      </div>
       <div style="margin-bottom:7px;">
         <div class="sprint-top" style="margin-bottom:3px;">
           <span style="color:#ff8f8f;">HP</span>
@@ -1632,8 +1641,9 @@
           <input id="fog-dens-slider" type="range" min="0" max="100" step="1" value="100" />
           <span id="fog-dens-value">100%</span>
         </div>
-        <div style="margin-top:8px;display:flex;justify-content:center;">
-          <button class="spawner-small-btn" id="btn-fog-toggle" style="min-width:120px;padding:6px 14px;font-size:12px;">Fog: ON</button>
+        <div style="margin-top:8px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+          <button class="spawner-small-btn" id="btn-fog-toggle" style="min-width:110px;padding:6px 14px;font-size:12px;">Fog: ON</button>
+          <button class="spawner-small-btn" id="btn-dino-info-toggle" style="min-width:128px;padding:6px 14px;font-size:12px;">Dino Info: ON</button>
         </div>
       </div>
     </div>
@@ -5678,7 +5688,7 @@
 
       const boatZ = boatShoreZ + 18.0;
       const boatDeckY = WATER_Y + 2.0;
-      const boatHalfW = 9.0;   // 18m wide cargo deck (plenty of room for captured dinos & vehicles!)
+      const boatHalfW = 13.0;  // 26m wide cargo deck (fits Jeep, Helicopter & player respawn comfortably!)
       const boatHalfL = 18.0;  // 36m long cargo deck
       const hullWhite = [0.95, 0.96, 0.97];
       const hullRed   = [0.82, 0.16, 0.16];
@@ -6101,7 +6111,9 @@
         isDarkWater: (x, z) => boatObj.isOnBoat(x, z) ? false : isDarkWaterAt(x, z),
         boat: boatObj,
         jeep: (!window.__missionLoadout || window.__missionLoadout.bringCar) ? {
-          x: boatX - 2.6, y: boatDeckY, z: boatZ - 2.5,
+          x: boatX - 5.2, y: boatDeckY, z: boatZ - 2.5,
+          spawnX: boatX - 5.2, spawnY: boatDeckY, spawnZ: boatZ - 2.5,
+          hp: 100, maxHp: 100,
           yaw: 0.0, speed: 0.0,
           steerAngle: 0.0, wheelSpin: 0.0,
           bodyPitch: 0.0, bodyRoll: 0.0,
@@ -6115,14 +6127,17 @@
           ]
         } : null,
         heli: (!window.__missionLoadout || window.__missionLoadout.bringHeli) ? (() => {
-          const hx = boatX + 12.5;
-          const hz = boatZ - 14.0;
-          const hy = Math.max(WATER_Y + 0.15, sampleGroundHeight(hx, hz));
+          const hx = boatX + 5.6;
+          const hz = boatZ - 2.0;
+          const hy = boatDeckY;
           return {
             x: hx, y: hy, z: hz,
+            spawnX: hx, spawnY: hy, spawnZ: hz,
+            hp: 100, maxHp: 100,
             vx: 0, vy: 0, vz: 0,
             yaw: 0.0, pitch: 0.0, roll: 0.0,
             rotorAngle: 0.0, tailAngle: 0.0, rotorSpeed: 1.5,
+            ropeHolding: false, ropeTarget: null,
             seatIndex: -1, // -1 = not seated, 0 = Pilot, 1 = Co-Pilot, 2 = Rear-Left, 3 = Rear-Right
             seats: [
               { name: 'Pilot Seat',           lx: -0.72, ly: 2.18, lz: -0.82 },
@@ -6819,7 +6834,7 @@
     }
 
     function updateDinoLabels(viewProj, camX, camY, camZ) {
-      const show = isPlaying && !tabletOpen && !minimapOpen && !transitioning && currentScene.dinos && currentScene.dinos.length > 0;
+      const show = (window.__showDinoLabels !== false) && isPlaying && !tabletOpen && !minimapOpen && !transitioning && currentScene.dinos && currentScene.dinos.length > 0;
       const vw = canvas.clientWidth || window.innerWidth;
       const vh = canvas.clientHeight || window.innerHeight;
       const allDinos = scenes.level1.dinos || [];
@@ -7588,6 +7603,17 @@
       btnFogToggle.style.opacity = fogEnabled ? '1' : '0.68';
     });
 
+    window.__showDinoLabels = true;
+    const btnDinoInfoToggle = document.getElementById('btn-dino-info-toggle');
+    if (btnDinoInfoToggle) {
+      btnDinoInfoToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.__showDinoLabels = !window.__showDinoLabels;
+        btnDinoInfoToggle.textContent = window.__showDinoLabels ? 'Dino Info: ON' : 'Dino Info: OFF';
+        btnDinoInfoToggle.style.opacity = window.__showDinoLabels ? '1' : '0.68';
+      });
+    }
+
     document.addEventListener('pointerlockchange', () => {
       const nowLocked = (document.pointerLockElement === canvas);
       if (nowLocked) {
@@ -7779,6 +7805,22 @@
         keys[e.code] = true;
         if (currentScene.heli && currentScene.heli.seatIndex >= 0) {
           exitHeliSeat();
+          return;
+        }
+        if (currentScene.heli && currentScene.heli.ropeHolding) {
+          const sleepDino = getNearbySleepingDinoForHeliRope();
+          if (sleepDino) {
+            currentScene.heli.ropeTarget = sleepDino;
+            currentScene.heli.ropeHolding = false;
+            return;
+          }
+        }
+        if (canUseHeliWinch()) {
+          if (currentScene.heli.ropeTarget) {
+            currentScene.heli.ropeTarget = null;
+          } else {
+            currentScene.heli.ropeHolding = !currentScene.heli.ropeHolding;
+          }
           return;
         }
         if (currentScene.heli) {
@@ -8682,6 +8724,72 @@
       if (ammoCurEl) ammoCurEl.style.color = ammoCur <= 0 ? '#ff6b6b' : '#ffffff';
     }
 
+    const vehicleHpWrapEl  = document.getElementById('vehicle-hp-wrap');
+    const vehicleHpLabelEl = document.getElementById('vehicle-hp-label');
+    const vehicleHpValueEl = document.getElementById('vehicle-hp-value');
+    const vehicleHpFillEl  = document.getElementById('vehicle-hp-fill');
+
+    function updateVehicleHpHUD() {
+      if (!vehicleHpWrapEl) return;
+      const inJ = !!(currentScene && currentScene.jeep && currentScene.jeep.seatIndex >= 0);
+      const inH = !!(currentScene && currentScene.heli && currentScene.heli.seatIndex >= 0);
+      if (!inJ && !inH || tabletOpen || minimapOpen || !isPlaying) {
+        vehicleHpWrapEl.style.display = 'none';
+        return;
+      }
+      const veh = inH ? currentScene.heli : currentScene.jeep;
+      const hp = Math.max(0, Math.round(veh.hp !== undefined ? veh.hp : 100));
+      const maxHp = veh.maxHp || 100;
+      const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
+      vehicleHpWrapEl.style.display = 'block';
+      if (vehicleHpLabelEl) vehicleHpLabelEl.textContent = inH ? 'HELI HP' : 'JEEP HP';
+      if (vehicleHpValueEl) vehicleHpValueEl.textContent = String(hp);
+      if (vehicleHpFillEl) {
+        vehicleHpFillEl.style.width = pct.toFixed(0) + '%';
+        vehicleHpFillEl.style.background = pct < 30
+          ? 'linear-gradient(90deg,#d93838,#ff6b6b)'
+          : (pct < 65 ? 'linear-gradient(90deg,#e09f2d,#ffe066)' : 'linear-gradient(90deg,#3ec95d,#7dff8c)');
+      }
+    }
+
+    function damageVehicle(veh, kind, dmg) {
+      if (!veh) return;
+      const maxHp = veh.maxHp || 100;
+      veh.hp = Math.max(0, (veh.hp !== undefined ? veh.hp : maxHp) - dmg);
+      if (veh.seatIndex >= 0) {
+        damageFlashTimer = 0.22;
+        if (damageFlashEl) damageFlashEl.style.opacity = '0.6';
+      }
+      if (veh.hp <= 0) {
+        // Vehicle destroyed! Eject seated player safely onto terrain & respawn vehicle on the boat!
+        const wasSeated = (veh.seatIndex >= 0);
+        if (wasSeated) {
+          veh.seatIndex = -1;
+          player.x = veh.x + 3.2;
+          player.z = veh.z;
+          player.y = currentScene.groundHeight(player.x, player.z);
+          player.vx = 0; player.vy = 0; player.vz = 0;
+          player.peakAirY = player.y;
+          player.onGround = true;
+        }
+        veh.ropeTarget = null;
+        if (kind === 'heli') {
+          veh.ropeHolding = false;
+          veh.vx = 0; veh.vy = 0; veh.vz = 0;
+          veh.pitch = 0; veh.roll = 0;
+        } else {
+          veh.speed = 0;
+          veh.bodyPitch = 0; veh.bodyRoll = 0;
+        }
+        veh.x = (veh.spawnX !== undefined) ? veh.spawnX : veh.x;
+        veh.y = (veh.spawnY !== undefined) ? veh.spawnY : veh.y;
+        veh.z = (veh.spawnZ !== undefined) ? veh.spawnZ : veh.z;
+        veh.yaw = 0;
+        veh.hp = maxHp;
+      }
+      updateVehicleHpHUD();
+    }
+
     function applyPlayerDamage(dmg) {
       player.hp = Math.max(0, (player.hp !== undefined ? player.hp : 100) - dmg);
       if (hpFillEl) hpFillEl.style.width = player.hp.toFixed(0) + '%';
@@ -8689,7 +8797,19 @@
       damageFlashTimer = 0.35;
       if (damageFlashEl) damageFlashEl.style.opacity = '1';
       if (player.hp <= 0) {
+        // Eject from any vehicle (leaving Jeep & Helicopter right where they are) and respawn on the boat!
+        if (currentScene && currentScene.jeep && currentScene.jeep.seatIndex >= 0) {
+          currentScene.jeep.seatIndex = -1;
+          currentScene.jeep.speed = 0;
+        }
+        if (currentScene && currentScene.heli && currentScene.heli.seatIndex >= 0) {
+          currentScene.heli.seatIndex = -1;
+        }
+        player.hp = 100;
+        if (hpFillEl) hpFillEl.style.width = '100%';
+        if (hpValueEl) hpValueEl.textContent = '100';
         spawnPlayerInScene(currentScene);
+        updateVehicleHpHUD();
       }
     }
 
@@ -8924,6 +9044,36 @@
       player.onGround = (Math.abs(player.y - currentScene.groundHeight(player.x, player.z)) < 0.25);
     }
 
+    function getHeliWinchWorldPos(h) {
+      const cy = Math.cos(h.yaw), sy = Math.sin(h.yaw);
+      return {
+        x: h.x + 2.05 * sy,
+        y: h.y + 1.15,
+        z: h.z + 2.05 * cy
+      };
+    }
+
+    function canUseHeliWinch() {
+      const h = currentScene && currentScene.heli;
+      if (!h || h.seatIndex >= 0 || !isPlaying || tabletOpen || transitioning) return false;
+      if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) return false;
+      const wp = getHeliWinchWorldPos(h);
+      const dist = Math.hypot(player.x - wp.x, (player.y + 1.0) - wp.y, player.z - wp.z);
+      return dist <= 5.2;
+    }
+
+    function getNearbySleepingDinoForHeliRope() {
+      const h = currentScene && currentScene.heli;
+      if (!h || !h.ropeHolding || !currentScene.dinos) return null;
+      let best = null, bestD = 9.5;
+      for (const d of currentScene.dinos) {
+        if (!d.asleep) continue; // MUST be sleeping to attach!
+        const dist = Math.hypot((d.curX || d.x) - player.x, (d.curZ || d.z) - player.z);
+        if (dist < bestD) { bestD = dist; best = d; }
+      }
+      return best;
+    }
+
     function updateHeli(dt) {
       const h = currentScene.heli;
       if (!h) return;
@@ -9031,6 +9181,39 @@
         player.z = sp.z;
         player.peakAirY = player.y;
         player.onGround = true;
+      }
+
+      // Helicopter Rear Rope Winch: carry sleeping dinosaur, auto-detach if it wakes up!
+      if (h.ropeTarget) {
+        const d = h.ropeTarget;
+        const stillExists = currentScene.dinos && currentScene.dinos.includes(d);
+        if (!stillExists || !d.asleep) {
+          // Dinosaur woke up (or was cashed in): drop cleanly back to the ground!
+          if (stillExists) {
+            d.y = currentScene.groundHeight(d.x, d.z);
+            d.curY = d.y;
+          }
+          h.ropeTarget = null;
+        } else {
+          const wp = getHeliWinchWorldPos(h);
+          const hangLen = 4.2 + Math.min(2.8, (d.colR || 1.2) * 0.45);
+          const targetX = wp.x;
+          const targetZ = wp.z;
+          const gD = currentScene.groundHeight(targetX, targetZ);
+          const targetY = Math.max(gD, wp.y - hangLen);
+          const k = Math.min(1, dt * 8.0);
+          d.x += (targetX - d.x) * k;
+          d.z += (targetZ - d.z) * k;
+          d.y += (targetY - d.y) * k;
+          d.curX = d.x; d.curY = d.y; d.curZ = d.z;
+        }
+      }
+      // If holding the winch rope while walking too far (>38m), drop the line cleanly
+      if (h.ropeHolding) {
+        const wp = getHeliWinchWorldPos(h);
+        if (Math.hypot(player.x - wp.x, player.z - wp.z) > 38.0) {
+          h.ropeHolding = false;
+        }
       }
     }
 
@@ -9611,14 +9794,23 @@
         if (!tr.hitPlayer && speed > 2.2) {
           const sc = tr.scale || 1.0;
           const hitRad = Math.min(3.4, Math.max(2.1, 1.85 * sc));
-          const horiz = Math.hypot(tr.x - player.x, tr.z - player.z);
           const treeLow = tr.y - 1.4 * sc;
           const treeHigh = tr.y + 4.2 * sc;
-          const vertHit = (player.y + 1.8 >= treeLow) && (player.y <= treeHigh);
-          if (horiz <= hitRad && vertHit) {
-            tr.hitPlayer = true;
-            // Big tree landing on player = MAX damage (instant KO)!
-            applyPlayerDamage(100);
+          // Check Jeep & Helicopter damage first
+          if (!tr.hitVeh && currentScene.jeep && Math.hypot(tr.x - currentScene.jeep.x, tr.z - currentScene.jeep.z) <= hitRad + 2.4 && currentScene.jeep.y + 3.2 >= treeLow && currentScene.jeep.y <= treeHigh) {
+            tr.hitVeh = true;
+            damageVehicle(currentScene.jeep, 'jeep', 55);
+          } else if (!tr.hitVeh && currentScene.heli && Math.hypot(tr.x - currentScene.heli.x, tr.z - currentScene.heli.z) <= hitRad + 2.6 && currentScene.heli.y + 3.6 >= treeLow && currentScene.heli.y <= treeHigh) {
+            tr.hitVeh = true;
+            damageVehicle(currentScene.heli, 'heli', 55);
+          } else {
+            const horiz = Math.hypot(tr.x - player.x, tr.z - player.z);
+            const vertHit = (player.y + 1.8 >= treeLow) && (player.y <= treeHigh);
+            if (horiz <= hitRad && vertHit) {
+              tr.hitPlayer = true;
+              // Big tree landing on player = MAX damage (instant KO)!
+              applyPlayerDamage(100);
+            }
           }
         }
         const gy = currentScene.groundHeight(tr.x, tr.z);
@@ -9951,6 +10143,7 @@
       }
 
       updateAmmoUI();
+      updateVehicleHpHUD();
 
       // Boat steering wheel "Hold E to leave mission" hold progress
       const nearWheel = canUseBoatWheel();
@@ -10012,6 +10205,10 @@
           nextPrompt = 'exitHeli';
         } else if (inJeep) {
           nextPrompt = 'exitJeep';
+        } else if (currentScene.heli && currentScene.heli.ropeHolding && getNearbySleepingDinoForHeliRope()) {
+          nextPrompt = 'heliAttach';
+        } else if (canUseHeliWinch()) {
+          nextPrompt = 'heliWinch';
         } else if (currentScene.heli && (heliSeatHover = getLookedHeliSeat()) >= 0) {
           nextPrompt = 'heliSeat:' + heliSeatHover;
         } else if (currentScene.jeep && (jeepSeatHover = getLookedJeepSeat()) >= 0) {
@@ -10033,7 +10230,18 @@
       if (nextPrompt !== promptMode) {
         promptMode = nextPrompt;
         aimingAtTablet = (nextPrompt === 'tablet');
-        if (nextPrompt === 'exitHeli') {
+        if (nextPrompt === 'heliAttach') {
+          interactPrompt.innerHTML = '<span class="keycap">E</span> Attach Heli Rope';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'heliWinch') {
+          const h = currentScene.heli;
+          interactPrompt.innerHTML = h.ropeTarget
+            ? '<span class="keycap">E</span> Detach Heli Rope'
+            : (h.ropeHolding ? '<span class="keycap">E</span> Put Back Rope' : '<span class="keycap">E</span> Grab Heli Rope');
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'exitHeli') {
           const h = currentScene.heli;
           const sName = h.seats[h.seatIndex].name;
           if (h.seatIndex === 0) {
@@ -10551,10 +10759,16 @@
                 }
 
                 // #8 Pachycephalosaurus charge (20% HP) & #13 Diatryma bite (10% HP) collision damage
-                if ((d.animState === 'charge' || d.animState === 'bite') && d.attackCooldown <= 0 && (!currentScene.jeep || currentScene.jeep.seatIndex < 0)) {
+                if ((d.animState === 'charge' || d.animState === 'bite') && d.attackCooldown <= 0) {
                   const hitDist = (d.colR || 1.0) + 1.55;
-                  if (distToPlayer < hitDist && Math.abs(player.y - d.y) < 2.8) {
-                    const dmg = (d.animState === 'bite') ? 10 : 20;
+                  const dmg = (d.animState === 'bite') ? 10 : 20;
+                  if (currentScene.jeep && currentScene.jeep.seatIndex >= 0 && Math.hypot(currentScene.jeep.x - d.x, currentScene.jeep.z - d.z) < hitDist + 2.4 && Math.abs(currentScene.jeep.y - d.y) < 3.6) {
+                    damageVehicle(currentScene.jeep, 'jeep', dmg);
+                    d.attackCooldown = (d.animState === 'bite') ? 1.5 : 1.6;
+                  } else if (currentScene.heli && currentScene.heli.seatIndex >= 0 && Math.hypot(currentScene.heli.x - d.x, currentScene.heli.z - d.z) < hitDist + 2.6 && Math.abs(currentScene.heli.y - d.y) < 3.8) {
+                    damageVehicle(currentScene.heli, 'heli', dmg);
+                    d.attackCooldown = (d.animState === 'bite') ? 1.5 : 1.6;
+                  } else if ((!currentScene.jeep || currentScene.jeep.seatIndex < 0) && (!currentScene.heli || currentScene.heli.seatIndex < 0) && distToPlayer < hitDist && Math.abs(player.y - d.y) < 2.8) {
                     applyPlayerDamage(dmg);
                     d.attackCooldown = (d.animState === 'bite') ? 1.5 : 1.6;
                     player.vx += (dxP / distToPlayer) * (d.animState === 'bite' ? 10.0 : 16.0);
@@ -10581,13 +10795,22 @@
                 animPitch = -0.05 + Math.sin(d.gaitPhase * 0.5) * 0.05;
                 stepBob = Math.abs(Math.sin(d.gaitPhase)) * 0.08;
 
-                // Close tail-whip collision damage (20% HP + knockback!)
-                if (d.attackCooldown <= 0 && distToPlayer < (d.colR || 2.5) + 4.8 && Math.abs(player.y - d.y) < 3.5 && (!currentScene.jeep || currentScene.jeep.seatIndex < 0)) {
-                  applyPlayerDamage(20);
-                  d.attackCooldown = 1.9;
-                  player.vx += (dxP / distToPlayer) * 18.0;
-                  player.vz += (dzP / distToPlayer) * 18.0;
-                  player.vy = Math.max(player.vy, 6.2);
+                // Close tail-whip collision damage (20% HP + knockback, or vehicle damage!)
+                if (d.attackCooldown <= 0) {
+                  const twRad = (d.colR || 2.5) + 4.8;
+                  if (currentScene.jeep && currentScene.jeep.seatIndex >= 0 && Math.hypot(currentScene.jeep.x - d.x, currentScene.jeep.z - d.z) < twRad + 2.2 && Math.abs(currentScene.jeep.y - d.y) < 4.2) {
+                    damageVehicle(currentScene.jeep, 'jeep', 25);
+                    d.attackCooldown = 1.9;
+                  } else if (currentScene.heli && currentScene.heli.seatIndex >= 0 && Math.hypot(currentScene.heli.x - d.x, currentScene.heli.z - d.z) < twRad + 2.4 && Math.abs(currentScene.heli.y - d.y) < 4.5) {
+                    damageVehicle(currentScene.heli, 'heli', 25);
+                    d.attackCooldown = 1.9;
+                  } else if (distToPlayer < twRad && Math.abs(player.y - d.y) < 3.5 && (!currentScene.jeep || currentScene.jeep.seatIndex < 0) && (!currentScene.heli || currentScene.heli.seatIndex < 0)) {
+                    applyPlayerDamage(20);
+                    d.attackCooldown = 1.9;
+                    player.vx += (dxP / distToPlayer) * 18.0;
+                    player.vz += (dzP / distToPlayer) * 18.0;
+                    player.vy = Math.max(player.vy, 6.2);
+                  }
                 }
               } else if (d.animState === 'eat') {
                 // Herbivore/omnivore grazing: small dinos dip down for grass; big dinos reach up for trees!
@@ -10831,6 +11054,32 @@
             segMat[10] *= rLen;
             drawBatch(ropeSegMesh, segMat);
           }
+        }
+      }
+
+      // Pass 4D-1B: Visible Taut 3D Helicopter Rear Winch Rope (to Sleeping Dino OR Player Hands!)
+      if (currentScene.heli && (currentScene.heli.ropeTarget || currentScene.heli.ropeHolding)) {
+        const h = currentScene.heli;
+        const wp = getHeliWinchWorldPos(h);
+        let bx = player.x, by = player.y + 1.05, bz = player.z;
+        if (h.ropeTarget) {
+          const d = h.ropeTarget;
+          bx = d.curX;
+          by = d.curY + 0.65;
+          bz = d.curZ;
+        }
+        const rdx = bx - wp.x, rdy = by - wp.y, rdz = bz - wp.z;
+        const rLen = Math.hypot(rdx, rdy, rdz);
+        if (rLen > 0.25) {
+          const mx = (wp.x + bx) * 0.5, my = (wp.y + by) * 0.5, mz = (wp.z + bz) * 0.5;
+          const horiz = Math.hypot(rdx, rdz) || 0.001;
+          const rYaw = Math.atan2(rdx, rdz);
+          const rPitch = -Math.atan2(rdy, horiz);
+          const segMat = Mat4.trs(mx, my, mz, rPitch, rYaw, 0, 1.0);
+          segMat[8]  *= rLen;
+          segMat[9]  *= rLen;
+          segMat[10] *= rLen;
+          drawBatch(ropeSegMesh, segMat);
         }
       }
 
