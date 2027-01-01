@@ -6878,13 +6878,13 @@
           if ((2 * e) / nLen < 0.87) continue;
           return { x: wx, z: wz };
         }
-        return { x: boatX + 80, z: boatZ - 140 };
+        return { x: boatX + 160, z: boatZ - 240 };
       }
 
       // 1) #8 Pachycephalosaurus: EXACTLY 3 together as a pack, each slightly differently colored!
       const spec8 = DINO_CATALOG.find(s => s.num === 8);
       if (spec8) {
-        const spot = findDryGroupSpot(75);
+        const spot = findDryGroupSpot(220);
         const pachyMeshes = ['pachycephalosaurus', 'pachycephalosaurus_1', 'pachycephalosaurus_2'];
         const packMembers = [];
         for (let i = 0; i < 3; i++) {
@@ -6918,7 +6918,7 @@
       for (const cfg of familyConfigs) {
         const spec = DINO_CATALOG.find(s => s.num === cfg.num);
         if (!spec) continue;
-        const spot = findDryGroupSpot(65);
+        const spot = findDryGroupSpot(200);
         const familyMembers = [];
         for (let i = 0; i < 2; i++) {
           const wx = spot.x + (i === 0 ? -cfg.sep * 0.5 : cfg.sep * 0.5);
@@ -7537,6 +7537,7 @@
       hasLastMouse = false;
       if (Array.isArray(firedDarts)) firedDarts.length = 0;
       if (Array.isArray(flyingTrees)) flyingTrees.length = 0;
+      if (Array.isArray(thrownRocks)) thrownRocks.length = 0;
       adsHeld = false;
       wheelHoldTime = 0;
       for (const k in keys) keys[k] = false;
@@ -9549,42 +9550,64 @@
         player.onGround = true;
       }
 
-      // Helicopter Rear Rope Winch: taut-string towing constraint (keeps rope length, pulls dino across ground or up into the air!)
+      // Helicopter Rear Rope Winch: natural gravity-driven hanging pendulum physics!
       if (h.ropeTarget) {
         const d = h.ropeTarget;
         const stillExists = currentScene.dinos && currentScene.dinos.includes(d);
         if (!stillExists || !d.asleep) {
           // Dinosaur woke up (or was cashed in): detach and drop cleanly back to the ground!
           if (stillExists) {
+            d.hangVx = 0; d.hangVy = 0; d.hangVz = 0;
             d.y = currentScene.groundHeight(d.x, d.z);
             d.curY = d.y;
           }
           h.ropeTarget = null;
         } else {
           const wp = getHeliWinchWorldPos(h);
-          const minClear = Math.max(10.0, (d.colR || 1.5) * 2.2 + 5.5);
+          const minClear = Math.max(9.5, (d.colR || 1.5) * 1.9 + 5.0);
           const ropeLen = Math.max(minClear, h.ropeLen || 13.0);
+
+          // Real gravity + gentle air drag for natural swinging hang beneath the helicopter
+          d.hangVx = (d.hangVx || 0);
+          d.hangVy = (d.hangVy || 0) - 26.0 * dt;
+          d.hangVz = (d.hangVz || 0);
+          const airDamp = Math.exp(-1.55 * dt);
+          d.hangVx *= airDamp;
+          d.hangVy *= airDamp;
+          d.hangVz *= airDamp;
+
+          d.x += d.hangVx * dt;
+          d.y += d.hangVy * dt;
+          d.z += d.hangVz * dt;
+
+          // Taut rope sphere constraint: keeps dinosaur hanging at rope length & swings naturally!
           const dx = d.x - wp.x;
           const dy = (d.y + 0.55) - wp.y;
           const dz = d.z - wp.z;
           const dist = Math.hypot(dx, dy, dz) || 0.001;
           if (dist > ropeLen) {
-            // Pull taut along the exact rope vector (like the Jeep tow rope, plus vertical lift when flying high!)
-            const pull = Math.min(dist - ropeLen, 42.0 * dt);
             const ux = dx / dist, uy = dy / dist, uz = dz / dist;
-            d.x -= ux * pull;
-            d.y -= uy * pull;
-            d.z -= uz * pull;
-          }
-          const gD = currentScene.groundHeight(d.x, d.z);
-          // When hanging in air above ground, let gravity gently pull downward within rope length
-          if (d.y > gD + 0.05) {
-            const dNow = Math.hypot(d.x - wp.x, (d.y + 0.55) - wp.y, d.z - wp.z);
-            if (dNow < ropeLen - 0.15) {
-              d.y = Math.max(gD, d.y - 12.0 * dt);
+            const excess = dist - ropeLen;
+            d.x -= ux * excess;
+            d.y -= uy * excess;
+            d.z -= uz * excess;
+            // Remove outward radial velocity & add slight inward tension so it swings smoothly under the winch
+            const vDot = d.hangVx * ux + d.hangVy * uy + d.hangVz * uz;
+            if (vDot > 0) {
+              d.hangVx -= vDot * ux;
+              d.hangVy -= vDot * uy;
+              d.hangVz -= vDot * uz;
             }
-          } else {
+          }
+
+          // Terrain floor collision while dragging along ground
+          const gD = currentScene.groundHeight(d.x, d.z);
+          if (d.y <= gD) {
             d.y = gD;
+            if (d.hangVy < 0) d.hangVy = 0;
+            const gFric = Math.exp(-5.0 * dt);
+            d.hangVx *= gFric;
+            d.hangVz *= gFric;
           }
           d.curX = d.x; d.curY = d.y; d.curZ = d.z;
         }
@@ -9834,6 +9857,94 @@
       b.upload();
       return b;
     })();
+
+    // Prominent golden-tan rope harness coils wrapped snugly around any captured/towed dinosaur!
+    const ropeWrapMesh = (() => {
+      const b = new MeshBatch(textures.flatWhite);
+      const col = [0.86, 0.72, 0.42];
+      const colDk = [0.68, 0.54, 0.28];
+      const segs = 12;
+      const r = 1.0;
+      for (const yOff of [-0.28, 0.0, 0.28]) {
+        for (let i = 0; i < segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          b.addBox(Math.cos(a) * r, yOff, Math.sin(a) * r, 0.20, 0.13, 0.56, (i % 2 === 0 ? col : colDk), 1, 0.90);
+        }
+      }
+      // Diagonal cross-straps over torso + top knot loop for unmistakable visibility!
+      for (let i = -3; i <= 3; i++) {
+        b.addBox(i * 0.26, 0.46, i * 0.18, 0.22, 0.13, 0.22, col, 1, 0.92);
+        b.addBox(i * 0.26, 0.46, -i * 0.18, 0.22, 0.13, 0.22, colDk, 1, 0.92);
+      }
+      b.addBox(0, 0.62, 0, 0.34, 0.22, 0.34, col, 1, 0.95);
+      b.upload();
+      return b;
+    })();
+
+    // Medium-sized gray rock projectile mesh (using shared stone texture!) thrown by bosses at the Helicopter
+    const thrownRockMesh = (() => {
+      const b = new MeshBatch(textures.stone);
+      const c1 = [0.62, 0.64, 0.66], c2 = [0.50, 0.52, 0.54];
+      b.addBox(0, 0, 0, 1.35, 1.10, 1.25, c1, 1, 0.85);
+      b.addBox(0.28, 0.22, -0.22, 0.95, 0.82, 0.92, c2, 1, 0.82);
+      b.addBox(-0.24, -0.18, 0.26, 0.88, 0.78, 0.84, c1, 1, 0.84);
+      b.upload();
+      return b;
+    })();
+    const thrownRocks = [];
+
+    function launchRockProjectile(d, targetHeli) {
+      if (!targetHeli || currentScene.id !== 'level1') return;
+      const sx = d.x, sy = d.y + Math.max(1.8, (d.colH || 2.5) * 0.65), sz = d.z;
+      const dx = targetHeli.x - sx;
+      const dy = (targetHeli.y + 1.8) - sy;
+      const dz = targetHeli.z - sz;
+      const dist = Math.hypot(dx, dy, dz) || 1;
+      const g = 18.0;
+      const flightTime = Math.max(0.65, Math.min(2.6, dist / 34.0));
+      thrownRocks.push({
+        x: sx, y: sy, z: sz,
+        vx: dx / flightTime,
+        vy: (dy + 0.5 * g * flightTime * flightTime) / flightTime,
+        vz: dz / flightTime,
+        rx: 0, ry: 0, rz: 0,
+        vrx: 4.5 + Math.random() * 2.5,
+        vrz: (Math.random() - 0.5) * 5.0,
+        life: 6.0,
+        hit: false
+      });
+      if (thrownRocks.length > 16) thrownRocks.shift();
+    }
+
+    function updateThrownRocks(dt) {
+      for (let i = thrownRocks.length - 1; i >= 0; i--) {
+        const r = thrownRocks[i];
+        r.life -= dt;
+        if (r.life <= 0) { thrownRocks.splice(i, 1); continue; }
+        r.vy -= 18.0 * dt;
+        r.x += r.vx * dt;
+        r.y += r.vy * dt;
+        r.z += r.vz * dt;
+        r.rx += r.vrx * dt;
+        r.rz += r.vrz * dt;
+        if (!r.hit && currentScene.heli) {
+          const h = currentScene.heli;
+          const distH = Math.hypot(r.x - h.x, r.y - (h.y + 1.8), r.z - h.z);
+          if (distH <= 4.1) {
+            r.hit = true;
+            damageVehicle(h, 'heli', 35);
+            thrownRocks.splice(i, 1);
+            continue;
+          }
+        }
+        const gy = currentScene.groundHeight(r.x, r.z);
+        if (r.y <= gy + 0.45) {
+          r.y = gy + 0.45;
+          r.vx *= 0.4; r.vz *= 0.4; r.vy = 0;
+          r.vrx *= 0.3; r.vrz *= 0.3;
+        }
+      }
+    }
 
     window.__appleCount = 0;
     window.__eatHeld = false;
@@ -10492,8 +10603,9 @@
     function fireDart() {
       if (vmState.fireCooldown > 0 || vmState.reloading || currentScene.id !== 'level1') return;
       if (window.__activeHotbarSlot !== 0) return;
-      // Gun is put away while driving or manning the rear Rope Turret
+      // Gun is put away while driving the Jeep, manning the rear Rope Turret, or piloting the Helicopter!
       if (currentScene.jeep && (currentScene.jeep.seatIndex === 0 || currentScene.jeep.seatIndex === 3)) return;
+      if (currentScene.heli && currentScene.heli.seatIndex === 0) return;
       if (ammoCur <= 0) {
         // Empty click feedback
         try {
@@ -10776,6 +10888,7 @@
       vmState.adsBlend += (targetAds - vmState.adsBlend) * Math.min(1, dt * 12.0);
       updateDarts(dt);
       updateFlyingTrees(dt);
+      updateThrownRocks(dt);
 
       if (damageFlashTimer > 0) {
         damageFlashTimer = Math.max(0, damageFlashTimer - dt);
@@ -11212,10 +11325,21 @@
             if (!d.asleep && isPlaying && !tabletOpen && !transitioning) {
               d.attackCooldown = Math.max(0, (d.attackCooldown || 0) - dt);
               d.treeThrowCooldown = Math.max(0, (d.treeThrowCooldown || 0) - dt);
+              d.rockThrowCooldown = Math.max(0, (d.rockThrowCooldown || 0) - dt);
               const dxP = player.x - d.x;
               const dzP = player.z - d.z;
               const distToPlayer = Math.hypot(dxP, dzP) || 0.001;
               const isFighter = (d.num === 8 || d.num === 3 || d.num === 5);
+
+              // Check if player is chasing in the airborne Helicopter
+              const heliObj = currentScene.heli;
+              const heliAirborne = !!(heliObj && heliObj.seatIndex >= 0 && heliObj.y > currentScene.groundHeight(heliObj.x, heliObj.z) + 2.8);
+              if (isFighter && heliAirborne && d.animState !== 'digRock' && d.rockThrowCooldown <= 0 && distToPlayer < 130 && (d.provoked || distToPlayer < 75)) {
+                d.provoked = true;
+                d.animState = 'digRock';
+                d.stateTimer = 1.35; // Clear ground-digging animation before throwing rock!
+                d.targetYaw = Math.atan2(dxP, dzP);
+              }
 
               // #14 Edmontosaurus (basic herbivore): runs away when player gets too close (<11m)
               if (d.num === 14 && d.animState !== 'flee' && distToPlayer < 11.0 && !player.flying) {
@@ -11231,7 +11355,7 @@
               }
 
               // Proximity provocation for #8 Pachycephalosaurus (<14m) and #3 Stego / #5 Anky (<13m)
-              if (isFighter && d.animState !== 'flee' && d.animState !== 'charge' && d.animState !== 'tailSwing' && d.animState !== 'seekTree' && d.animState !== 'approachPlayer') {
+              if (isFighter && d.animState !== 'flee' && d.animState !== 'digRock' && d.animState !== 'charge' && d.animState !== 'tailSwing' && d.animState !== 'seekTree' && d.animState !== 'approachPlayer') {
                 const aggroDist = (d.num === 8) ? 14.0 : 13.0;
                 if (distToPlayer < aggroDist && !player.flying) {
                   d.provoked = true;
@@ -11253,7 +11377,14 @@
 
               d.stateTimer -= dt;
               if (d.stateTimer <= 0) {
-                if (d.animState === 'flee') {
+                if (d.animState === 'digRock') {
+                  if (heliObj) {
+                    launchRockProjectile(d, heliObj);
+                  }
+                  d.rockThrowCooldown = 4.2 + Math.random() * 1.5;
+                  d.animState = 'walk';
+                  d.stateTimer = 2.0;
+                } else if (d.animState === 'flee') {
                   if (distToPlayer > 68) {
                     // Calm down once far enough away from the player — return to eating/walking/regrouping!
                     d.animState = 'walk';
@@ -11479,6 +11610,13 @@
                     player.vy = Math.max(player.vy, 6.2);
                   }
                 }
+              } else if (d.animState === 'digRock') {
+                // Distinct nose-down ground-digging bob & shudder while pulling up a rock!
+                const tDig = worldTime * 14.0 + d.phase;
+                animPitch = 0.34 + Math.sin(tDig) * 0.14;
+                animRoll = Math.sin(tDig * 0.5) * 0.11;
+                animYawOff = Math.cos(tDig) * 0.10;
+                stepBob = -0.10 * Math.min(1.5, sc) + Math.abs(Math.sin(tDig)) * 0.12;
               } else if (d.animState === 'eat') {
                 // Herbivore/omnivore grazing: small dinos dip down for grass; big dinos reach up for trees!
                 const tEat = worldTime * 4.4 + d.phase;
@@ -11524,6 +11662,12 @@
             const drawYaw = d.asleep ? d.yaw : ((d.yaw || 0) + animYawOff);
             const mat = Mat4.trs(d.x, d.curY, d.z, drawPitch, drawYaw, d.sleepRoll, d.scale);
             for (const p of d.mesh.parts) drawBatch(p.batch, mat);
+            const isRoped = (currentScene.jeep && currentScene.jeep.ropeTarget === d) || (currentScene.heli && currentScene.heli.ropeTarget === d);
+            if (isRoped) {
+              const wr = Math.max(0.75, (d.colR || 1.2) * 0.72);
+              const wy = d.curY + (d.asleep ? 0.45 : Math.max(0.8, (d.colH || 2.0) * 0.40));
+              drawBatch(ropeWrapMesh, Mat4.trs(d.x, wy, d.z, 0, drawYaw, d.sleepRoll * 0.5, wr));
+            }
           } else if (d.kind === 'swim') {
             if (d.asleep) {
               d.sleepRoll = (d.sleepRoll || 0) + (Math.PI * 0.48 - (d.sleepRoll || 0)) * Math.min(1, dt * 4.5);
@@ -11780,6 +11924,13 @@
         for (const tr of flyingTrees) {
           const tm = Mat4.trs(tr.x, tr.y, tr.z, tr.rx, tr.ry, tr.rz, tr.scale || 1.0);
           drawBatch(flyingTreeMesh, tm);
+        }
+      }
+      // Pass 4D-3: Gray Medium-Sized Rock Projectiles (dug up & thrown by boss dinos at the Helicopter!)
+      if (thrownRocks.length > 0 && currentScene.id === 'level1') {
+        for (const r of thrownRocks) {
+          const rm = Mat4.trs(r.x, r.y, r.z, r.rx, r.ry, r.rz, 1.0);
+          drawBatch(thrownRockMesh, rm);
         }
       }
 
