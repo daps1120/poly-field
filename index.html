@@ -1781,6 +1781,30 @@
       </div>
     </div>
 
+    <!-- Top-Center Boss Tracker Distance Readout -->
+    <div id="tracker-hud" style="display:none;position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:19;pointer-events:none;background:rgba(10,20,30,0.82);border:1px solid rgba(90,224,255,0.55);border-radius:999px;padding:6px 16px;align-items:center;gap:8px;box-shadow:0 4px 16px rgba(0,0,0,0.35);font-family:inherit;">
+      <span style="width:9px;height:9px;border-radius:50%;background:#38e8ff;box-shadow:0 0 8px #38e8ff;display:inline-block;"></span>
+      <span id="tracker-hud-dist" style="font-size:15px;font-weight:900;color:#eaf9ff;letter-spacing:0.6px;font-variant-numeric:tabular-nums;">--m</span>
+    </div>
+
+    <!-- Boat Boss Tracker Computer Overlay -->
+    <div id="tracker-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Boss Tracker Computer" style="position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:rgba(5,12,18,0.72);backdrop-filter:blur(4px);">
+      <div style="width:min(540px,92vw);background:linear-gradient(160deg,#0f202e,#0b1620);border:2px solid rgba(56,232,255,0.5);border-radius:16px;padding:20px 22px;box-shadow:0 20px 55px rgba(0,0,0,0.65);color:#eaf6ff;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div>
+            <div style="font-size:18px;font-weight:900;letter-spacing:1px;color:#5cecff;">BOSS TRACKER</div>
+            <div id="tracker-subtitle" style="font-size:12px;color:#8cb2c7;margin-top:2px;">Select a boss to track distance in meters</div>
+          </div>
+          <button type="button" id="btn-tracker-close" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.22);color:#eaf6ff;border-radius:8px;padding:6px 12px;font-weight:800;font-size:12px;cursor:pointer;">Close</button>
+        </div>
+        <div id="tracker-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0;"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;">
+          <span id="tracker-status" style="font-size:12px;font-weight:700;color:#9fc2d6;">Tracker: OFF</span>
+          <button type="button" id="btn-tracker-off" style="background:rgba(217,64,64,0.24);border:1px solid rgba(255,107,107,0.55);color:#ffc9c9;border-radius:8px;padding:7px 14px;font-weight:800;font-size:12px;cursor:pointer;">Turn Off</button>
+        </div>
+      </div>
+    </div>
+
     <div id="error-screen">
       <div>
         <h2>WebGL Unavailable</h2>
@@ -6290,6 +6314,31 @@
       }
       boatObj.ammoBox = ammoBoxObj;
 
+      // Boss Tracker Computer Console on the boat deck (opposite Ammo Box, facing north -Z!)
+      const trX = boatX - 5.6;
+      const trZ = boatZ + 2.0;
+      const trDark   = [0.16, 0.20, 0.24];
+      const trTrim   = [0.28, 0.34, 0.40];
+      const trScreen = [0.18, 0.86, 0.98];
+      const trRed    = [0.95, 0.24, 0.24];
+      // Pedestal desk
+      addBoatBox(trX - 0.85, boatDeckY, trZ - 0.50, trX + 0.85, boatDeckY + 1.05, trZ + 0.50, trDark, 0.82);
+      // Keyboard ledge on north side facing player
+      addBoatBox(trX - 0.72, boatDeckY + 0.98, trZ - 0.72, trX + 0.72, boatDeckY + 1.08, trZ - 0.46, trTrim, 0.86);
+      // Monitor frame + glowing cyan radar display
+      addBoatBox(trX - 0.78, boatDeckY + 1.05, trZ - 0.10, trX + 0.78, boatDeckY + 2.02, trZ + 0.24, trTrim, 0.88);
+      addBoatBox(trX - 0.66, boatDeckY + 1.18, trZ - 0.14, trX + 0.66, boatDeckY + 1.90, trZ - 0.08, trScreen, 0.98);
+      // Little antenna mast with red beacon cap
+      boatBatch.addCylinder(trX + 0.68, boatDeckY + 2.02, trZ + 0.10, 0.04, 0.02, 0.95, 6, trTrim, trTrim);
+      addBoatBox(trX + 0.60, boatDeckY + 2.95, trZ + 0.02, trX + 0.76, boatDeckY + 3.10, trZ + 0.18, trRed, 0.98);
+      colliders.push({
+        minX: trX - 0.90, maxX: trX + 0.90,
+        minY: boatDeckY, maxY: boatDeckY + 2.05,
+        minZ: trZ - 0.75, maxZ: trZ + 0.55,
+        material: 'stone'
+      });
+      boatObj.tracker = { x: trX, y: boatDeckY + 1.45, z: trZ };
+
       // Player spawns on the big open boat deck facing north toward the southern beach & island!
       const spawnX = boatX;
       const spawnZ = boatZ - 11.5;
@@ -8037,6 +8086,10 @@
             window.__pendingCaughtStats = {};
             if (typeof trophyOpen !== 'undefined' && trophyOpen) closeTrophyCase(false);
             if (typeof customizeOpen !== 'undefined' && customizeOpen) closeCustomize(false);
+            if (typeof trackerOpen !== 'undefined' && trackerOpen) closeTracker(false);
+            window.__trackedBossNum = null;
+            window.__trackedBossRef = null;
+            if (typeof updateTrackerHUD === 'function') updateTrackerHUD();
             updateMoneyHUD();
             renderLevelDinoIcons();
           }
@@ -8613,6 +8666,10 @@
           closeTrophyCase(true);
           return;
         }
+        if (typeof trackerOpen !== 'undefined' && trackerOpen) {
+          closeTracker(true);
+          return;
+        }
         if (typeof customizeOpen !== 'undefined' && customizeOpen) {
           closeCustomize(true);
           return;
@@ -8756,6 +8813,10 @@
         }
         if (canUseAmmoBox()) {
           reloadFromAmmoBox();
+          return;
+        }
+        if (canUseTracker()) {
+          openTracker();
           return;
         }
         if (canUseTrophy()) {
@@ -11211,6 +11272,172 @@
       });
     }
 
+    // =========================================================================
+    // BOAT BOSS TRACKER COMPUTER (tracks distance in meters to 1 boss at a time)
+    // =========================================================================
+    let trackerOpen = false;
+    window.__trackedBossNum = null;
+    window.__trackedBossRef = null;
+    const trackerHudEl = document.getElementById('tracker-hud');
+    const trackerHudDistEl = document.getElementById('tracker-hud-dist');
+    const trackerOverlayEl = document.getElementById('tracker-overlay');
+    const trackerGridEl = document.getElementById('tracker-grid');
+    const trackerSubEl = document.getElementById('tracker-subtitle');
+    const trackerStatusEl = document.getElementById('tracker-status');
+    const btnTrackerClose = document.getElementById('btn-tracker-close');
+    const btnTrackerOff = document.getElementById('btn-tracker-off');
+
+    function getCurrentLevelBossNums() {
+      if (!currentScene) return [];
+      if (currentScene.id === 'level2') return [10, 4, 7];
+      if (currentScene.id === 'level1') return [8, 3, 5];
+      return [];
+    }
+
+    function pickTrackedBossInstance(num) {
+      if (!currentScene || !currentScene.dinos) return null;
+      if (window.__trackedBossRef && window.__trackedBossRef.num === num && currentScene.dinos.includes(window.__trackedBossRef)) {
+        return window.__trackedBossRef;
+      }
+      const matches = currentScene.dinos.filter(d => d.num === num);
+      if (matches.length === 0) return null;
+      // Pick the nearest instance of that boss species
+      matches.sort((a, b) => Math.hypot((a.curX ?? a.x) - player.x, (a.curZ ?? a.z) - player.z) - Math.hypot((b.curX ?? b.x) - player.x, (b.curZ ?? b.z) - player.z));
+      return matches[0];
+    }
+
+    function renderTrackerUI() {
+      if (!trackerGridEl) return;
+      const bossNums = getCurrentLevelBossNums();
+      if (trackerSubEl) {
+        trackerSubEl.textContent = (currentScene && currentScene.id === 'level2')
+          ? 'Level 2: Amber Canyon — Select a boss to track'
+          : 'Level 1: Fern Island — Select a boss to track';
+      }
+      trackerGridEl.innerHTML = '';
+      for (const num of bossNums) {
+        const isCaught = !!window.__previewAllIcons || (window.__caughtDinos && window.__caughtDinos.has(num));
+        const isSel = (window.__trackedBossNum === num);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.style.cssText =
+          'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 10px;border-radius:12px;cursor:pointer;transition:transform 0.12s,border-color 0.12s;' +
+          (isSel
+            ? 'background:rgba(32,120,148,0.42);border:2px solid #4ef0ff;box-shadow:0 0 16px rgba(56,232,255,0.28);'
+            : 'background:rgba(18,34,48,0.82);border:2px solid rgba(255,255,255,0.16);');
+        const iconWrap = document.createElement('div');
+        iconWrap.style.cssText = 'width:68px;height:68px;display:flex;align-items:center;justify-content:center;' +
+          (isCaught ? '' : 'filter:brightness(0) saturate(100%);opacity:0.9;');
+        iconWrap.innerHTML = DINO_ICON_SVGS[num] || GENERIC_DINO_ICON_SVG;
+        card.appendChild(iconWrap);
+
+        const tag = document.createElement('div');
+        tag.style.cssText = 'font-size:11px;font-weight:900;letter-spacing:0.5px;color:' + (isSel ? '#7ff7ff' : (isCaught ? '#dff3ff' : '#8aa2b2')) + ';';
+        tag.textContent = isSel ? 'TRACKING' : (isCaught ? `#${num}` : '???');
+        card.appendChild(tag);
+
+        card.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (window.__trackedBossNum === num) {
+            window.__trackedBossNum = null;
+            window.__trackedBossRef = null;
+          } else {
+            window.__trackedBossNum = num;
+            window.__trackedBossRef = pickTrackedBossInstance(num);
+          }
+          renderTrackerUI();
+          updateTrackerHUD();
+        });
+        trackerGridEl.appendChild(card);
+      }
+      if (trackerStatusEl) {
+        if (window.__trackedBossNum === null) {
+          trackerStatusEl.textContent = 'Tracker: OFF';
+          trackerStatusEl.style.color = '#9fc2d6';
+        } else {
+          const ref = pickTrackedBossInstance(window.__trackedBossNum);
+          if (ref) {
+            const dm = Math.round(Math.hypot((ref.curX ?? ref.x) - player.x, (ref.curZ ?? ref.z) - player.z));
+            trackerStatusEl.textContent = `Tracking target — ${dm}m away`;
+            trackerStatusEl.style.color = '#6cf3ff';
+          } else {
+            trackerStatusEl.textContent = 'Target not found on map';
+            trackerStatusEl.style.color = '#ffd479';
+          }
+        }
+      }
+    }
+
+    function openTracker() {
+      if (!trackerOverlayEl || !isMissionScene(currentScene)) return;
+      trackerOpen = true;
+      isPlaying = false;
+      renderTrackerUI();
+      trackerOverlayEl.style.display = 'flex';
+      trackerOverlayEl.classList.remove('hidden');
+      crosshair.classList.remove('visible');
+      interactPrompt.classList.remove('visible');
+      try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
+    }
+
+    function closeTracker(relock = true) {
+      if (!trackerOverlayEl) return;
+      trackerOpen = false;
+      trackerOverlayEl.style.display = 'none';
+      trackerOverlayEl.classList.add('hidden');
+      if (relock) {
+        isPlaying = true;
+        crosshair.classList.add('visible');
+        requestLockSafe();
+      }
+    }
+
+    function canUseTracker() {
+      if (!currentScene || !isMissionScene(currentScene) || !currentScene.boat || !currentScene.boat.tracker) return false;
+      if (!isPlaying || tabletOpen || trackerOpen || transitioning) return false;
+      if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) return false;
+      if (currentScene.heli && currentScene.heli.seatIndex >= 0) return false;
+      if (currentScene.atvs && currentScene.atvs.some(a => a.seated)) return false;
+      const tr = currentScene.boat.tracker;
+      return Math.hypot(player.x - tr.x, player.z - tr.z) < 4.2 && Math.abs(player.y - currentScene.boat.deckY) < 2.8;
+    }
+
+    function updateTrackerHUD() {
+      if (!trackerHudEl || !trackerHudDistEl) return;
+      const show = isMissionScene(currentScene) && window.__trackedBossNum !== null && isPlaying && !tabletOpen && !minimapOpen && !trackerOpen && !transitioning;
+      if (!show) {
+        trackerHudEl.style.display = 'none';
+        return;
+      }
+      const ref = pickTrackedBossInstance(window.__trackedBossNum);
+      window.__trackedBossRef = ref;
+      if (!ref) {
+        trackerHudEl.style.display = 'none';
+        return;
+      }
+      const tx = Number.isFinite(ref.curX) ? ref.curX : ref.x;
+      const tz = Number.isFinite(ref.curZ) ? ref.curZ : ref.z;
+      const dist = Math.hypot(tx - player.x, tz - player.z);
+      trackerHudDistEl.textContent = `${Math.round(dist)}m`;
+      trackerHudEl.style.display = 'flex';
+    }
+
+    if (btnTrackerClose) {
+      btnTrackerClose.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeTracker(true);
+      });
+    }
+    if (btnTrackerOff) {
+      btnTrackerOff.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.__trackedBossNum = null;
+        window.__trackedBossRef = null;
+        renderTrackerUI();
+        updateTrackerHUD();
+      });
+    }
+
     function canUseTrophy() {
       if (!currentScene || currentScene.id !== 'lobby' || !currentScene.trophy || !isPlaying || tabletOpen || trophyOpen || transitioning) return false;
       const t = currentScene.trophy;
@@ -12089,6 +12316,8 @@
           nextPrompt = 'apple';
         } else if (canUseAmmoBox()) {
           nextPrompt = 'ammoBox';
+        } else if (canUseTracker()) {
+          nextPrompt = 'tracker';
         } else if (nearWheel) {
           nextPrompt = 'boatWheel';
         } else if (canUseTrophy()) {
@@ -12182,6 +12411,10 @@
           crosshair.classList.add('targeting');
         } else if (nextPrompt === 'ammoBox') {
           interactPrompt.innerHTML = '<span class="keycap">E</span> Reload Ammo';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'tracker') {
+          interactPrompt.innerHTML = '<span class="keycap">E</span> Tracker';
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
         } else if (nextPrompt === 'boatWheel') {
@@ -13396,6 +13629,7 @@
           renderIpadMap();
         }
       }
+      if (typeof updateTrackerHUD === 'function') updateTrackerHUD();
 
       requestAnimationFrame(frame);
     }
