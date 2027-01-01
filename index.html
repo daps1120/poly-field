@@ -10383,6 +10383,14 @@
       };
     }
 
+    function getJeepSeatOccupant(idx) {
+      if (!currentScene || typeof mpRemotes === 'undefined' || !mpRemotes) return null;
+      for (const r of mpRemotes.values()) {
+        if (r.sceneId === currentScene.id && r.jeepSeat === idx) return r;
+      }
+      return null;
+    }
+
     function getLookedJeepSeat() {
       const j = currentScene.jeep;
       if (!j || j.seatIndex >= 0 || !isPlaying || tabletOpen || transitioning) return -1;
@@ -10410,6 +10418,8 @@
 
       let best = -1, bestScore = Infinity;
       for (let i = 0; i < targets.length; i++) {
+        // Never select a seat already occupied by another player!
+        if (getJeepSeatOccupant(i)) continue;
         const t = targets[i];
         const wx = j.x + t.lx * cj + t.lz * sj;
         const wy = j.y + t.ly;
@@ -10447,11 +10457,23 @@
       if (now - lastSeatToggleTime < 350) return;
       const j = currentScene.jeep;
       if (!j || idx < 0 || idx >= j.seats.length) return;
+      // If requested seat is already taken by a teammate, automatically pick the next free seat!
+      let targetIdx = idx;
+      if (getJeepSeatOccupant(targetIdx)) {
+        targetIdx = -1;
+        for (let i = 0; i < j.seats.length; i++) {
+          if (!getJeepSeatOccupant(i)) { targetIdx = i; break; }
+        }
+        if (targetIdx < 0) {
+          if (typeof showGameToast === 'function') showGameToast('Jeep is full!');
+          return;
+        }
+      }
       lastSeatToggleTime = now;
-      j.seatIndex = idx;
+      j.seatIndex = targetIdx;
       player.flying = false;
       player.vx = 0; player.vy = 0; player.vz = 0;
-      const p = getJeepSeatWorldPos(j, idx);
+      const p = getJeepSeatWorldPos(j, targetIdx);
       player.x = p.x; player.y = p.y - PLAYER_EYE_HEIGHT + 0.15; player.z = p.z;
       player.yaw = j.yaw;
       player.pitch = -0.04;
@@ -11179,22 +11201,33 @@
               d.y = currentScene.groundHeight(d.x, d.z);
               d.curX = d.x; d.curZ = d.z;
             } else {
-              // AWAKE: pulling depends on size — big awake dinos resist & even tug the Jeep toward them!
+              // AWAKE: strict tug-of-war — rope NEVER stretches infinitely!
+              const maxLen = restLen + 3.0;
               const mass = Math.max(0.8, (d.scale || 1.0) * 1.15);
-              const dinoMove = (stretch * 0.25) / mass;
-              const jeepTug  = Math.min(stretch * 0.55, stretch * (0.14 * mass));
-              d.x -= nx * Math.min(dinoMove, 4.0 * dt);
-              d.z -= nz * Math.min(dinoMove, 4.0 * dt);
-              d.y = currentScene.groundHeight(d.x, d.z);
-              d.curX = d.x; d.curZ = d.z;
-              // Tug & slow the Jeep when an awake dino resists!
-              j.x += nx * Math.min(jeepTug, 5.5 * dt);
-              j.z += nz * Math.min(jeepTug, 5.5 * dt);
-              j.speed *= Math.max(0, 1.0 - Math.min(0.85, 0.28 * mass) * dt * 2.5);
-              // Keep rope taut
-              if (dist > restLen + 10.0) {
-                j.x += nx * (dist - (restLen + 10.0)) * 0.65;
-                j.z += nz * (dist - (restLen + 10.0)) * 0.65;
+              // Fraction pulled by Jeep vs dino (bigger dinos tug the Jeep harder!)
+              const jeepShare = Math.min(0.82, Math.max(0.22, mass / (mass + 2.2)));
+              const dinoShare = 1.0 - jeepShare;
+
+              if (dist > maxLen) {
+                const over = dist - maxLen;
+                // Strictly clamp total separation to maxLen (tug-of-war between Jeep and dino!)
+                j.x += nx * over * jeepShare;
+                j.z += nz * over * jeepShare;
+                d.x -= nx * over * dinoShare;
+                d.z -= nz * over * dinoShare;
+                d.y = currentScene.groundHeight(d.x, d.z);
+                d.curX = d.x; d.curZ = d.z;
+                j.speed *= Math.max(0, 1.0 - Math.min(0.88, 0.32 * mass) * dt * 3.0);
+              } else {
+                const dinoMove = (stretch * 0.22) / mass;
+                const jeepTug  = Math.min(stretch * 0.45, stretch * (0.14 * mass));
+                d.x -= nx * Math.min(dinoMove, 3.5 * dt);
+                d.z -= nz * Math.min(dinoMove, 3.5 * dt);
+                d.y = currentScene.groundHeight(d.x, d.z);
+                d.curX = d.x; d.curZ = d.z;
+                j.x += nx * Math.min(jeepTug, 5.0 * dt);
+                j.z += nz * Math.min(jeepTug, 5.0 * dt);
+                j.speed *= Math.max(0, 1.0 - Math.min(0.82, 0.26 * mass) * dt * 2.5);
               }
             }
           }
@@ -13340,28 +13373,38 @@
               d.treeThrowCooldown = Math.max(0, (d.treeThrowCooldown || 0) - dt);
               d.rockThrowCooldown = Math.max(0, (d.rockThrowCooldown || 0) - dt);
               // Pick aggro target: last shooter if connected & nearby, otherwise closest player (Host or any Client!)
-              let tgtX = player.x, tgtY = player.y, tgtZ = player.z, tgtIsLocal = true;
+              let tgtX = player.x, tgtY = player.y, tgtZ = player.z, tgtIsLocal = true, tgtId = null;
               if (typeof mpRemotes !== 'undefined' && mpRemotes && mpRemotes.size > 0 && currentScene) {
                 let bestD = Math.hypot(player.x - d.x, player.z - d.z);
                 if (d.aggroTargetId && mpRemotes.has(d.aggroTargetId)) {
                   const shooter = mpRemotes.get(d.aggroTargetId);
-                  if (shooter && shooter.sceneId === currentScene.id && Math.hypot(shooter.x - d.x, shooter.z - d.z) < 130.0) {
-                    tgtX = shooter.x; tgtY = shooter.y; tgtZ = shooter.z; tgtIsLocal = false;
+                  if (shooter && shooter.sceneId === currentScene.id && !shooter.downed && Math.hypot(shooter.x - d.x, shooter.z - d.z) < 130.0) {
+                    tgtX = shooter.x; tgtY = shooter.y; tgtZ = shooter.z; tgtIsLocal = false; tgtId = d.aggroTargetId;
                   } else {
                     d.aggroTargetId = null;
                   }
                 }
                 if (tgtIsLocal && !d.aggroTargetId) {
-                  for (const r of mpRemotes.values()) {
-                    if (r.sceneId !== currentScene.id) continue;
+                  for (const [rid, r] of mpRemotes.entries()) {
+                    if (r.sceneId !== currentScene.id || r.downed) continue;
                     const rd = Math.hypot(r.x - d.x, r.z - d.z);
                     if (rd < bestD) {
                       bestD = rd;
-                      tgtX = r.x; tgtY = r.y; tgtZ = r.z; tgtIsLocal = false;
+                      tgtX = r.x; tgtY = r.y; tgtZ = r.z; tgtIsLocal = false; tgtId = rid;
                     }
                   }
                 }
               }
+              const dealDinoHit = (dmg, kbX = 0, kbY = 0, kbZ = 0) => {
+                if (tgtIsLocal) {
+                  applyPlayerDamage(dmg);
+                  player.vx += kbX;
+                  player.vz += kbZ;
+                  if (kbY > 0) player.vy = Math.max(player.vy, kbY);
+                } else if (tgtId && typeof window.mpSendPlayerHit === 'function') {
+                  window.mpSendPlayerHit(tgtId, dmg, kbX, kbY, kbZ);
+                }
+              };
               const dxP = tgtX - d.x;
               const dzP = tgtZ - d.z;
               const distToPlayer = Math.hypot(dxP, dzP) || 0.001;
@@ -13429,14 +13472,11 @@
                     // Chase and bite player in the water — check BOTH body AND head/mouth hitbox!
                     d.targetYaw = toPlayerYaw;
                     d.animState = 'bite';
-                    const headDist = Math.hypot(player.x - d.mouthX, player.z - d.mouthZ);
-                    const headYOk = Math.abs((player.y + 1.1) - d.mouthY) < Math.max(3.6, sc10 * 0.95);
+                    const headDist = Math.hypot(tgtX - d.mouthX, tgtZ - d.mouthZ);
+                    const headYOk = Math.abs((tgtY + 1.1) - d.mouthY) < Math.max(3.6, sc10 * 0.95);
                     if (d.attackCooldown <= 0 && ((rDistP < (d.colR || 3.2) + 2.2) || (headDist < 3.6 && headYOk))) {
-                      applyPlayerDamage(24);
+                      dealDinoHit(24, (rdxP / rDistP) * 12.0, 3.8, (rdzP / rDistP) * 12.0);
                       d.attackCooldown = 1.45;
-                      player.vx += (rdxP / rDistP) * 12.0;
-                      player.vz += (rdzP / rDistP) * 12.0;
-                      player.vy = Math.max(player.vy, 3.8);
                     }
                   } else {
                     // Player is on land/far away: slowly weave back & forth in the river and fire water balls from mouth!
@@ -13453,10 +13493,10 @@
                       d.patrolPhase += Math.PI * 0.6;
                     }
                     // Also allow head bite if player walks right up to its mouth on shore!
-                    const headDist = Math.hypot(player.x - d.mouthX, player.z - d.mouthZ);
-                    const headYOk = Math.abs((player.y + 1.1) - d.mouthY) < Math.max(3.6, sc10 * 0.95);
-                    if (d.attackCooldown <= 0 && headDist < 3.4 && headYOk && (!currentScene.heli || currentScene.heli.seatIndex < 0)) {
-                      applyPlayerDamage(22);
+                    const headDist = Math.hypot(tgtX - d.mouthX, tgtZ - d.mouthZ);
+                    const headYOk = Math.abs((tgtY + 1.1) - d.mouthY) < Math.max(3.6, sc10 * 0.95);
+                    if (d.attackCooldown <= 0 && headDist < 3.4 && headYOk && (!tgtIsLocal || !currentScene.heli || currentScene.heli.seatIndex < 0)) {
+                      dealDinoHit(22, 0, 0, 0);
                       d.attackCooldown = 1.5;
                       d.animState = 'bite';
                     }
@@ -13510,10 +13550,8 @@
                   d.animState = 'bite';
                   d.stateTimer = 2.0;
                   if (d.attackCooldown <= 0) {
-                    applyPlayerDamage(14);
+                    dealDinoHit(14, (dxP / distToPlayer) * 11.0, 0, (dzP / distToPlayer) * 11.0);
                     d.attackCooldown = 1.5;
-                    player.vx += (dxP / distToPlayer) * 11.0;
-                    player.vz += (dzP / distToPlayer) * 11.0;
                   }
                 } else if (d.animState !== 'flee' && distToPlayer < 18.0 && !player.flying) {
                   d.animState = 'flee';
@@ -13752,12 +13790,10 @@
                   } else if (currentScene.heli && currentScene.heli.seatIndex >= 0 && Math.hypot(currentScene.heli.x - d.x, currentScene.heli.z - d.z) < hitDist + 2.6 && Math.abs(currentScene.heli.y - d.y) < 3.8) {
                     damageVehicle(currentScene.heli, 'heli', dmg);
                     d.attackCooldown = (d.animState === 'bite') ? 1.5 : 1.6;
-                  } else if ((!currentScene.jeep || currentScene.jeep.seatIndex < 0) && (!currentScene.heli || currentScene.heli.seatIndex < 0) && distToPlayer < hitDist && Math.abs(player.y - d.y) < 2.8) {
-                    applyPlayerDamage(dmg);
+                  } else if ((!tgtIsLocal || ((!currentScene.jeep || currentScene.jeep.seatIndex < 0) && (!currentScene.heli || currentScene.heli.seatIndex < 0))) && distToPlayer < hitDist && Math.abs(tgtY - d.y) < 2.8) {
+                    const kbS = d.animState === 'bite' ? 10.0 : 16.0;
+                    dealDinoHit(dmg, (dxP / distToPlayer) * kbS, 4.2, (dzP / distToPlayer) * kbS);
                     d.attackCooldown = (d.animState === 'bite') ? 1.5 : 1.6;
-                    player.vx += (dxP / distToPlayer) * (d.animState === 'bite' ? 10.0 : 16.0);
-                    player.vz += (dzP / distToPlayer) * (d.animState === 'bite' ? 10.0 : 16.0);
-                    player.vy = Math.max(player.vy, 4.2);
                   }
                 }
 
@@ -13788,12 +13824,9 @@
                   } else if (currentScene.heli && currentScene.heli.seatIndex >= 0 && Math.hypot(currentScene.heli.x - d.x, currentScene.heli.z - d.z) < twRad + 2.4 && Math.abs(currentScene.heli.y - d.y) < 4.5) {
                     damageVehicle(currentScene.heli, 'heli', 25);
                     d.attackCooldown = 1.9;
-                  } else if (distToPlayer < twRad && Math.abs(player.y - d.y) < 3.5 && (!currentScene.jeep || currentScene.jeep.seatIndex < 0) && (!currentScene.heli || currentScene.heli.seatIndex < 0)) {
-                    applyPlayerDamage(20);
+                  } else if (distToPlayer < twRad && Math.abs(tgtY - d.y) < 3.5 && (!tgtIsLocal || ((!currentScene.jeep || currentScene.jeep.seatIndex < 0) && (!currentScene.heli || currentScene.heli.seatIndex < 0)))) {
+                    dealDinoHit(20, (dxP / distToPlayer) * 18.0, 6.2, (dzP / distToPlayer) * 18.0);
                     d.attackCooldown = 1.9;
-                    player.vx += (dxP / distToPlayer) * 18.0;
-                    player.vz += (dzP / distToPlayer) * 18.0;
-                    player.vy = Math.max(player.vy, 6.2);
                   }
                 }
               } else if (d.animState === 'digRock') {
@@ -14502,6 +14535,19 @@
     }
     window.mpBroadcastRevive = mpBroadcastRevive;
 
+    function mpSendPlayerHit(targetId, dmg, kbX, kbY, kbZ) {
+      if (mpRole === 'solo' || !targetId) return;
+      mpWsSend({
+        type: 'playerHit',
+        targetId,
+        dmg: Number(dmg) || 0,
+        kbX: Number(kbX) || 0,
+        kbY: Number(kbY) || 0,
+        kbZ: Number(kbZ) || 0
+      });
+    }
+    window.mpSendPlayerHit = mpSendPlayerHit;
+
     function mpRejoinRoom(rawCode) {
       const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
       const statusEl = document.getElementById('rejoin-status');
@@ -14771,8 +14817,18 @@
         r.bobAmount = Number(data.bobAmount) || 0;
         r.onGround = (data.onGround !== false);
         r.downed = !!data.downed;
+        r.jeepSeat = (typeof data.jeepSeat === 'number') ? data.jeepSeat : -1;
         if (Array.isArray(data.cloth) && data.cloth.length === 3) r.cloth = data.cloth;
         if (typeof data.headwear === 'string') r.headwear = data.headwear;
+        return;
+      }
+      if (data.type === 'playerHit') {
+        if (data.targetId === mpMyId && !player.downed) {
+          applyPlayerDamage(Number(data.dmg) || 0);
+          player.vx += Number(data.kbX) || 0;
+          player.vz += Number(data.kbZ) || 0;
+          if (Number(data.kbY) > 0) player.vy = Math.max(player.vy, Number(data.kbY));
+        }
         return;
       }
       if (data.type === 'revive') {
@@ -15181,6 +15237,7 @@
             bobAmount: Number((player.bobAmount || 0).toFixed(2)),
             onGround: !!player.onGround,
             downed: !!player.downed,
+            jeepSeat: (currentScene && currentScene.jeep) ? currentScene.jeep.seatIndex : -1,
             cloth: app.cloth,
             headwear: app.headwear
           });
