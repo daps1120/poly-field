@@ -1806,10 +1806,12 @@
           <button class="exit-lobby-btn hidden" id="btn-exit-lobby">&larr; Exit to Lobby</button>
         </div>
 
-        <div id="vehicle-unstuck-row" style="display:none;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
-          <button class="spawner-small-btn" id="btn-unstuck-jeep" style="display:none;background:rgba(217,141,38,0.28);border-color:rgba(255,210,125,0.6);color:#ffe8b3;">Unstuck Jeep</button>
-          <button class="spawner-small-btn" id="btn-unstuck-heli" style="display:none;background:rgba(217,141,38,0.28);border-color:rgba(255,210,125,0.6);color:#ffe8b3;">Unstuck Heli</button>
-          <button class="spawner-small-btn" id="btn-unstuck-atv" style="display:none;background:rgba(217,141,38,0.28);border-color:rgba(255,210,125,0.6);color:#ffe8b3;">Unstuck ATV</button>
+        <div id="vehicle-unstuck-row" style="display:none;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px;max-width:440px;">
+          <button class="spawner-small-btn" id="btn-unstuck-jeep-0" style="display:none;background:rgba(217,141,38,0.28);border-color:rgba(255,210,125,0.6);color:#ffe8b3;">Unstuck Jeep 1</button>
+          <button class="spawner-small-btn" id="btn-unstuck-jeep-1" style="display:none;background:rgba(217,141,38,0.28);border-color:rgba(255,210,125,0.6);color:#ffe8b3;">Unstuck Jeep 2</button>
+          <button class="spawner-small-btn" id="btn-unstuck-atv-0" style="display:none;background:rgba(217,141,38,0.28);border-color:rgba(255,210,125,0.6);color:#ffe8b3;">Unstuck ATV 1</button>
+          <button class="spawner-small-btn" id="btn-unstuck-atv-1" style="display:none;background:rgba(217,141,38,0.28);border-color:rgba(255,210,125,0.6);color:#ffe8b3;">Unstuck ATV 2</button>
+          <button class="spawner-small-btn" id="btn-unstuck-heli" style="display:none;background:rgba(80,180,255,0.25);border-color:rgba(155,220,255,0.65);color:#d8f2ff;">Unstuck Heli</button>
         </div>
 
         <div id="rejoin-room-panel" style="display:none;flex-direction:column;align-items:center;gap:8px;margin-top:10px;padding:12px 14px;border-radius:12px;background:rgba(12,24,36,0.92);border:1.5px solid rgba(130,210,255,0.55);">
@@ -4468,7 +4470,7 @@
     // =========================================================================
     // 6A-4. LOW-POLY 4-SEAT SAFARI JEEP + SWIVELING ROPE LAUNCHER TURRET
     // =========================================================================
-    window.__missionLoadout = { weapon: 1, atvCount: 1, bringCar: true, bringHeli: false, bringAmmo: false, bringIpad: false };
+    window.__missionLoadout = { weapon: 1, atvCount: 2, bringCar: true, bringHeli: true, bringAmmo: false, bringIpad: true };
 
     const JeepBuilder = (() => {
       const olive    = [0.33, 0.38, 0.24];
@@ -6697,6 +6699,115 @@
           return -999;
         }
       };
+      // 7C. Smaller Northernmost Island Shore Boat — Helicopter Only! (no cabin, no exit, no tablets)
+      let northBoatX = 0, northShoreZ = -420;
+      for (let gz = -TERRAIN_HALF + 40; gz <= TERRAIN_HALF - 40; gz += 12) {
+        let found = false;
+        let sumX = 0, cnt = 0;
+        for (let gx = -520; gx <= 520; gx += 16) {
+          if (sampleNormHeight(gx, gz) >= TERRAIN_BANDS.WATER + 0.01) {
+            sumX += gx; cnt++;
+          }
+        }
+        if (cnt > 0) {
+          northBoatX = Math.round(sumX / cnt);
+          northShoreZ = gz;
+          found = true;
+        }
+        if (found) break;
+      }
+      const northBoatZ = northShoreZ - 14.0;
+      const northHalfW = 9.0;  // 18m wide helipad barge
+      const northHalfL = 11.5; // 23m long helipad barge
+      addBoatBox(northBoatX - northHalfW - 0.5, WATER_Y - 1.2, northBoatZ - northHalfL,
+                 northBoatX + northHalfW + 0.5, boatDeckY - 0.9, northBoatZ + northHalfL, hullWhite, 0.80);
+      addBoatBox(northBoatX - northHalfW - 0.7, boatDeckY - 0.9, northBoatZ - northHalfL - 0.4,
+                 northBoatX + northHalfW + 0.7, boatDeckY - 0.03, northBoatZ + northHalfL + 0.4, hullRed, 0.84);
+      const nBowZ = northBoatZ - northHalfL - 7.0;
+      boatBatch.addTri([northBoatX - northHalfW - 0.5, boatDeckY - 0.9, northBoatZ - northHalfL], [northBoatX, boatDeckY - 0.9, nBowZ], [northBoatX + northHalfW + 0.5, boatDeckY - 0.9, northBoatZ - northHalfL], [0,0],[0.5,1],[1,0], hullWhite, hullWhite, hullWhite);
+      boatBatch.addTri([northBoatX - northHalfW - 0.7, boatDeckY + 0.45, northBoatZ - northHalfL], [northBoatX, boatDeckY + 0.80, nBowZ], [northBoatX + northHalfW + 0.7, boatDeckY + 0.45, northBoatZ - northHalfL], [0,0],[0.5,1],[1,0], hullRed, hullRed, hullRed);
+      boatBatch.addQuad([northBoatX - northHalfW - 0.7, boatDeckY - 0.9, northBoatZ - northHalfL], [northBoatX - northHalfW - 0.7, boatDeckY + 0.45, northBoatZ - northHalfL], [northBoatX, boatDeckY + 0.80, nBowZ], [northBoatX, boatDeckY - 0.9, nBowZ], [0,1],[0,0],[1,0],[1,1], hullRed, hullRed, hullRed, hullRed);
+      boatBatch.addQuad([northBoatX, boatDeckY - 0.9, nBowZ], [northBoatX, boatDeckY + 0.80, nBowZ], [northBoatX + northHalfW + 0.7, boatDeckY + 0.45, northBoatZ - northHalfL], [northBoatX + northHalfW + 0.7, boatDeckY - 0.9, northBoatZ - northHalfL], [0,1],[0,0],[1,0],[1,1], hullRed, hullRed, hullRed, hullRed);
+      boatBatch.addQuad([northBoatX - northHalfW - 0.5, WATER_Y - 1.2, northBoatZ - northHalfL], [northBoatX - northHalfW - 0.5, boatDeckY - 0.9, northBoatZ - northHalfL], [northBoatX, boatDeckY - 0.9, nBowZ], [northBoatX, WATER_Y - 0.8, nBowZ], [0,1],[0,0],[1,0],[1,1], hullWhite, hullWhite, hullWhite, hullWhite);
+      boatBatch.addQuad([northBoatX, WATER_Y - 0.8, nBowZ], [northBoatX, boatDeckY - 0.9, nBowZ], [northBoatX + northHalfW + 0.5, boatDeckY - 0.9, northBoatZ - northHalfL], [northBoatX + northHalfW + 0.5, WATER_Y - 1.2, northBoatZ - northHalfL], [0,1],[0,0],[1,0],[1,1], hullWhite, hullWhite, hullWhite, hullWhite);
+      addBoatBox(northBoatX - northHalfW, boatDeckY - 0.25, northBoatZ - northHalfL,
+                 northBoatX + northHalfW, boatDeckY, northBoatZ + northHalfL, deckWood, 0.86);
+      const hPaint = [0.96, 0.84, 0.26];
+      addBoatBox(northBoatX - 2.6, boatDeckY + 0.01, northBoatZ - 3.2, northBoatX - 2.0, boatDeckY + 0.04, northBoatZ + 3.2, hPaint, 0.95);
+      addBoatBox(northBoatX + 2.0, boatDeckY + 0.01, northBoatZ - 3.2, northBoatX + 2.6, boatDeckY + 0.04, northBoatZ + 3.2, hPaint, 0.95);
+      addBoatBox(northBoatX - 2.6, boatDeckY + 0.01, northBoatZ - 0.3, northBoatX + 2.6, boatDeckY + 0.04, northBoatZ + 0.3, hPaint, 0.95);
+      colliders.push({
+        minX: northBoatX - northHalfW, maxX: northBoatX + northHalfW,
+        minY: boatDeckY - 0.5, maxY: boatDeckY,
+        minZ: northBoatZ - northHalfL, maxZ: northBoatZ + northHalfL,
+        material: 'wood'
+      });
+      const nfxL = northBoatX - northHalfW + 0.14;
+      const nfxR = northBoatX + northHalfW - 0.14;
+      const nfzN = northBoatZ - northHalfL + 0.14;
+      const nfzS = northBoatZ + northHalfL - 0.14;
+      for (let z = nfzN; z <= nfzS + 0.01; z += 3.8) {
+        const cz = Math.min(z, nfzS);
+        addBoatBox(nfxL - 0.12, boatDeckY, cz - 0.12, nfxL + 0.12, boatDeckY + fPostH, cz + 0.12, fencePostCol, 0.84);
+        addBoatBox(nfxR - 0.12, boatDeckY, cz - 0.12, nfxR + 0.12, boatDeckY + fPostH, cz + 0.12, fencePostCol, 0.84);
+      }
+      for (const ry of [0.48, 0.96]) {
+        addBoatBox(nfxL - 0.07, boatDeckY + ry - 0.08, nfzN, nfxL + 0.07, boatDeckY + ry + 0.08, nfzS, fenceRailCol, 0.90);
+        addBoatBox(nfxR - 0.07, boatDeckY + ry - 0.08, nfzN, nfxR + 0.07, boatDeckY + ry + 0.08, nfzS, fenceRailCol, 0.90);
+      }
+      for (let x = nfxL; x <= nfxR + 0.01; x += 3.6) {
+        const cx = Math.min(x, nfxR);
+        addBoatBox(cx - 0.12, boatDeckY, nfzN - 0.12, cx + 0.12, boatDeckY + fPostH, nfzN + 0.12, fencePostCol, 0.84);
+      }
+      for (const ry of [0.48, 0.96]) {
+        addBoatBox(nfxL, boatDeckY + ry - 0.08, nfzN - 0.07, nfxR, boatDeckY + ry + 0.08, nfzN + 0.07, fenceRailCol, 0.90);
+      }
+      for (const [x0, x1] of [[nfxL, northBoatX - 4.5], [northBoatX + 4.5, nfxR]]) {
+        for (let x = x0; x <= x1 + 0.01; x += 3.2) {
+          const cx = Math.min(x, x1);
+          addBoatBox(cx - 0.12, boatDeckY, nfzS - 0.12, cx + 0.12, boatDeckY + fPostH, nfzS + 0.12, fencePostCol, 0.84);
+        }
+        for (const ry of [0.48, 0.96]) {
+          addBoatBox(x0, boatDeckY + ry - 0.08, nfzS - 0.07, x1, boatDeckY + ry + 0.08, nfzS + 0.07, fenceRailCol, 0.90);
+        }
+      }
+      const nRampStartZ = northBoatZ + northHalfL;
+      const nRampEndZ = nRampStartZ + 11.0;
+      const nRampEndY = Math.max(WATER_Y + 0.15, sampleGroundHeight(northBoatX, nRampEndZ));
+      boatBatch.addQuad(
+        [northBoatX - 4.4, nRampEndY, nRampEndZ],
+        [northBoatX + 4.4, nRampEndY, nRampEndZ],
+        [northBoatX + 4.4, boatDeckY, nRampStartZ],
+        [northBoatX - 4.4, boatDeckY, nRampStartZ],
+        [0, 0], [1, 0], [1, 1], [0, 1], deckDk, deckDk, deckWood, deckWood
+      );
+      boatBatch.addQuad(
+        [northBoatX - 4.4, boatDeckY - 0.35, nRampStartZ],
+        [northBoatX + 4.4, boatDeckY - 0.35, nRampStartZ],
+        [northBoatX + 4.4, nRampEndY - 0.35, nRampEndZ],
+        [northBoatX - 4.4, nRampEndY - 0.35, nRampEndZ],
+        [0, 0], [1, 0], [1, 1], [0, 1], deckDk, deckDk, deckDk, deckDk
+      );
+      const northBoatObj = {
+        x: northBoatX, z: northBoatZ, deckY: boatDeckY, halfW: northHalfW, halfL: northHalfL,
+        rampStartZ: nRampStartZ, rampEndZ: nRampEndZ, rampEndY: nRampEndY,
+        isNorth: true,
+        isOnBoat(x, z) {
+          return x >= northBoatX - northHalfW - 0.5 && x <= northBoatX + northHalfW + 0.5 &&
+                 z >= northBoatZ - northHalfL - 0.5 && z <= nRampEndZ + 0.5;
+        },
+        sampleDeckHeight(x, z) {
+          if (x >= northBoatX - northHalfW && x <= northBoatX + northHalfW && z >= northBoatZ - northHalfL && z <= northBoatZ + northHalfL) {
+            return boatDeckY;
+          }
+          if (x >= northBoatX - 4.6 && x <= northBoatX + 4.6 && z >= nRampStartZ - 0.4 && z <= nRampEndZ + 0.6) {
+            const t = (nRampEndZ - z) / (nRampEndZ - nRampStartZ);
+            return nRampEndY + (boatDeckY - nRampEndY) * Math.max(0, Math.min(1, t));
+          }
+          return -999;
+        }
+      };
+
       batches.boat = boatBatch;
 
       // Optional Ammo Crate on the boat deck (only spawns if player chose Bring Ammo Box = YES!)
@@ -7083,7 +7194,7 @@
       for (const b of batchList) b.upload();
 
       const maxPos = TERRAIN_HALF - 12.0;
-      return {
+      const _sceneObj = {
         id: isCanyon ? 'level2' : 'level1',
         theme: isCanyon ? 'canyon' : 'fern',
         seed,
@@ -7100,38 +7211,44 @@
         worldTrees,
         berries: canyonBerries,
         isInRiver: (x, z) => isCanyon && Math.hypot(x / TERRAIN_HALF, z / TERRAIN_HALF) < 0.80 && riverDist(x, z) < 128.0,
-        isDarkWater: (x, z) => boatObj.isOnBoat(x, z) ? false : isDarkWaterAt(x, z),
+        isDarkWater: (x, z) => (boatObj.isOnBoat(x, z) || northBoatObj.isOnBoat(x, z)) ? false : isDarkWaterAt(x, z),
         boat: boatObj,
-        jeep: (!window.__missionLoadout || window.__missionLoadout.bringCar) ? {
-          x: boatX - 5.2, y: boatDeckY, z: boatZ - 2.5,
-          spawnX: boatX - 5.2, spawnY: boatDeckY, spawnZ: boatZ - 2.5,
-          hp: 100, maxHp: 100,
-          yaw: 0.0, speed: 0.0,
-          steerAngle: 0.0, wheelSpin: 0.0,
-          bodyPitch: 0.0, bodyRoll: 0.0,
-          turretYaw: 0.0, turretPitch: 0.0,
-          ropeHolding: false,
-          seatIndex: -1, // -1 = not seated, 0 = Driver, 1 = Front Pass, 2 = Rear-Left Pass, 3 = Rear-Right Pass
-          seats: [
-            { name: 'Driver Seat',          lx: -0.68, ly: 2.75, lz:  0.22 },
-            { name: 'Front Passenger',      lx:  0.68, ly: 2.75, lz:  0.22 },
-            { name: 'Rear-Left Passenger',  lx: -0.68, ly: 2.85, lz:  1.78 },
-            { name: 'Rear-Right Passenger', lx:  0.68, ly: 2.85, lz:  1.78 }
-          ]
-        } : null,
-        heli: (!window.__missionLoadout || window.__missionLoadout.bringHeli) ? (() => {
-          const hx = boatX + 5.6;
-          const hz = boatZ - 2.0;
+        northBoat: northBoatObj,
+        jeeps: (() => {
+          const xs = [boatX - 5.2, boatX + 5.2];
+          return xs.map((jx, i) => ({
+            id: i,
+            x: jx, y: boatDeckY, z: boatZ - 2.5,
+            spawnX: jx, spawnY: boatDeckY, spawnZ: boatZ - 2.5,
+            hp: 100, maxHp: 100,
+            yaw: 0.0, speed: 0.0,
+            steerAngle: 0.0, wheelSpin: 0.0,
+            bodyPitch: 0.0, bodyRoll: 0.0,
+            turretYaw: 0.0, turretPitch: 0.0,
+            ropeHolding: false, ropeTarget: null, ropeLen: 8.5,
+            seatIndex: -1,
+            seats: [
+              { name: 'Driver Seat',          lx: -0.68, ly: 2.75, lz:  0.22 },
+              { name: 'Front Passenger',      lx:  0.68, ly: 2.75, lz:  0.22 },
+              { name: 'Rear-Left Passenger',  lx: -0.68, ly: 2.85, lz:  1.78 },
+              { name: 'Rear-Right Passenger', lx:  0.68, ly: 2.85, lz:  1.78 }
+            ]
+          }));
+        })(),
+        jeep: null,
+        heli: (() => {
+          const hx = northBoatX;
+          const hz = northBoatZ;
           const hy = boatDeckY;
           return {
             x: hx, y: hy, z: hz,
             spawnX: hx, spawnY: hy, spawnZ: hz,
             hp: 100, maxHp: 100,
             vx: 0, vy: 0, vz: 0,
-            yaw: 0.0, pitch: 0.0, roll: 0.0,
+            yaw: Math.PI, pitch: 0.0, roll: 0.0,
             rotorAngle: 0.0, tailAngle: 0.0, rotorSpeed: 1.5,
             ropeHolding: false, ropeTarget: null,
-            seatIndex: -1, // -1 = not seated, 0 = Pilot, 1 = Co-Pilot, 2 = Rear-Left, 3 = Rear-Right
+            seatIndex: -1,
             seats: [
               { name: 'Pilot Seat',           lx: -0.72, ly: 2.18, lz: -0.82 },
               { name: 'Co-Pilot Seat',        lx:  0.72, ly: 2.18, lz: -0.82 },
@@ -7139,27 +7256,20 @@
               { name: 'Rear-Right Passenger', lx:  0.72, ly: 2.22, lz:  0.85 }
             ]
           };
-        })() : null,
+        })(),
         atvs: (() => {
-          const cnt = Math.max(1, Math.min(3, (window.__missionLoadout && window.__missionLoadout.atvCount) ? window.__missionLoadout.atvCount : 1));
-          const arr = [];
-          const xs = [boatX - 5.2, boatX, boatX + 5.2];
-          for (let i = 0; i < cnt; i++) {
-            const ax = xs[i];
-            const az = boatZ - 14.5;
-            arr.push({
-              id: i,
-              x: ax, y: boatDeckY, z: az,
-              spawnX: ax, spawnY: boatDeckY, spawnZ: az,
-              hp: 100, maxHp: 100,
-              yaw: 0.0, speed: 0.0,
-              steerAngle: 0.0, wheelSpin: 0.0,
-              bodyPitch: 0.0, bodyRoll: 0.0,
-              ropeHolding: false, ropeTarget: null, ropeLen: 8.5,
-              seated: false
-            });
-          }
-          return arr;
+          const xs = [boatX - 4.2, boatX + 4.2];
+          return xs.map((ax, i) => ({
+            id: i,
+            x: ax, y: boatDeckY, z: boatZ - 14.5,
+            spawnX: ax, spawnY: boatDeckY, spawnZ: boatZ - 14.5,
+            hp: 100, maxHp: 100,
+            yaw: 0.0, speed: 0.0,
+            steerAngle: 0.0, wheelSpin: 0.0,
+            bodyPitch: 0.0, bodyRoll: 0.0,
+            ropeHolding: false, ropeTarget: null, ropeLen: 8.5,
+            seated: false
+          }));
         })(),
         megalodonMesh: sharedMegalodonMesh,
         clearColor: isCanyon ? [0.68, 0.80, 0.94, 1.0] : [0.45, 0.77, 0.98, 1.0],
@@ -7171,13 +7281,15 @@
         ambientHigh: new Float32Array(isCanyon ? [0.86, 0.76, 0.62] : [0.68, 0.78, 0.90]),
         bounds: { minX: -maxPos, maxX: maxPos, minZ: -maxPos, maxZ: maxPos },
         spawn: { x: spawnX, z: spawnZ, yaw: spawnYaw, pitch: -0.02 },
-        groundHeight: (x, z) => Math.max(sampleGroundHeight(x, z), boatObj.sampleDeckHeight(x, z)),
+        groundHeight: (x, z) => Math.max(sampleGroundHeight(x, z), boatObj.sampleDeckHeight(x, z), northBoatObj.sampleDeckHeight(x, z)),
         defaultGroundMat: isCanyon ? 'sand' : 'grass',
         batches: batchList,
         colliders,
         dinos: [], // No auto-spawned dinosaurs — spawn any dinosaur via Pause → Dinosaurs!
         tablet: null
       };
+      if (_sceneObj.jeeps && _sceneObj.jeeps.length > 0) _sceneObj.jeep = _sceneObj.jeeps[0];
+      return _sceneObj;
     }
 
     function isMissionScene(s) {
@@ -8548,17 +8660,26 @@
       const pmh = document.getElementById('pause-minimap-hint');
       if (pmh) pmh.style.display = isHostPlayer ? '' : 'none';
       const vUnRow = document.getElementById('vehicle-unstuck-row');
-      const vUnJeep = document.getElementById('btn-unstuck-jeep');
-      const vUnHeli = document.getElementById('btn-unstuck-heli');
-      const vUnAtv = document.getElementById('btn-unstuck-atv');
       const inMis = isMissionScene(currentScene);
-      const hasJeep = inMis && !!currentScene.jeep;
+      const jeepsArr = (typeof getJeeps === 'function') ? getJeeps(currentScene) : (currentScene.jeep ? [currentScene.jeep] : []);
+      const atvsArr = (inMis && Array.isArray(currentScene.atvs)) ? currentScene.atvs : [];
       const hasHeli = inMis && !!currentScene.heli;
-      const hasAtv  = inMis && Array.isArray(currentScene.atvs) && currentScene.atvs.length > 0;
-      if (vUnJeep) vUnJeep.style.display = hasJeep ? '' : 'none';
-      if (vUnHeli) vUnHeli.style.display = hasHeli ? '' : 'none';
-      if (vUnAtv)  vUnAtv.style.display  = hasAtv  ? '' : 'none';
-      if (vUnRow)  vUnRow.style.display  = (hasJeep || hasHeli || hasAtv) ? 'flex' : 'none';
+      const distStr = (v) => v ? (' (' + Math.round(Math.hypot(v.x - player.x, v.z - player.z)) + 'm)') : '';
+      let anyUn = false;
+      for (let i = 0; i < 2; i++) {
+        const bj = document.getElementById('btn-unstuck-jeep-' + i);
+        const jv = inMis ? jeepsArr[i] : null;
+        if (bj) { bj.style.display = jv ? '' : 'none'; if (jv) { bj.textContent = 'Unstuck Jeep ' + (i + 1) + distStr(jv); anyUn = true; } }
+        const ba = document.getElementById('btn-unstuck-atv-' + i);
+        const av = inMis ? atvsArr[i] : null;
+        if (ba) { ba.style.display = av ? '' : 'none'; if (av) { ba.textContent = 'Unstuck ATV ' + (i + 1) + distStr(av); anyUn = true; } }
+      }
+      const vUnHeli = document.getElementById('btn-unstuck-heli');
+      if (vUnHeli) {
+        vUnHeli.style.display = hasHeli ? '' : 'none';
+        if (hasHeli) { vUnHeli.textContent = 'Unstuck Heli' + distStr(currentScene.heli); anyUn = true; }
+      }
+      if (vUnRow) vUnRow.style.display = anyUn ? 'flex' : 'none';
       const titleLvl = currentScene.id === 'lobby' ? 'Main Lobby' : (currentScene.id === 'level2' ? 'Level 2: Amber Canyon' : 'Level 1: Fern Island');
       document.title = `My Dino Collection — ${titleLvl}`;
 
@@ -8708,7 +8829,7 @@
               bringCar: !!forcedLoadout.bringCar,
               bringHeli: !!forcedLoadout.bringHeli,
               bringAmmo: !!forcedLoadout.bringAmmo,
-              bringIpad: !!forcedLoadout.bringIpad
+              bringIpad: true, atvCount: 2, bringCar: true, bringHeli: true
             };
           }
           if (sceneId === 'level1' || sceneId === 'level2') {
@@ -8850,12 +8971,40 @@
       });
     }
 
-    function resetVehicleToBoat(kind, force = false) {
+    function getJeeps(s) {
+      if (!s) return [];
+      if (Array.isArray(s.jeeps)) return s.jeeps;
+      return s.jeep ? [s.jeep] : [];
+    }
+    function getActiveJeep() {
+      const js = getJeeps(currentScene);
+      for (let i = 0; i < js.length; i++) {
+        if (js[i] && js[i].seatIndex >= 0) return js[i];
+      }
+      return null;
+    }
+    function getActiveJeepIdx() {
+      const js = getJeeps(currentScene);
+      for (let i = 0; i < js.length; i++) {
+        if (js[i] && js[i].seatIndex >= 0) return i;
+      }
+      return -1;
+    }
+    function resetVehicleToBoat(kind, force = false, idx = 0) {
       if (!currentScene || !isMissionScene(currentScene)) return;
       const hasRemoteInVeh = (field, matchVal) => {
         if (typeof mpRemotes === 'undefined' || !mpRemotes) return false;
         for (const r of mpRemotes.values()) {
           if (r.sceneId === currentScene.id && r[field] === matchVal) return true;
+        }
+        return false;
+      };
+      const hasRemoteInJeep = (jIdx) => {
+        if (typeof mpRemotes === 'undefined' || !mpRemotes) return false;
+        for (const r of mpRemotes.values()) {
+          if (r.sceneId !== currentScene.id) continue;
+          const rj = (typeof r.jeepIdx === 'number' && r.jeepIdx >= 0) ? r.jeepIdx : 0;
+          if (typeof r.jeepSeat === 'number' && r.jeepSeat >= 0 && rj === jIdx) return true;
         }
         return false;
       };
@@ -8866,10 +9015,12 @@
         }
         return false;
       };
-      if (kind === 'jeep' && currentScene.jeep) {
-        const j = currentScene.jeep;
-        if (!force && (j.seatIndex >= 0 || hasRemoteInAnySeat('jeepSeat'))) {
-          if (typeof showGameToast === 'function') showGameToast('Exit the Jeep first to unstuck it!');
+      if (kind === 'jeep') {
+        const js = getJeeps(currentScene);
+        const j = js[idx];
+        if (!j) return;
+        if (!force && (j.seatIndex >= 0 || hasRemoteInJeep(idx))) {
+          if (typeof showGameToast === 'function') showGameToast(`Exit Jeep ${idx + 1} first to unstuck it!`);
           return;
         }
         j.seatIndex = -1;
@@ -8878,10 +9029,12 @@
         j.z = j.spawnZ !== undefined ? j.spawnZ : j.z;
         j.speed = 0; j.steerAngle = 0; j.bodyPitch = 0; j.bodyRoll = 0;
         const mf = document.getElementById('jeep-mirror-frame');
-        if (mf) mf.style.display = 'none';
+        if (mf && !getActiveJeep()) mf.style.display = 'none';
         if (typeof mpWsSend === 'function') {
-          mpWsSend({ type: 'vehState', kind: 'jeep', idx: 0, x: j.x, y: j.y, z: j.z, yaw: j.yaw || 0, pitch: 0, roll: 0, steerAngle: 0, wheelSpin: j.wheelSpin || 0 });
+          mpWsSend({ type: 'vehState', kind: 'jeep', idx, x: j.x, y: j.y, z: j.z, yaw: j.yaw || 0, pitch: 0, roll: 0, steerAngle: 0, wheelSpin: j.wheelSpin || 0 });
         }
+        if (typeof showGameToast === 'function') showGameToast(`Jeep ${idx + 1} returned to boat!`);
+        return;
       } else if (kind === 'heli' && currentScene.heli) {
         const h = currentScene.heli;
         if (!force && (h.seatIndex >= 0 || hasRemoteInAnySeat('heliSeat'))) {
@@ -8896,34 +9049,35 @@
         if (typeof mpWsSend === 'function') {
           mpWsSend({ type: 'vehState', kind: 'heli', idx: 0, x: h.x, y: h.y, z: h.z, yaw: h.yaw || 0, pitch: 0, roll: 0 });
         }
+        if (typeof showGameToast === 'function') showGameToast('Heli returned to north boat!');
+        return;
       } else if (kind === 'atv' && Array.isArray(currentScene.atvs)) {
-        let movedAny = false;
-        for (let i = 0; i < currentScene.atvs.length; i++) {
-          const a = currentScene.atvs[i];
-          if (!force && (a.seated || hasRemoteInVeh('atvIdx', i))) continue;
-          movedAny = true;
-          a.seated = false;
-          a.x = a.spawnX !== undefined ? a.spawnX : a.x;
-          a.y = a.spawnY !== undefined ? a.spawnY : a.y;
-          a.z = a.spawnZ !== undefined ? a.spawnZ : a.z;
-          a.speed = 0; a.steerAngle = 0; a.bodyPitch = 0; a.bodyRoll = 0;
-          if (typeof mpWsSend === 'function') {
-            mpWsSend({ type: 'vehState', kind: 'atv', idx: i, x: a.x, y: a.y, z: a.z, yaw: a.yaw || 0, pitch: 0, roll: 0, steerAngle: 0, wheelSpin: a.wheelSpin || 0 });
-          }
-        }
-        if (!movedAny) {
-          if (typeof showGameToast === 'function') showGameToast('Exit the ATV first to unstuck it!');
+        const a = currentScene.atvs[idx];
+        if (!a) return;
+        if (!force && (a.seated || hasRemoteInVeh('atvIdx', idx))) {
+          if (typeof showGameToast === 'function') showGameToast(`Exit ATV ${idx + 1} first to unstuck it!`);
           return;
         }
+        a.seated = false;
+        a.x = a.spawnX !== undefined ? a.spawnX : a.x;
+        a.y = a.spawnY !== undefined ? a.spawnY : a.y;
+        a.z = a.spawnZ !== undefined ? a.spawnZ : a.z;
+        a.speed = 0; a.steerAngle = 0; a.bodyPitch = 0; a.bodyRoll = 0;
+        if (typeof mpWsSend === 'function') {
+          mpWsSend({ type: 'vehState', kind: 'atv', idx, x: a.x, y: a.y, z: a.z, yaw: a.yaw || 0, pitch: 0, roll: 0, steerAngle: 0, wheelSpin: a.wheelSpin || 0 });
+        }
+        if (typeof showGameToast === 'function') showGameToast(`ATV ${idx + 1} returned to boat!`);
+        return;
       }
-      if (typeof showGameToast === 'function') showGameToast(`${kind.toUpperCase()} returned to boat!`);
     }
-    const btnUnstuckJeep = document.getElementById('btn-unstuck-jeep');
-    if (btnUnstuckJeep) btnUnstuckJeep.addEventListener('click', (e) => { e.stopPropagation(); resetVehicleToBoat('jeep'); spawnerOpen = false; startPlaying(true); });
+    for (let _vi = 0; _vi < 2; _vi++) {
+      const bj = document.getElementById('btn-unstuck-jeep-' + _vi);
+      if (bj) bj.addEventListener('click', (e) => { e.stopPropagation(); resetVehicleToBoat('jeep', false, _vi); spawnerOpen = false; startPlaying(true); });
+      const ba = document.getElementById('btn-unstuck-atv-' + _vi);
+      if (ba) ba.addEventListener('click', (e) => { e.stopPropagation(); resetVehicleToBoat('atv', false, _vi); spawnerOpen = false; startPlaying(true); });
+    }
     const btnUnstuckHeli = document.getElementById('btn-unstuck-heli');
-    if (btnUnstuckHeli) btnUnstuckHeli.addEventListener('click', (e) => { e.stopPropagation(); resetVehicleToBoat('heli'); spawnerOpen = false; startPlaying(true); });
-    const btnUnstuckAtv = document.getElementById('btn-unstuck-atv');
-    if (btnUnstuckAtv) btnUnstuckAtv.addEventListener('click', (e) => { e.stopPropagation(); resetVehicleToBoat('atv'); spawnerOpen = false; startPlaying(true); });
+    if (btnUnstuckHeli) btnUnstuckHeli.addEventListener('click', (e) => { e.stopPropagation(); resetVehicleToBoat('heli', false, 0); spawnerOpen = false; startPlaying(true); });
 
     const btnRejoinRoom = document.getElementById('btn-rejoin-room');
     const rejoinRoomPanel = document.getElementById('rejoin-room-panel');
@@ -9106,24 +9260,15 @@
       if (tabletWeaponsView) tabletWeaponsView.classList.add('hidden');
       if (loadoutErrorEl) loadoutErrorEl.style.display = 'none';
       if (tabletSubtitle) tabletSubtitle.textContent = 'Cabin Lobby \u2022 Level Select Tablet';
-      if (tabletFooterHint) tabletFooterHint.innerHTML = 'Select <strong>Level 1</strong> to choose loadout &bull; <strong>Back</strong> or <strong>Esc</strong> to exit';
+      if (tabletFooterHint) tabletFooterHint.innerHTML = 'Select a level to deploy &bull; <strong>Back</strong> or <strong>Esc</strong> to exit';
     }
 
     function showTabletWeaponsView(targetSceneId) {
-      pendingLevelTarget = targetSceneId;
-      if (tabletLevelsGrid) tabletLevelsGrid.classList.add('hidden');
-      if (tabletWeaponsView) tabletWeaponsView.classList.remove('hidden');
-      if (tabletSubtitle) tabletSubtitle.textContent = (targetSceneId === 'level2' ? 'Level 2' : 'Level 1') + ' \u2022 Mission Loadout';
-      if (tabletFooterHint) tabletFooterHint.innerHTML = '';
-      if (loadoutErrorEl) loadoutErrorEl.style.display = 'none';
-      updateWeaponPickUI();
-      updateLoadoutSwitchStyle(toggleBringCarBtn, window.__missionLoadout.bringCar);
-      const _tHeli = document.getElementById('toggle-bring-heli');
-      updateLoadoutSwitchStyle(_tHeli, window.__missionLoadout.bringHeli);
-      updateLoadoutSwitchStyle(toggleBringAmmoBtn, window.__missionLoadout.bringAmmo);
-      const _tIpad = document.getElementById('toggle-bring-ipad');
-      updateLoadoutSwitchStyle(_tIpad, window.__missionLoadout.bringIpad);
-      updateDeployUI();
+      window.__missionLoadout = { weapon: 1, atvCount: 2, bringCar: true, bringHeli: true, bringAmmo: false, bringIpad: true };
+      const target = targetSceneId || 'level1';
+      const lvlLabel = target === 'level2' ? 'LEVEL 2' : 'LEVEL 1';
+      showTabletLevelsView();
+      teleportToScene(target, `DEPLOYING TO ${lvlLabel}...`, true);
     }
 
     document.querySelectorAll('.weapon-pick-btn').forEach((btn) => {
@@ -9570,17 +9715,17 @@
           }
           return;
         }
-        if (currentScene.jeep && currentScene.jeep.ropeHolding) {
+        const _holdingJeep = getJeeps(currentScene).find(j => j && j.ropeHolding);
+        if (_holdingJeep) {
           const sleepDinoJ = getNearbySleepingDinoForJeepRope();
           if (sleepDinoJ) {
-            const j = currentScene.jeep;
-            const wp = getJeepWinchWorldPos(j);
+            const wp = getJeepWinchWorldPos(_holdingJeep);
             const rawDist = Math.hypot((sleepDinoJ.curX || sleepDinoJ.x) - wp.x, (sleepDinoJ.curZ || sleepDinoJ.z) - wp.z);
-            j.ropeLen = Math.max(6.5, Math.min(18.0, rawDist));
-            j.ropeTarget = sleepDinoJ;
-            j.ropeHolding = false;
+            _holdingJeep.ropeLen = Math.max(6.5, Math.min(18.0, rawDist));
+            _holdingJeep.ropeTarget = sleepDinoJ;
+            _holdingJeep.ropeHolding = false;
             if (typeof window.mpBroadcastRope === 'function') {
-              window.mpBroadcastRope('jeep', 0, sleepDinoJ, j.ropeLen);
+              window.mpBroadcastRope('jeep', _holdingJeep.id || 0, sleepDinoJ, _holdingJeep.ropeLen);
             }
             return;
           }
@@ -9590,7 +9735,7 @@
           if (_lookJeepWinch.ropeTarget) {
             _lookJeepWinch.ropeTarget = null;
             if (typeof window.mpBroadcastRope === 'function') {
-              window.mpBroadcastRope('jeep', 0, null, 0);
+              window.mpBroadcastRope('jeep', _lookJeepWinch.id || 0, null, 0);
             }
           } else {
             _lookJeepWinch.ropeHolding = !_lookJeepWinch.ropeHolding;
@@ -9639,14 +9784,14 @@
           }
           return;
         }
-        if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) {
+        if (getActiveJeep()) {
           exitJeepSeat();
           return;
         }
-        if (currentScene.jeep) {
-          const seatIdx = getLookedJeepSeat();
-          if (seatIdx >= 0) {
-            enterJeepSeat(seatIdx);
+        {
+          const seatRes = getLookedJeepSeatInfo();
+          if (seatRes && seatRes.seat >= 0) {
+            enterJeepSeat(seatRes.seat, seatRes.jeep);
             return;
           }
         }
@@ -9891,7 +10036,7 @@
       // Check terrain slope steepness so players slide down steep mountain faces instead of walking up them
       let onSteepSlope = false;
       let slopeDHX = 0, slopeDHZ = 0, slopeNy = 1.0;
-      const _onBoatDeck = !!(currentScene.boat && currentScene.boat.isOnBoat(player.x, player.z));
+      const _onBoatDeck = !!((currentScene.boat && currentScene.boat.isOnBoat(player.x, player.z)) || (currentScene.northBoat && currentScene.northBoat.isOnBoat(player.x, player.z)));
       if (currentScene.hasSky && player.onGround && !player.inWater && !_onBoatDeck) {
         const eps = 0.9;
         const hL = currentScene.groundHeight(player.x - eps, player.z);
@@ -10022,9 +10167,9 @@
         }
       }
 
-      // Solid Player <-> Jeep OBB collision (only blocks walking through lower outer sides; jumping onto/into the Jeep is allowed!)
-      if (currentScene.jeep && currentScene.jeep.seatIndex < 0) {
-        const j = currentScene.jeep;
+      // Solid Player <-> Jeep OBB collision for ALL Jeeps (jumping onto/into allowed!)
+      for (const j of getJeeps(currentScene)) {
+        if (!j || j.seatIndex >= 0) continue;
         if (player.y + PLAYER_EYE_HEIGHT > j.y + 0.1 && prevY < j.y + 0.88) {
           const rdx = player.x - j.x;
           const rdz = player.z - j.z;
@@ -10076,6 +10221,26 @@
           if (player.z > maxFZ) { player.z = maxFZ; if (player.vz > 0) player.vz = 0; }
           if (player.z < minFZ && Math.abs(player.x - bt.x) > 5.05) {
             player.z = minFZ; if (player.vz < 0) player.vz = 0;
+          }
+        }
+      }
+
+      // Clean mathematical fence boundary on the North Boat (Helicopter barge)
+      if (currentScene.northBoat) {
+        const nb = currentScene.northBoat;
+        const onNDeck = (player.y >= nb.deckY - 0.55) &&
+                        (player.x >= nb.x - nb.halfW - 0.4) && (player.x <= nb.x + nb.halfW + 0.4) &&
+                        (player.z >= nb.z - nb.halfL - 0.4) && (player.z <= nb.rampStartZ + 0.2);
+        if (onNDeck) {
+          const minFX = nb.x - nb.halfW + 0.72;
+          const maxFX = nb.x + nb.halfW - 0.72;
+          const minFZ = nb.z - nb.halfL + 0.72;
+          const maxFZ = nb.rampStartZ - 0.72;
+          if (player.x < minFX) { player.x = minFX; if (player.vx < 0) player.vx = 0; }
+          if (player.x > maxFX) { player.x = maxFX; if (player.vx > 0) player.vx = 0; }
+          if (player.z < minFZ) { player.z = minFZ; if (player.vz < 0) player.vz = 0; }
+          if (player.z > maxFZ && Math.abs(player.x - nb.x) > 4.2) {
+            player.z = maxFZ; if (player.vz > 0) player.vz = 0;
           }
         }
       }
@@ -10188,7 +10353,8 @@
       }
 
       const inHeli = !!(currentScene.heli && currentScene.heli.seatIndex >= 0);
-      const inJeep = !!(currentScene.jeep && currentScene.jeep.seatIndex >= 0);
+      const activeJeep = getActiveJeep();
+      const inJeep = !!activeJeep;
       const activeAtv = (typeof getActiveAtv === 'function') ? getActiveAtv() : null;
       if (inHeli) {
         player.inDarkWater = false;
@@ -10199,8 +10365,7 @@
         return;
       }
       if (inJeep) {
-        const j = currentScene.jeep;
-        player.inDarkWater = !!currentScene.isDarkWater(j.x, j.z);
+        player.inDarkWater = !!currentScene.isDarkWater(activeJeep.x, activeJeep.z);
       } else if (activeAtv) {
         player.inDarkWater = !!currentScene.isDarkWater(activeAtv.x, activeAtv.z);
       }
@@ -10565,13 +10730,8 @@
     const ipadMapCtx = ipadMapCanvasEl ? ipadMapCanvasEl.getContext('2d') : null;
 
     function rebuildHotbarItems() {
-      const lo = window.__missionLoadout || { bringIpad: true };
       window.__hasGun = false;
-      const items = [null];
-      if (lo.bringIpad !== false) {
-        items[1] = 'ipad';
-      }
-      while (items.length < 4) items.push(null);
+      const items = [null, 'ipad', null, null];
       window.__hotbarItems = items;
       window.__appleCount = 0;
       window.__berryCount = 0;
@@ -10661,7 +10821,7 @@
         }
       }
 
-      // Clean Boat marker (red/orange square at spawn boat)
+      // Clean Boat marker (red/orange square at south spawn boat)
       const bx = ((currentScene.boat ? currentScene.boat.x : currentScene.spawn.x) + half) / (half * 2) * size;
       const bz = ((currentScene.boat ? currentScene.boat.z : currentScene.spawn.z) + half) / (half * 2) * size;
       ipadMapCtx.fillStyle = '#ff5a4a';
@@ -10669,6 +10829,20 @@
       ipadMapCtx.lineWidth = 1.5;
       ipadMapCtx.fillRect(bx - 5, bz - 5, 10, 10);
       ipadMapCtx.strokeRect(bx - 5, bz - 5, 10, 10);
+      // North Boat (Helicopter barge) marker
+      if (currentScene.northBoat) {
+        const nbx = (currentScene.northBoat.x + half) / (half * 2) * size;
+        const nbz = (currentScene.northBoat.z + half) / (half * 2) * size;
+        ipadMapCtx.fillStyle = '#38c8ff';
+        ipadMapCtx.strokeStyle = '#ffffff';
+        ipadMapCtx.lineWidth = 1.5;
+        ipadMapCtx.fillRect(nbx - 5, nbz - 5, 10, 10);
+        ipadMapCtx.strokeRect(nbx - 5, nbz - 5, 10, 10);
+        ipadMapCtx.fillStyle = '#ffffff';
+        ipadMapCtx.font = 'bold 9px system-ui, sans-serif';
+        ipadMapCtx.textAlign = 'center';
+        ipadMapCtx.fillText('H', nbx, nbz + 3);
+      }
 
       // Remote multiplayer players (so everyone can find each other on the iPad map!)
       if (typeof mpRemotes !== 'undefined' && mpRemotes && mpRemotes.size > 0 && currentScene) {
@@ -10780,14 +10954,15 @@
 
     function updateVehicleHpHUD() {
       if (!vehicleHpWrapEl) return;
-      const inJ = !!(currentScene && currentScene.jeep && currentScene.jeep.seatIndex >= 0);
+      const actJ = getActiveJeep();
+      const inJ = !!actJ;
       const inH = !!(currentScene && currentScene.heli && currentScene.heli.seatIndex >= 0);
       const actAtv = (typeof getActiveAtv === 'function') ? getActiveAtv() : null;
       if ((!inJ && !inH && !actAtv) || tabletOpen || minimapOpen || !isPlaying) {
         vehicleHpWrapEl.style.display = 'none';
         return;
       }
-      const veh = inH ? currentScene.heli : (inJ ? currentScene.jeep : actAtv);
+      const veh = inH ? currentScene.heli : (inJ ? actJ : actAtv);
       const hp = Math.max(0, Math.round(veh.hp !== undefined ? veh.hp : 100));
       const maxHp = veh.maxHp || 100;
       const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
@@ -10893,9 +11068,8 @@
       if (damageFlashEl) damageFlashEl.style.opacity = '1';
       if (player.hp <= 0) {
         // Eject from any vehicle (leaving Jeep, Helicopter & ATVs right where they are)
-        if (currentScene && currentScene.jeep && currentScene.jeep.seatIndex >= 0) {
-          currentScene.jeep.seatIndex = -1;
-          currentScene.jeep.speed = 0;
+        for (const jv of getJeeps(currentScene)) {
+          if (jv && jv.seatIndex >= 0) { jv.seatIndex = -1; jv.speed = 0; }
         }
         if (currentScene && currentScene.heli && currentScene.heli.seatIndex >= 0) {
           currentScene.heli.seatIndex = -1;
@@ -10953,72 +11127,67 @@
       };
     }
 
-    function getJeepSeatOccupant(idx) {
+    function getJeepSeatOccupant(idx, jIdx = 0) {
       if (!currentScene || typeof mpRemotes === 'undefined' || !mpRemotes) return null;
       for (const r of mpRemotes.values()) {
-        if (r.sceneId === currentScene.id && r.jeepSeat === idx) return r;
+        const rj = (typeof r.jeepIdx === 'number' && r.jeepIdx >= 0) ? r.jeepIdx : 0;
+        if (r.sceneId === currentScene.id && r.jeepSeat === idx && rj === jIdx) return r;
       }
       return null;
     }
 
-    function getLookedJeepSeat() {
-      const j = currentScene.jeep;
-      if (!j || j.seatIndex >= 0 || !isPlaying || tabletOpen || transitioning) return -1;
-      const dCar = Math.hypot(player.x - j.x, player.y - j.y, player.z - j.z);
-      if (dCar > 7.5) return -1;
+    function getLookedJeepSeatInfo() {
+      if (!isPlaying || tabletOpen || transitioning || getActiveJeep()) return null;
+      const js = getJeeps(currentScene);
       const eyeY = player.y + PLAYER_EYE_HEIGHT;
       const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
       const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
       const fx = -sy * cp, fy = sp, fz = -cy * cp;
-
-      // Player position in Jeep local space (X right, -Z front, +Z rear)
-      const cj = Math.cos(j.yaw), sj = Math.sin(j.yaw);
-      const prdx = player.x - j.x, prdz = player.z - j.z;
-      const plx =  prdx * cj - prdz * sj;
-      const plz =  prdx * sj + prdz * cj;
-
-      // Intuitive local target centers for each seat
-      // 0: Driver (front-left), 1: Front Pass (front-right), 2: Rear-Left Pass, 3: Rear-Right Pass
       const targets = [
-        { lx: -0.90, ly: 1.90, lz:  0.15, radius: 1.45 }, // Driver
-        { lx:  0.90, ly: 1.90, lz:  0.15, radius: 1.45 }, // Front Passenger
-        { lx: -0.75, ly: 1.95, lz:  1.65, radius: 1.40 }, // Rear-Left Passenger
-        { lx:  0.75, ly: 1.95, lz:  1.65, radius: 1.40 }  // Rear-Right Passenger
+        { lx: -0.90, ly: 1.90, lz:  0.15, radius: 1.45 },
+        { lx:  0.90, ly: 1.90, lz:  0.15, radius: 1.45 },
+        { lx: -0.75, ly: 1.95, lz:  1.65, radius: 1.40 },
+        { lx:  0.75, ly: 1.95, lz:  1.65, radius: 1.40 }
       ];
-
-      let best = -1, bestScore = Infinity;
-      for (let i = 0; i < targets.length; i++) {
-        // Never select a seat already occupied by another player!
-        if (getJeepSeatOccupant(i)) continue;
-        const t = targets[i];
-        const wx = j.x + t.lx * cj + t.lz * sj;
-        const wy = j.y + t.ly;
-        const wz = j.z - t.lx * sj + t.lz * cj;
-
-        const vx = wx - player.x, vy = wy - eyeY, vz = wz - player.z;
-        const dist = Math.hypot(vx, vy, vz);
-        if (dist > 6.6) continue;
-
-        // Distance along aim ray
-        const proj = vx * fx + vy * fy + vz * fz;
-        if (proj < 0.25) continue;
-
-        // Perpendicular distance from crosshair aim ray to seat center
-        const px = vx - fx * proj, py = vy - fy * proj, pz = vz - fz * proj;
-        const perp = Math.hypot(px, py, pz);
-        if (perp > t.radius) continue;
-
-        // Strongly prefer the seat matching the side/end you are standing next to!
-        let sideBias = 0;
-        if (i === 0 && plx < -0.2) sideBias -= 0.45;
-        if (i === 1 && plx >  0.2) sideBias -= 0.45;
-        if (i === 3 && plz >  1.8) sideBias -= 0.65;
-        if (i === 2 && plz >  0.9 && plz < 2.2) sideBias -= 0.25;
-
-        const score = perp + dist * 0.08 + sideBias;
-        if (score < bestScore) { bestScore = score; best = i; }
+      let best = null, bestScore = Infinity;
+      for (let ji = 0; ji < js.length; ji++) {
+        const j = js[ji];
+        if (!j || j.seatIndex >= 0) continue;
+        const dCar = Math.hypot(player.x - j.x, player.y - j.y, player.z - j.z);
+        if (dCar > 7.5) continue;
+        const cj = Math.cos(j.yaw), sj = Math.sin(j.yaw);
+        const prdx = player.x - j.x, prdz = player.z - j.z;
+        const plx =  prdx * cj - prdz * sj;
+        const plz =  prdx * sj + prdz * cj;
+        for (let i = 0; i < targets.length; i++) {
+          if (getJeepSeatOccupant(i, ji)) continue;
+          const t = targets[i];
+          const wx = j.x + t.lx * cj + t.lz * sj;
+          const wy = j.y + t.ly;
+          const wz = j.z - t.lx * sj + t.lz * cj;
+          const vx = wx - player.x, vy = wy - eyeY, vz = wz - player.z;
+          const dist = Math.hypot(vx, vy, vz);
+          if (dist > 6.6) continue;
+          const proj = vx * fx + vy * fy + vz * fz;
+          if (proj < 0.25) continue;
+          const px = vx - fx * proj, py = vy - fy * proj, pz = vz - fz * proj;
+          const perp = Math.hypot(px, py, pz);
+          if (perp > t.radius) continue;
+          let sideBias = 0;
+          if (i === 0 && plx < -0.2) sideBias -= 0.45;
+          if (i === 1 && plx >  0.2) sideBias -= 0.45;
+          if (i === 3 && plz >  1.8) sideBias -= 0.65;
+          if (i === 2 && plz >  0.9 && plz < 2.2) sideBias -= 0.25;
+          const score = perp + dist * 0.08 + sideBias;
+          if (score < bestScore) { bestScore = score; best = { jeep: j, idx: ji, seat: i }; }
+        }
       }
       return best;
+    }
+
+    function getLookedJeepSeat() {
+      const r = getLookedJeepSeatInfo();
+      return r ? r.seat : -1;
     }
 
     function getJeepWinchWorldPos(j) {
@@ -11032,25 +11201,30 @@
     }
 
     function getLookedJeepWinch() {
-      const j = currentScene && currentScene.jeep;
-      if (!j || j.seatIndex >= 0 || !isPlaying || tabletOpen || transitioning) return null;
-      const wp = getJeepWinchWorldPos(j);
+      if (!isPlaying || tabletOpen || transitioning || getActiveJeep()) return null;
       const eyeY = player.y + PLAYER_EYE_HEIGHT;
       const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
       const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
       const fx = -sy * cp, fy = sp, fz = -cy * cp;
-      const vx = wp.x - player.x, vy = wp.y - eyeY, vz = wp.z - player.z;
-      const dist = Math.hypot(vx, vy, vz);
-      if (dist > 5.2) return null;
-      const proj = vx * fx + vy * fy + vz * fz;
-      if (proj < 0.2) return null;
-      const px = vx - fx * proj, py = vy - fy * proj, pz = vz - fz * proj;
-      return Math.hypot(px, py, pz) <= 0.90 ? j : null;
+      let best = null, bestD = Infinity;
+      for (const j of getJeeps(currentScene)) {
+        if (!j || j.seatIndex >= 0) continue;
+        const wp = getJeepWinchWorldPos(j);
+        const vx = wp.x - player.x, vy = wp.y - eyeY, vz = wp.z - player.z;
+        const dist = Math.hypot(vx, vy, vz);
+        if (dist > 5.2) continue;
+        const proj = vx * fx + vy * fy + vz * fz;
+        if (proj < 0.2) continue;
+        const px = vx - fx * proj, py = vy - fy * proj, pz = vz - fz * proj;
+        const perp = Math.hypot(px, py, pz);
+        if (perp <= 0.90 && perp < bestD) { bestD = perp; best = j; }
+      }
+      return best;
     }
 
     function getNearbySleepingDinoForJeepRope() {
-      const j = currentScene && currentScene.jeep;
-      if (!j || !j.ropeHolding || !currentScene.dinos) return null;
+      const j = getJeeps(currentScene).find(jv => jv && jv.ropeHolding);
+      if (!j || !currentScene.dinos) return null;
       let best = null, bestD = 9.0;
       for (const d of currentScene.dinos) {
         if (!d.asleep) continue;
@@ -11440,24 +11614,25 @@
     }
 
     let lastSeatToggleTime = 0;
-    function enterJeepSeat(idx) {
+    function enterJeepSeat(idx, jeepObj) {
       const now = performance.now();
       if (now - lastSeatToggleTime < 350) return;
-      const j = currentScene.jeep;
+      const j = jeepObj || currentScene.jeep;
       if (!j || idx < 0 || idx >= j.seats.length) return;
-      // If requested seat is already taken by a teammate, automatically pick the next free seat!
+      const jIdx = j.id || 0;
       let targetIdx = idx;
-      if (getJeepSeatOccupant(targetIdx)) {
+      if (getJeepSeatOccupant(targetIdx, jIdx)) {
         targetIdx = -1;
         for (let i = 0; i < j.seats.length; i++) {
-          if (!getJeepSeatOccupant(i)) { targetIdx = i; break; }
+          if (!getJeepSeatOccupant(i, jIdx)) { targetIdx = i; break; }
         }
         if (targetIdx < 0) {
-          if (typeof showGameToast === 'function') showGameToast('Jeep is full!');
+          if (typeof showGameToast === 'function') showGameToast(`Jeep ${jIdx + 1} is full!`);
           return;
         }
       }
       lastSeatToggleTime = now;
+      for (const other of getJeeps(currentScene)) { if (other) other.seatIndex = -1; }
       j.seatIndex = targetIdx;
       j.ropeHolding = false;
       player.flying = false;
@@ -11472,7 +11647,7 @@
     function exitJeepSeat() {
       const now = performance.now();
       if (now - lastSeatToggleTime < 350) return;
-      const j = currentScene.jeep;
+      const j = getActiveJeep();
       if (!j || j.seatIndex < 0) return;
       lastSeatToggleTime = now;
       const idx = j.seatIndex;
@@ -12116,7 +12291,11 @@
     }
 
     function updateJeep(dt) {
-      const j = currentScene.jeep;
+      for (const j of getJeeps(currentScene)) {
+        if (j) updateSingleJeep(j, dt);
+      }
+    }
+    function updateSingleJeep(j, dt) {
       if (!j) return;
 
       // Helper: sample terrain normal under the Jeep (matches player's slope limit feel)
@@ -12254,8 +12433,8 @@
           player.x = dxOut; player.z = dzOut;
           player.y = Math.max(jWaterLvl - 0.55, currentScene.groundHeight(dxOut, dzOut));
           player.inDarkWater = true;
-          resetVehicleToBoat('jeep', true);
-          if (typeof showGameToast === 'function') showGameToast('Jeep returned to boat — Turn back!');
+          resetVehicleToBoat('jeep', true, j.id || 0);
+          if (typeof showGameToast === 'function') showGameToast(`Jeep ${(j.id || 0) + 1} returned to boat — Turn back!`);
           return;
         }
       } else if (j._tx !== undefined && (Date.now() - (j._lastVehStateMs || 0) < 2500)) {
@@ -14291,11 +14470,11 @@
           nextPrompt = 'heliSeat:' + heliSeatHover;
         } else if (canUseHeliWinch()) {
           nextPrompt = 'heliWinch';
-        } else if (currentScene.jeep && currentScene.jeep.ropeHolding && getNearbySleepingDinoForJeepRope()) {
+        } else if (getJeeps(currentScene).some(jv => jv && jv.ropeHolding) && getNearbySleepingDinoForJeepRope()) {
           nextPrompt = 'jeepAttach';
         } else if (getLookedJeepWinch()) {
           nextPrompt = 'jeepWinch';
-        } else if (currentScene.jeep && (jeepSeatHover = getLookedJeepSeat()) >= 0) {
+        } else if ((jeepSeatHover = getLookedJeepSeat()) >= 0) {
           nextPrompt = 'jeepSeat:' + jeepSeatHover;
         } else if (getNearbyApple()) {
           nextPrompt = 'apple';
@@ -14400,20 +14579,22 @@
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
         } else if (nextPrompt === 'jeepWinch') {
-          const jw = currentScene.jeep;
+          const jw = getLookedJeepWinch() || currentScene.jeep;
           interactPrompt.innerHTML = jw && jw.ropeTarget ? '<span class="keycap">E</span> Release Jeep Rope' : '<span class="keycap">E</span> Grab Jeep Rope';
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
         } else if (nextPrompt === 'exitJeep') {
-          const j = currentScene.jeep;
+          const j = getActiveJeep() || currentScene.jeep;
           const sName = j.seats[j.seatIndex].name;
           interactPrompt.innerHTML = `${sName} &bull; <span class="keycap">E</span> Exit`;
           interactPrompt.classList.add('visible');
           crosshair.classList.remove('targeting');
         } else if (nextPrompt.startsWith('jeepSeat:')) {
           const sIdx = parseInt(nextPrompt.split(':')[1], 10);
-          const sName = currentScene.jeep.seats[sIdx].name;
-          interactPrompt.innerHTML = `<span class="keycap">E</span> ${sName}`;
+          const _si = getLookedJeepSeatInfo();
+          const _jLbl = _si ? ('Jeep ' + (_si.idx + 1) + ' ') : '';
+          const sName = ((_si && _si.jeep) || currentScene.jeep).seats[sIdx].name;
+          interactPrompt.innerHTML = `<span class="keycap">E</span> ${_jLbl}${sName}`;
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
         } else if (nextPrompt.startsWith('revive:')) {
@@ -15588,12 +15769,11 @@
         drawBatch(HeliBuilder.tailRotorMesh, tailRotMat);
       }
 
-      // Pass 4A-2: 4-Seat Low-Poly Safari Jeep + Steering Wheels + Swiveling Rope Launcher Turret
-      if (currentScene.jeep) {
-        const j = currentScene.jeep;
+      // Pass 4A-2: 4-Seat Low-Poly Safari Jeeps (2 per mission)
+      for (const j of getJeeps(currentScene)) {
+        if (!j) continue;
         const jeepMat = Mat4.trs(j.x, j.y, j.z, j.bodyPitch || 0, j.yaw, j.bodyRoll || 0, 1.0);
         drawBatch(JeepBuilder.bodyMesh, jeepMat);
-        // 4 animated wheels: front 2 steer by steerAngle around Y, all 4 spin around X
         const wheelDefs = [
           [-1.50, 0.76, -2.08, true],
           [ 1.50, 0.76, -2.08, true],
@@ -15607,7 +15787,6 @@
           const wMat = Mat4.multiply(wPos, Mat4.trs(0, 0, 0, spin, 0, 0, 1.0));
           drawBatch(JeepBuilder.wheelMesh, wMat);
         }
-        // Rear tailgate rope winch replaces the old turret gun!
       }
 
       // Pass 4B: Breaching Megalodon(s) Erupting from Deep Dark Water (local + remote players)!
@@ -15675,9 +15854,9 @@
           drawBatch(br.poison ? poisonBerryMesh : berryMesh, Mat4.trs(br.x, br.y, br.z, 0, worldTime * 0.45, 0, 1.0));
         }
       }
-      // Pass 4D-1: Visible Taut 3D Towing Rope (Jeep Rear Tailgate -> Attached Dinosaur OR Player Hands!)
-      if (currentScene.jeep && (currentScene.jeep.ropeTarget || currentScene.jeep.ropeHolding)) {
-        const j = currentScene.jeep;
+      // Pass 4D-1: Visible Taut 3D Towing Ropes (All Jeeps -> Attached Dinosaur OR Player Hands!)
+      for (const j of getJeeps(currentScene)) {
+        if (!j || (!j.ropeTarget && !j.ropeHolding)) continue;
         const wp = getJeepWinchWorldPos(j);
         const ax = wp.x, ay = wp.y, az = wp.z;
         let bx = player.x, by = player.y + 1.05, bz = player.z;
@@ -15695,13 +15874,13 @@
           const rYaw = Math.atan2(rdx, rdz);
           const rPitch = -Math.atan2(rdy, horiz);
           const segMat = Mat4.multiply(Mat4.trs(mx, my, mz, rPitch, rYaw, 0, 1.0), Mat4.trs(0, 0, 0, 0, 0, 0, 1.0));
-          // Stretch Z of unit ropeSegMesh to exact distance between turret & dino
           segMat[8]  *= rLen;
           segMat[9]  *= rLen;
           segMat[10] *= rLen;
           drawBatch(ropeSegMesh, segMat);
         }
-      } else if (currentScene.jeep && currentScene.jeep.ropeAnim) {
+      }
+      if (false) {} else if (currentScene.jeep && currentScene.jeep.ropeAnim) {
         const j = currentScene.jeep;
         const ra = j.ropeAnim;
         ra.t += dt;
@@ -15812,7 +15991,7 @@
 
       // Pass 5: First-Person Low-Poly Tranquilizer Gun + Safari Explorer Hands
       // (Put away when driving Jeep seat 0, manning Rope Turret seat 3, or holding an empty hotbar slot 2–4!)
-      const hideGunForSeat = !!(currentScene.jeep && currentScene.jeep.seatIndex === 0) || !!(currentScene.heli && currentScene.heli.seatIndex === 0) || inAtv;
+      const hideGunForSeat = !!(getActiveJeep() && getActiveJeep().seatIndex === 0) || !!(currentScene.heli && currentScene.heli.seatIndex === 0) || inAtv;
       const hideGunForSlot = (!window.__hasGun || window.__activeHotbarSlot !== 0);
       const _curWId = TranquilizerViewModel.getWeapon();
       const _scopeEl = document.getElementById('scope-overlay');
@@ -15838,10 +16017,11 @@
 
       // Pass 5B: Working Live Left Side Mirror when driving the Safari Jeep (seatIndex === 0)
       const mirrorFrameEl = document.getElementById('jeep-mirror-frame');
-      const showJeepMirror = !!(currentScene.jeep && currentScene.jeep.seatIndex === 0 && isPlaying && !tabletOpen && !minimapOpen && !transitioning);
+      const _actJMir = getActiveJeep();
+      const showJeepMirror = !!(_actJMir && _actJMir.seatIndex === 0 && isPlaying && !tabletOpen && !minimapOpen && !transitioning);
       if (mirrorFrameEl) mirrorFrameEl.style.display = showJeepMirror ? 'block' : 'none';
       if (showJeepMirror && mirrorFrameEl) {
-        const j = currentScene.jeep;
+        const j = _actJMir;
         const rect = mirrorFrameEl.getBoundingClientRect();
         const scaleX = canvas.width / (window.innerWidth || 1);
         const scaleY = canvas.height / (window.innerHeight || 1);
@@ -16425,7 +16605,7 @@
             const rs = data.ropes[key];
             if (!rs) continue;
             const td = (rs.dinoIdx >= 0) ? (currentScene.dinos[rs.dinoIdx] || null) : null;
-            if (rs.kind === 'jeep' && currentScene.jeep) currentScene.jeep.ropeTarget = td;
+            if (rs.kind === 'jeep') { const _rj = getJeeps(currentScene)[rs.idx || 0]; if (_rj) _rj.ropeTarget = td; }
             else if (rs.kind === 'heli' && currentScene.heli) currentScene.heli.ropeTarget = td;
             else if (rs.kind === 'atv' && currentScene.atvs && currentScene.atvs[rs.idx]) currentScene.atvs[rs.idx].ropeTarget = td;
           }
@@ -16600,8 +16780,9 @@
       if (data.type === 'vehState') {
         if (data.id === mpMyId || !isMissionScene(currentScene)) return;
         const nowTs = Date.now();
-        if (data.kind === 'jeep' && currentScene.jeep && currentScene.jeep.seatIndex !== 0) {
-          const j = currentScene.jeep;
+        if (data.kind === 'jeep') {
+          const j = getJeeps(currentScene)[data.idx || 0];
+          if (!j || j.seatIndex === 0) return;
           j._lastVehStateMs = nowTs;
           j._tx = Number(data.x); if (!Number.isFinite(j._tx)) j._tx = j.x;
           j._ty = Number(data.y); if (!Number.isFinite(j._ty)) j._ty = j.y;
@@ -16691,9 +16872,11 @@
       if (data.type === 'ropeState') {
         if (data.id === mpMyId || !isMissionScene(currentScene) || !currentScene.dinos) return;
         const targetDino = (typeof data.dinoIdx === 'number' && data.dinoIdx >= 0) ? (currentScene.dinos[data.dinoIdx] || null) : null;
-        if (data.kind === 'jeep' && currentScene.jeep) {
-          currentScene.jeep.ropeTarget = targetDino;
-          if (targetDino && data.ropeLen) currentScene.jeep.ropeLen = Number(data.ropeLen);
+        if (data.kind === 'jeep') {
+          const _rj = getJeeps(currentScene)[data.idx || 0];
+          if (!_rj) return;
+          _rj.ropeTarget = targetDino;
+          if (targetDino && data.ropeLen) _rj.ropeLen = Number(data.ropeLen);
         } else if (data.kind === 'heli' && currentScene.heli) {
           currentScene.heli.ropeTarget = targetDino;
           if (targetDino && data.ropeLen) currentScene.heli.ropeLen = Number(data.ropeLen);
@@ -16751,16 +16934,26 @@
       if (data.type === 'vehicles' && mpRole === 'client' && isMissionScene(currentScene)) {
         const nowTs = Date.now();
         const dinos = currentScene.dinos || [];
-        if (data.jeep && currentScene.jeep && currentScene.jeep.seatIndex !== 0 && (nowTs - (currentScene.jeep._lastVehStateMs || 0) > 400)) {
-          const j = currentScene.jeep;
-          j.x = data.jeep[0]; j.y = data.jeep[1]; j.z = data.jeep[2]; j.yaw = data.jeep[3];
-          if (data.jeep[4] !== undefined) j.bodyPitch = data.jeep[4];
-          if (data.jeep[5] !== undefined) j.bodyRoll = data.jeep[5];
-          if (data.jeep[6] !== undefined) j.steerAngle = data.jeep[6];
-          if (data.jeep[7] !== undefined) j.wheelSpin = data.jeep[7];
+        const _jsR = getJeeps(currentScene);
+        if (Array.isArray(data.jeeps)) {
+          for (let i = 0; i < data.jeeps.length && i < _jsR.length; i++) {
+            const j = _jsR[i], d = data.jeeps[i];
+            if (j && d && j.seatIndex !== 0 && (nowTs - (j._lastVehStateMs || 0) > 400)) {
+              j.x = d[0]; j.y = d[1]; j.z = d[2]; j.yaw = d[3];
+              if (d[4] !== undefined) j.bodyPitch = d[4];
+              if (d[5] !== undefined) j.bodyRoll = d[5];
+              if (d[6] !== undefined) j.steerAngle = d[6];
+              if (d[7] !== undefined) j.wheelSpin = d[7];
+            }
+          }
         }
-        if (currentScene.jeep && data.jRope !== undefined && currentScene.jeep.seatIndex !== 3 && (nowTs - (currentScene.jeep._lastRopeChangeMs || 0) > 600)) {
-          currentScene.jeep.ropeTarget = (data.jRope >= 0 && dinos[data.jRope]) ? dinos[data.jRope] : null;
+        if (Array.isArray(data.jRopes)) {
+          for (let i = 0; i < data.jRopes.length && i < _jsR.length; i++) {
+            const j = _jsR[i];
+            if (j && (nowTs - (j._lastRopeChangeMs || 0) > 600)) {
+              j.ropeTarget = (data.jRopes[i] >= 0 && dinos[data.jRopes[i]]) ? dinos[data.jRopes[i]] : null;
+            }
+          }
         }
         if (data.heli && currentScene.heli && currentScene.heli.seatIndex !== 0 && (nowTs - (currentScene.heli._lastVehStateMs || 0) > 400)) {
           const h = currentScene.heli;
@@ -16800,7 +16993,7 @@
           bringCar: !!forcedLoadout.bringCar,
           bringHeli: !!forcedLoadout.bringHeli,
           bringAmmo: !!forcedLoadout.bringAmmo,
-          bringIpad: !!forcedLoadout.bringIpad
+          bringIpad: true, atvCount: 2, bringCar: true, bringHeli: true
         };
       }
       if (targetSceneId === 'level1' || targetSceneId === 'level2') {
@@ -17074,8 +17267,9 @@
       for (const r of mpRemotes.values()) {
         if (r.sceneId !== currentScene.id) continue;
         let seated = false;
-        if (r.jeepSeat >= 0 && currentScene.jeep && r.jeepSeat < currentScene.jeep.seats.length) {
-          const sp = getJeepSeatWorldPos(currentScene.jeep, r.jeepSeat);
+        const _rJeep = (r.jeepSeat >= 0) ? getJeeps(currentScene)[(typeof r.jeepIdx === 'number' && r.jeepIdx >= 0) ? r.jeepIdx : 0] : null;
+        if (_rJeep && r.jeepSeat >= 0 && r.jeepSeat < _rJeep.seats.length) {
+          const sp = getJeepSeatWorldPos(_rJeep, r.jeepSeat);
           r.x = sp.x; r.y = sp.y - PLAYER_EYE_HEIGHT; r.z = sp.z;
           seated = true;
         } else if (r.heliSeat >= 0 && currentScene.heli && r.heliSeat < currentScene.heli.seats.length) {
@@ -17132,7 +17326,7 @@
             onGround: !!player.onGround,
             downed: !!player.downed,
             mega: (typeof mega !== 'undefined' && mega.active) ? 1 : 0,
-            jeepSeat: (currentScene && currentScene.jeep) ? currentScene.jeep.seatIndex : -1,
+            jeepIdx: getActiveJeepIdx(), jeepSeat: getActiveJeep() ? getActiveJeep().seatIndex : -1,
             heliSeat: (currentScene && currentScene.heli) ? currentScene.heli.seatIndex : -1,
             atvIdx: (currentScene && currentScene.atvs) ? currentScene.atvs.findIndex(a => a.seated) : -1,
             cloth: app.cloth,
@@ -17144,14 +17338,16 @@
           mpDrivenVehTimer += dt;
           if (mpDrivenVehTimer >= 0.055) {
             mpDrivenVehTimer = 0;
-            if (currentScene.jeep && currentScene.jeep.seatIndex === 0) {
-              const j = currentScene.jeep;
-              mpWsSend({
-                type: 'vehState', kind: 'jeep', idx: 0,
-                x: Number(j.x.toFixed(2)), y: Number(j.y.toFixed(2)), z: Number(j.z.toFixed(2)),
-                yaw: Number((j.yaw || 0).toFixed(3)), pitch: Number((j.bodyPitch || 0).toFixed(3)), roll: Number((j.bodyRoll || 0).toFixed(3)),
-                steerAngle: Number((j.steerAngle || 0).toFixed(3)), wheelSpin: Number((j.wheelSpin || 0).toFixed(2))
-              });
+            for (let ji = 0; ji < getJeeps(currentScene).length; ji++) {
+              const j = getJeeps(currentScene)[ji];
+              if (j && j.seatIndex === 0) {
+                mpWsSend({
+                  type: 'vehState', kind: 'jeep', idx: ji,
+                  x: Number(j.x.toFixed(2)), y: Number(j.y.toFixed(2)), z: Number(j.z.toFixed(2)),
+                  yaw: Number((j.yaw || 0).toFixed(3)), pitch: Number((j.bodyPitch || 0).toFixed(3)), roll: Number((j.bodyRoll || 0).toFixed(3)),
+                  steerAngle: Number((j.steerAngle || 0).toFixed(3)), wheelSpin: Number((j.wheelSpin || 0).toFixed(2))
+                });
+              }
             }
             if (currentScene.heli && currentScene.heli.seatIndex === 0) {
               const h = currentScene.heli;
@@ -17194,14 +17390,14 @@
             mpVehTimer = 0;
             const payload = { type: 'vehicles' };
             const dinosArr = currentScene.dinos || [];
-            if (currentScene.jeep) {
-              const j = currentScene.jeep;
-              payload.jeep = [
+            const _jsB = getJeeps(currentScene);
+            if (_jsB.length > 0) {
+              payload.jeeps = _jsB.map(j => [
                 Number(j.x.toFixed(2)), Number(j.y.toFixed(2)), Number(j.z.toFixed(2)),
                 Number((j.yaw || 0).toFixed(3)), Number((j.bodyPitch || 0).toFixed(3)), Number((j.bodyRoll || 0).toFixed(3)),
                 Number((j.steerAngle || 0).toFixed(3)), Number((j.wheelSpin || 0).toFixed(2))
-              ];
-              payload.jRope = j.ropeTarget ? dinosArr.indexOf(j.ropeTarget) : -1;
+              ]);
+              payload.jRopes = _jsB.map(j => j.ropeTarget ? dinosArr.indexOf(j.ropeTarget) : -1);
             }
             if (currentScene.heli) {
               const h = currentScene.heli;
