@@ -1528,6 +1528,7 @@
       </div>
     </div>
 
+    <div id="rc-race-hud" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:22;padding:6px 16px;border-radius:999px;background:rgba(12,24,36,0.86);border:2px solid #ffd54f;color:#fff8d6;font-size:14px;font-weight:900;letter-spacing:0.6px;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,0.35);font-variant-numeric:tabular-nums;"></div>
     <div id="hud-top">
       <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;">
         <div class="hud-pill" id="hud-status">
@@ -6626,8 +6627,8 @@
       boatObj.ammoBox = ammoBoxObj;
 
       // Boss Tracker Computer Console on the boat deck (opposite Ammo Box, facing north -Z!)
-      const trX = boatX - 5.6;
-      const trZ = boatZ + 2.0;
+      const trX = boatX - 10.6;
+      const trZ = boatZ - 25.8;
       const trDark   = [0.16, 0.20, 0.24];
       const trTrim   = [0.28, 0.34, 0.40];
       const trScreen = [0.18, 0.86, 0.98];
@@ -9562,6 +9563,7 @@
           window.__rcRex.controlling = false;
           window.__rcRex.ownerId = null;
           window.__rcRex.ownerSlot = 0;
+          if (typeof resetRcRace === 'function') resetRcRace();
           if (typeof window.mpBroadcastRcRex === 'function') window.mpBroadcastRcRex(false, 'release');
           return;
         }
@@ -11015,57 +11017,42 @@
         return b;
       }
 
-      function buildStartRing() {
+      function buildVerticalRing(colA, colB) {
         const b = new MeshBatch(textures.flatWhite);
-        const rIn = 1.42, rOut = 1.88, segs = 28;
-        const cWht = [0.98, 0.98, 0.98];
-        const cBlk = [0.14, 0.16, 0.20];
-        const cGold = [1.00, 0.86, 0.18];
-        const cRed  = [0.96, 0.26, 0.18];
-        // Flat checkered start-race ring on the floor (y = 0.03)
+        const cx = 0, cy = 1.15, cz = 0;
+        const rIn = 0.96, rOut = 1.24, hw = 0.12, segs = 24;
         for (let i = 0; i < segs; i++) {
           const a0 = (i / segs) * Math.PI * 2;
           const a1 = ((i + 1) / segs) * Math.PI * 2;
-          const col = (i % 2 === 0) ? cWht : cRed;
-          b.addQuad(
-            [Math.cos(a0) * rIn,  0.03, Math.sin(a0) * rIn],
-            [Math.cos(a0) * rOut, 0.03, Math.sin(a0) * rOut],
-            [Math.cos(a1) * rOut, 0.03, Math.sin(a1) * rOut],
-            [Math.cos(a1) * rIn,  0.03, Math.sin(a1) * rIn],
-            [0,0],[1,0],[1,1],[0,1], col, col, col, col
-          );
-          const innerCol = (i % 2 === 0) ? cGold : cBlk;
-          b.addQuad(
-            [Math.cos(a0) * (rIn - 0.14), 0.035, Math.sin(a0) * (rIn - 0.14)],
-            [Math.cos(a0) * rIn,          0.035, Math.sin(a0) * rIn],
-            [Math.cos(a1) * rIn,          0.035, Math.sin(a1) * rIn],
-            [Math.cos(a1) * (rIn - 0.14), 0.035, Math.sin(a1) * (rIn - 0.14)],
-            [0,0],[1,0],[1,1],[0,1], innerCol, innerCol, innerCol, innerCol
-          );
+          const x0i = Math.cos(a0) * rIn,  y0i = cy + Math.sin(a0) * rIn;
+          const x0o = Math.cos(a0) * rOut, y0o = cy + Math.sin(a0) * rOut;
+          const x1i = Math.cos(a1) * rIn,  y1i = cy + Math.sin(a1) * rIn;
+          const x1o = Math.cos(a1) * rOut, y1o = cy + Math.sin(a1) * rOut;
+          const col = (i % 2 === 0) ? colA : colB;
+          // Front & back vertical ring faces
+          b.addQuad([x0i, y0i,  hw], [x0o, y0o,  hw], [x1o, y1o,  hw], [x1i, y1i,  hw], [0,0],[1,0],[1,1],[0,1], col, col, col, col);
+          b.addQuad([x0o, y0o, -hw], [x0i, y0i, -hw], [x1i, y1i, -hw], [x1o, y1o, -hw], [0,0],[1,0],[1,1],[0,1], col, col, col, col);
+          // Outer & inner rim bands
+          b.addQuad([x0o, y0o, -hw], [x0o, y0o,  hw], [x1o, y1o,  hw], [x1o, y1o, -hw], [0,0],[1,0],[1,1],[0,1], col, col, col, col);
+          b.addQuad([x0i, y0i,  hw], [x0i, y0i, -hw], [x1i, y1i, -hw], [x1i, y1i,  hw], [0,0],[1,0],[1,1],[0,1], col, col, col, col);
         }
-        // Subtle glowing vertical start-race halo ring hovering above the pad
-        const hY0 = 0.55, hY1 = 0.72, hr = 1.65;
-        for (let i = 0; i < segs; i++) {
-          const a0 = (i / segs) * Math.PI * 2;
-          const a1 = ((i + 1) / segs) * Math.PI * 2;
-          const col = (i % 2 === 0) ? cGold : cRed;
-          b.addQuad(
-            [Math.cos(a0) * hr, hY0, Math.sin(a0) * hr],
-            [Math.cos(a1) * hr, hY0, Math.sin(a1) * hr],
-            [Math.cos(a1) * hr, hY1, Math.sin(a1) * hr],
-            [Math.cos(a0) * hr, hY1, Math.sin(a0) * hr],
-            [0,0],[1,0],[1,1],[0,1], col, col, col, col
-          );
-        }
+        // Grounded base pad feet on left/right so the vertical ring sits cleanly on the floor
+        b.addBox(-0.62, 0.04, 0, 0.36, 0.08, 0.36, colB, 1, 0.90);
+        b.addBox( 0.62, 0.04, 0, 0.36, 0.08, 0.36, colB, 1, 0.90);
         b.upload();
         return b;
       }
+      function buildStartRing() {
+        return buildVerticalRing([0.20, 0.96, 0.56], [1.00, 0.88, 0.18]); // Bright green & gold checkpoint gate
+      }
+      const finishRingMesh = buildVerticalRing([0.98, 0.24, 0.18], [0.98, 0.98, 0.98]); // Checkered red & white finish gate
 
       return {
         bodyMesh: buildBody(),
         frontWheel: buildWheel(0.24, 0.22),
         rearWheel: buildWheel(0.30, 0.28),
-        startRingMesh: buildStartRing()
+        startRingMesh: buildStartRing(),
+        finishRingMesh
       };
     })();
 
@@ -11079,7 +11066,12 @@
       roarTimer: 0,
       walkPhase: 0,
       moving: false,
-      netTimer: 0
+      netTimer: 0,
+      raceStage: 0, // 0=Start Ring, 1=Fireplace CP, 2=Hoop CP, 3=Finish Ring (back at Start!)
+      raceRunning: false,
+      raceTime: 0,
+      raceFinishText: '',
+      raceFinishTimer: 0
     };
     window.__rcRex = rcRex;
 
@@ -11135,6 +11127,49 @@
       return (fx * vx + fz * vz) > 0.35;
     }
 
+    function playRaceChime(isFinish = false) {
+      if (SFX.muted) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        const notes = isFinish ? [523, 659, 784, 1046] : [587, 880];
+        notes.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          const t0 = now + idx * 0.08;
+          osc.frequency.setValueAtTime(f, t0);
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(0.14, t0 + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t0); osc.stop(t0 + 0.26);
+        });
+        setTimeout(() => { ctx.close().catch(() => {}); }, 700);
+      } catch (_) {}
+    }
+
+    function getRcCheckpoints() {
+      const hx = (currentScene && currentScene.hoop) ? currentScene.hoop.rimX : 7.5;
+      const hz = (currentScene && currentScene.hoop) ? currentScene.hoop.rimZ : -9.5;
+      return [
+        { x: 6.2,   z: 8.4,  yaw: 0,               label: 'START' },
+        { x: -10.8, z: -0.9, yaw: Math.PI * 0.5,   label: 'CP 1/3' },
+        { x: hx,    z: hz,   yaw: 0,               label: 'CP 2/3' },
+        { x: 6.2,   z: 8.4,  yaw: 0,               label: 'FINISH' }
+      ];
+    }
+
+    function resetRcRace() {
+      rcRex.raceStage = 0;
+      rcRex.raceRunning = false;
+      rcRex.raceTime = 0;
+      rcRex.raceFinishText = '';
+      rcRex.raceFinishTimer = 0;
+      const hud = document.getElementById('rc-race-hud');
+      if (hud) hud.style.display = 'none';
+    }
+
     function updateRcRex(dt) {
       if (!currentScene || currentScene.id !== 'lobby') {
         if (rcRex.controlling) {
@@ -11143,7 +11178,54 @@
           rcRex.ownerSlot = 0;
           if (typeof window.mpBroadcastRcRex === 'function') window.mpBroadcastRcRex(false, 'release');
         }
+        resetRcRace();
         return;
+      }
+      const raceHud = document.getElementById('rc-race-hud');
+      if (!rcRex.controlling) {
+        if (rcRex.raceRunning || rcRex.raceStage !== 0 || rcRex.raceFinishTimer > 0) resetRcRace();
+      } else {
+        if (rcRex.raceRunning) rcRex.raceTime += dt;
+        if (rcRex.raceFinishTimer > 0) rcRex.raceFinishTimer = Math.max(0, rcRex.raceFinishTimer - dt);
+        const cps = getRcCheckpoints();
+        const curCp = cps[rcRex.raceStage] || cps[0];
+        if (Math.hypot(rcRex.x - curCp.x, rcRex.z - curCp.z) <= 1.55) {
+          if (rcRex.raceStage === 0) {
+            rcRex.raceRunning = true;
+            rcRex.raceTime = 0;
+            rcRex.raceFinishText = '';
+            rcRex.raceFinishTimer = 0;
+            rcRex.raceStage = 1;
+            playRaceChime(false);
+          } else if (rcRex.raceStage === 1) {
+            rcRex.raceStage = 2;
+            playRaceChime(false);
+          } else if (rcRex.raceStage === 2) {
+            rcRex.raceStage = 3;
+            playRaceChime(false);
+          } else if (rcRex.raceStage === 3) {
+            rcRex.raceRunning = false;
+            rcRex.raceFinishText = `FINISH! ${rcRex.raceTime.toFixed(2)}s`;
+            rcRex.raceFinishTimer = 5.0;
+            rcRex.raceStage = 0;
+            playRaceChime(true);
+          }
+        }
+        if (raceHud) {
+          if (rcRex.raceRunning) {
+            raceHud.textContent = `CP ${rcRex.raceStage}/3  •  ${rcRex.raceTime.toFixed(2)}s`;
+            raceHud.style.borderColor = '#52ff9a';
+            raceHud.style.display = 'block';
+          } else if (rcRex.raceFinishTimer > 0 && rcRex.raceFinishText) {
+            raceHud.textContent = rcRex.raceFinishText;
+            raceHud.style.borderColor = '#ffd54f';
+            raceHud.style.display = 'block';
+          } else {
+            raceHud.textContent = 'DRIVE THROUGH GREEN RING TO START';
+            raceHud.style.borderColor = '#ffd54f';
+            raceHud.style.display = 'block';
+          }
+        }
       }
       if (rcRex.roarTimer > 0) rcRex.roarTimer = Math.max(0, rcRex.roarTimer - dt);
       if (rcRex.controlling && isPlaying && !tabletOpen && !transitioning) {
@@ -12341,7 +12423,8 @@
           vrz: (Math.random() - 0.5) * 6.0,
           life: 6.0,
           hit: false,
-          onlyFallHit: true
+          onlyFallHit: true,
+          scale: 2.0
         };
         thrownRocks.push(rk);
         if (thrownRocks.length > 26) thrownRocks.shift();
@@ -12417,15 +12500,16 @@
           }
           if (hitAtv) { thrownRocks.splice(i, 1); continue; }
         }
-        if (canHit && Math.hypot(r.x - player.x, r.y - (player.y + 1.0), r.z - player.z) <= 1.65) {
+        const _rs = r.scale || 1.0;
+        if (canHit && Math.hypot(r.x - player.x, r.y - (player.y + 1.0), r.z - player.z) <= (1.65 * Math.min(1.85, 0.4 + _rs * 0.6))) {
           r.hit = true;
           applyPlayerDamage(25);
           thrownRocks.splice(i, 1);
           continue;
         }
         const gy = currentScene.groundHeight(r.x, r.z);
-        if (r.y <= gy + 0.45) {
-          r.y = gy + 0.45;
+        if (r.y <= gy + 0.45 * _rs) {
+          r.y = gy + 0.45 * _rs;
           r.vx *= 0.4; r.vz *= 0.4; r.vy = 0;
           r.vrx *= 0.3; r.vrz *= 0.3;
           if (r.onlyFallHit) r.hit = true;
@@ -14418,11 +14502,13 @@
         for (const [wx, wy, wz, wm] of [[-0.44, 0.24, 0.54, RcCarBuilder.frontWheel], [0.44, 0.24, 0.54, RcCarBuilder.frontWheel], [-0.48, 0.30, -0.44, RcCarBuilder.rearWheel], [0.48, 0.30, -0.44, RcCarBuilder.rearWheel]]) {
           drawBatch(wm, Mat4.multiply(carMat, Mat4.trs(wx, wy, wz, sp, 0, 0, 1.0)));
         }
-        // Glowing Start Race Ring near the blank back wall — visible ONLY while controlling the RC Car!
+        // Active vertical Checkpoint Ring — visible ONLY while controlling the RC Car (no collision, drive through!)
         if (rcRex.controlling && RcCarBuilder.startRingMesh) {
-          const pulse = 1.0 + Math.sin(worldTime * 3.8) * 0.05;
-          const hoverY = Math.sin(worldTime * 2.6) * 0.04;
-          drawBatch(RcCarBuilder.startRingMesh, Mat4.trs3(6.2, hoverY, 8.4, 0, worldTime * 0.6, 0, pulse, 1.0, pulse));
+          const cps = getRcCheckpoints();
+          const curCp = cps[rcRex.raceStage] || cps[0];
+          const pulse = 1.0 + Math.sin(worldTime * 4.0) * 0.04;
+          const ringMesh = (rcRex.raceStage === 3 && RcCarBuilder.finishRingMesh) ? RcCarBuilder.finishRingMesh : RcCarBuilder.startRingMesh;
+          drawBatch(ringMesh, Mat4.trs3(curCp.x, 0.0, curCp.z, 0, curCp.yaw, 0, pulse, pulse, pulse));
         }
         // While driving the RC Car POV camera, draw your own explorer standing still at the table!
         if (rcRex.controlling && typeof PlayerModel !== 'undefined') {
@@ -15464,7 +15550,7 @@
       // Pass 4D-3: Gray Medium-Sized Rock Projectiles (dug up & thrown by boss dinos!)
       if (thrownRocks.length > 0 && isMissionScene(currentScene)) {
         for (const r of thrownRocks) {
-          const rm = Mat4.trs(r.x, r.y, r.z, r.rx, r.ry, r.rz, 1.0);
+          const rm = Mat4.trs(r.x, r.y, r.z, r.rx, r.ry, r.rz, r.scale || 1.0);
           drawBatch(thrownRockMesh, rm);
         }
       }
@@ -15796,7 +15882,8 @@
         type: 'rockThrow',
         x: Number(rk.x.toFixed(2)), y: Number(rk.y.toFixed(2)), z: Number(rk.z.toFixed(2)),
         vx: Number(rk.vx.toFixed(2)), vy: Number(rk.vy.toFixed(2)), vz: Number(rk.vz.toFixed(2)),
-        fallOnly: rk.onlyFallHit ? 1 : 0
+        fallOnly: rk.onlyFallHit ? 1 : 0,
+        scale: Number((rk.scale || 1.0).toFixed(2))
       });
     }
     window.mpBroadcastRock = mpBroadcastRock;
@@ -16124,7 +16211,8 @@
           rx: 0, ry: 0, rz: 0,
           vrx: 5.2, vrz: 1.8,
           life: 6.0, hit: false,
-          onlyFallHit: !!data.fallOnly
+          onlyFallHit: !!data.fallOnly,
+          scale: Number(data.scale) || 1.0
         });
         if (thrownRocks.length > 26) thrownRocks.shift();
         return;
