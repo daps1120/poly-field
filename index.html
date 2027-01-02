@@ -9568,7 +9568,7 @@
         if (typeof canUseRcTable === 'function' && canUseRcTable()) {
           const myKey = window.__mpMyId || 'local';
           if (window.__rcRex.ownerId && window.__rcRex.ownerId !== myKey) {
-            if (typeof showGameToast === 'function') showGameToast(`RC T-Rex is in use by P${window.__rcRex.ownerSlot || '?'}!`);
+            if (typeof showGameToast === 'function') showGameToast(`RC Car is in use by P${window.__rcRex.ownerSlot || '?'}!`);
             return;
           }
           window.__rcRex.controlling = true;
@@ -9772,7 +9772,8 @@
       // Check terrain slope steepness so players slide down steep mountain faces instead of walking up them
       let onSteepSlope = false;
       let slopeDHX = 0, slopeDHZ = 0, slopeNy = 1.0;
-      if (currentScene.hasSky && player.onGround && !player.inWater) {
+      const _onBoatDeck = !!(currentScene.boat && currentScene.boat.isOnBoat(player.x, player.z));
+      if (currentScene.hasSky && player.onGround && !player.inWater && !_onBoatDeck) {
         const eps = 0.9;
         const hL = currentScene.groundHeight(player.x - eps, player.z);
         const hR = currentScene.groundHeight(player.x + eps, player.z);
@@ -10938,7 +10939,90 @@
       return best;
     }
 
-    // Lobby RC Toy T-Rex Mini-Game state
+    // Low-Poly RC Toy Race Car / Buggy (yellow body, red-orange trim & wing, white dish wheels, curved antenna!)
+    const RcCarBuilder = (() => {
+      const yellow  = [1.00, 0.90, 0.16];
+      const yellowD = [0.88, 0.74, 0.10];
+      const red     = [0.95, 0.24, 0.16];
+      const orange  = [1.00, 0.36, 0.14];
+      const winBlk  = [0.10, 0.12, 0.16];
+      const tireBlk = [0.10, 0.11, 0.13];
+      const treadBk = [0.16, 0.17, 0.20];
+      const rimWht  = [0.96, 0.97, 0.98];
+      const antBlk  = [0.15, 0.16, 0.19];
+
+      function buildBody() {
+        const b = new MeshBatch(textures.flatWhite);
+        // Forward is +Z so it aligns identically with the existing RC yaw/camera!
+        // Red-orange low chassis & curved nose bumper
+        b.addBox(0, 0.20,  0.00, 0.76, 0.16, 1.38, red, 1, 0.82);
+        b.addBox(0, 0.18,  0.76, 0.52, 0.13, 0.28, orange, 1, 0.85);
+        b.addBox(0, 0.26,  0.66, 0.58, 0.08, 0.30, red, 1, 0.86);
+        // Bright yellow sculpted buggy body & sloping hood
+        b.addBox(0, 0.34,  0.08, 0.72, 0.20, 1.04, yellow, 1, 0.86);
+        b.addBox(0, 0.32,  0.58, 0.52, 0.14, 0.34, yellow, 1, 0.88);
+        // Yellow rounded buggy cab / roof
+        b.addBox(0, 0.52, -0.06, 0.62, 0.24, 0.66, yellow, 1, 0.90);
+        b.addBox(0, 0.63, -0.08, 0.54, 0.08, 0.48, yellowD, 1, 0.92);
+        // Tinted dark front windshield & side windows
+        b.addBox(0, 0.52,  0.29, 0.50, 0.18, 0.06, winBlk, 1, 0.95);
+        b.addBox(-0.32, 0.52, -0.06, 0.04, 0.15, 0.44, winBlk, 1, 0.95);
+        b.addBox( 0.32, 0.52, -0.06, 0.04, 0.15, 0.44, winBlk, 1, 0.95);
+        // Rear black wing struts
+        b.addBox(-0.20, 0.50, -0.58, 0.07, 0.34, 0.10, antBlk, 1, 0.84);
+        b.addBox( 0.20, 0.50, -0.58, 0.07, 0.34, 0.10, antBlk, 1, 0.84);
+        // Big bold red-orange rear spoiler / wing with vertical side endplates!
+        b.addBox(0, 0.70, -0.66, 0.96, 0.07, 0.36, orange, 1, 0.92);
+        b.addBox(-0.49, 0.68, -0.66, 0.05, 0.30, 0.42, red, 1, 0.90);
+        b.addBox( 0.49, 0.68, -0.66, 0.05, 0.30, 0.42, red, 1, 0.90);
+        // Tall curved black RC antenna + bright orange tip cap!
+        b.addBox(0.18, 0.66, -0.38, 0.045, 0.34, 0.045, antBlk, 1, 0.88);
+        b.addBox(0.18, 0.98, -0.44, 0.042, 0.32, 0.042, antBlk, 1, 0.90);
+        b.addBox(0.18, 1.24, -0.54, 0.038, 0.28, 0.038, antBlk, 1, 0.92);
+        b.addBox(0.18, 1.40, -0.60, 0.11, 0.16, 0.11, orange, 1, 0.98);
+        b.upload();
+        return b;
+      }
+
+      function buildWheel(radius, width) {
+        const b = new MeshBatch(textures.flatWhite);
+        const hw = width * 0.5, sides = 12;
+        for (let i = 0; i < sides; i++) {
+          const a0 = (i / sides) * Math.PI * 2;
+          const a1 = ((i + 1) / sides) * Math.PI * 2;
+          const y0 = Math.cos(a0) * radius, z0 = Math.sin(a0) * radius;
+          const y1 = Math.cos(a1) * radius, z1 = Math.sin(a1) * radius;
+          const shade = (i % 2 === 0) ? tireBlk : treadBk;
+          b.addQuad([-hw, y0, z0], [hw, y0, z0], [hw, y1, z1], [-hw, y1, z1], [0,0],[1,0],[1,1],[0,1], shade, shade, shade, shade);
+          b.addTri([-hw, 0, 0], [-hw, y1, z1], [-hw, y0, z0], [0.5,0.5],[1,0],[0,1], tireBlk, tireBlk, tireBlk);
+          b.addTri([ hw, 0, 0], [ hw, y0, z0], [ hw, y1, z1], [0.5,0.5],[1,0],[0,1], tireBlk, tireBlk, tireBlk);
+        }
+        // Bright white solid dish rim + black center lug nut (just like the reference buggy!)
+        const rr = radius * 0.66, hx = hw + 0.012, cr = radius * 0.22, hx2 = hx + 0.01;
+        for (let i = 0; i < sides; i++) {
+          const a0 = (i / sides) * Math.PI * 2;
+          const a1 = ((i + 1) / sides) * Math.PI * 2;
+          const y0 = Math.cos(a0) * rr, z0 = Math.sin(a0) * rr;
+          const y1 = Math.cos(a1) * rr, z1 = Math.sin(a1) * rr;
+          b.addTri([-hx, 0, 0], [-hx, y1, z1], [-hx, y0, z0], [0.5,0.5],[1,0],[0,1], rimWht, rimWht, rimWht);
+          b.addTri([ hx, 0, 0], [ hx, y0, z0], [ hx, y1, z1], [0.5,0.5],[1,0],[0,1], rimWht, rimWht, rimWht);
+          const cy0 = Math.cos(a0) * cr, cz0 = Math.sin(a0) * cr;
+          const cy1 = Math.cos(a1) * cr, cz1 = Math.sin(a1) * cr;
+          b.addTri([-hx2, 0, 0], [-hx2, cy1, cz1], [-hx2, cy0, cz0], [0.5,0.5],[1,0],[0,1], tireBlk, tireBlk, tireBlk);
+          b.addTri([ hx2, 0, 0], [ hx2, cy0, cz0], [ hx2, cy1, cz1], [0.5,0.5],[1,0],[0,1], tireBlk, tireBlk, tireBlk);
+        }
+        b.upload();
+        return b;
+      }
+
+      return {
+        bodyMesh: buildBody(),
+        frontWheel: buildWheel(0.24, 0.22),
+        rearWheel: buildWheel(0.30, 0.28)
+      };
+    })();
+
+    // Lobby RC Toy Race Car Mini-Game state
     const rcRex = {
       x: 9.0, z: 5.2, yaw: -Math.PI * 0.5,
       tx: 9.0, tz: 5.2, tyaw: -Math.PI * 0.5,
@@ -10957,46 +11041,31 @@
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         const now = ctx.currentTime;
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-        osc1.type = 'sawtooth';
-        osc2.type = 'square';
-        osc1.frequency.setValueAtTime(165, now);
-        osc1.frequency.exponentialRampToValueAtTime(118, now + 0.18);
-        osc1.frequency.exponentialRampToValueAtTime(78, now + 0.95);
-        osc2.frequency.setValueAtTime(84, now);
-        osc2.frequency.exponentialRampToValueAtTime(52, now + 0.95);
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(520, now);
-        filter.frequency.exponentialRampToValueAtTime(260, now + 0.95);
-        filter.Q.value = 1.6;
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.24, now + 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.16, now + 0.55);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
-        osc1.connect(filter); osc2.connect(filter);
-        filter.connect(gain); gain.connect(ctx.destination);
-        osc1.start(now); osc2.start(now);
-        osc1.stop(now + 1.08); osc2.stop(now + 1.08);
-        const bufLen = Math.floor(ctx.sampleRate * 0.95);
-        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < bufLen; i++) ch[i] = (Math.random() * 2 - 1);
-        const noise = ctx.createBufferSource();
-        noise.buffer = buf;
-        const nFilt = ctx.createBiquadFilter();
-        nFilt.type = 'lowpass';
-        nFilt.frequency.setValueAtTime(780, now);
-        nFilt.frequency.exponentialRampToValueAtTime(240, now + 0.9);
-        const nGain = ctx.createGain();
-        nGain.gain.setValueAtTime(0.001, now);
-        nGain.gain.linearRampToValueAtTime(0.12, now + 0.10);
-        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
-        noise.connect(nFilt); nFilt.connect(nGain); nGain.connect(ctx.destination);
-        noise.start(now); noise.stop(now + 0.96);
-        setTimeout(() => { ctx.close().catch(() => {}); }, 1300);
+        // Fun playful RC Race Car "beep-beep!" horn + quick zippy rev
+        for (const t0 of [0.0, 0.14]) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(520, now + t0);
+          osc.frequency.setValueAtTime(660, now + t0 + 0.04);
+          g.gain.setValueAtTime(0.001, now + t0);
+          g.gain.linearRampToValueAtTime(0.10, now + t0 + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, now + t0 + 0.10);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now + t0); osc.stop(now + t0 + 0.11);
+        }
+        const rev = ctx.createOscillator();
+        const rg = ctx.createGain();
+        rev.type = 'sawtooth';
+        rev.frequency.setValueAtTime(140, now + 0.02);
+        rev.frequency.exponentialRampToValueAtTime(340, now + 0.28);
+        rev.frequency.exponentialRampToValueAtTime(180, now + 0.45);
+        rg.gain.setValueAtTime(0.001, now + 0.02);
+        rg.gain.linearRampToValueAtTime(0.07, now + 0.06);
+        rg.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+        rev.connect(rg); rg.connect(ctx.destination);
+        rev.start(now + 0.02); rev.stop(now + 0.48);
+        setTimeout(() => { ctx.close().catch(() => {}); }, 650);
       } catch (_) {}
     }
 
@@ -11034,7 +11103,7 @@
         const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
         const turn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
         rcRex.yaw += turn * 2.6 * dt;
-        const spd = 4.6;
+        const spd = rcRex.roarTimer > 0.35 ? 9.2 : 6.4;
         if (fwd !== 0) {
           rcRex.x += Math.sin(rcRex.yaw) * fwd * spd * dt;
           rcRex.z += Math.cos(rcRex.yaw) * fwd * spd * dt;
@@ -13913,15 +13982,15 @@
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
         } else if (nextPrompt === 'rcRexActive') {
-          interactPrompt.innerHTML = 'RC T-Rex &bull; <span class="keycap">WASD</span> Drive &bull; Click Roar &bull; <span class="keycap">E</span> Exit';
+          interactPrompt.innerHTML = 'RC Car &bull; <span class="keycap">WASD</span> Drive &bull; Click Boost/Horn &bull; <span class="keycap">E</span> Exit';
           interactPrompt.classList.add('visible');
           crosshair.classList.remove('targeting');
         } else if (nextPrompt === 'rcRex') {
           const myKey = window.__mpMyId || 'local';
           const busy = window.__rcRex && window.__rcRex.ownerId && window.__rcRex.ownerId !== myKey;
           interactPrompt.innerHTML = busy
-            ? `RC T-Rex in use by P${window.__rcRex.ownerSlot || '?'}`
-            : '<span class="keycap">E</span> Control RC T-Rex';
+            ? `RC Car in use by P${window.__rcRex.ownerSlot || '?'}`
+            : '<span class="keycap">E</span> Control RC Car';
           interactPrompt.classList.add('visible');
           crosshair.classList.toggle('targeting', !busy);
         } else if (nextPrompt === 'trophy') {
@@ -14246,16 +14315,16 @@
         if (!window.__titleActive && typeof drawRemotePlayers === 'function') {
           drawRemotePlayers(0);
         }
-        // Also reflect the RC Toy T-Rex inside the mirror for everyone!
-        if (currentScene.id === 'lobby' && window.__rcRex && typeof sharedDinoMeshes !== 'undefined' && sharedDinoMeshes.trex) {
+        // Also reflect the RC Toy Race Car inside the mirror for everyone!
+        if (currentScene.id === 'lobby' && window.__rcRex && typeof RcCarBuilder !== 'undefined') {
           const rrM = window.__rcRex;
-          const bobM = rrM.moving ? Math.abs(Math.sin(rrM.walkPhase)) * 0.09 : Math.sin(worldTime * 2.0) * 0.015;
-          const rTiltM = rrM.roarTimer > 0 ? (-0.36 * Math.sin((rrM.roarTimer / 0.95) * Math.PI)) : 0;
-          const rShakeM = rrM.roarTimer > 0 ? Math.sin(worldTime * 48.0) * 0.08 : 0;
-          const walkWobM = rrM.moving ? Math.sin(rrM.walkPhase) * 0.08 : 0;
-          const toyScaleM = 0.26 + (rrM.roarTimer > 0 ? Math.sin((rrM.roarTimer / 0.95) * Math.PI) * 0.03 : 0);
-          const tMatM = Mat4.trs(rrM.x, bobM, rrM.z, rTiltM, rrM.yaw + rShakeM, walkWobM, toyScaleM);
-          for (const p of sharedDinoMeshes.trex.parts) drawBatch(p.batch, tMatM);
+          const boostHopM = rrM.roarTimer > 0 ? Math.abs(Math.sin((rrM.roarTimer / 0.95) * Math.PI)) * 0.14 : 0;
+          const carMatM = Mat4.trs(rrM.x, boostHopM, rrM.z, rrM.roarTimer > 0.35 ? -0.10 : 0, rrM.yaw, 0, 1.0);
+          drawBatch(RcCarBuilder.bodyMesh, carMatM);
+          const spM = rrM.walkPhase * 1.1;
+          for (const [wx, wy, wz, wm] of [[-0.44, 0.24, 0.54, RcCarBuilder.frontWheel], [0.44, 0.24, 0.54, RcCarBuilder.frontWheel], [-0.48, 0.30, -0.44, RcCarBuilder.rearWheel], [0.48, 0.30, -0.44, RcCarBuilder.rearWheel]]) {
+            drawBatch(wm, Mat4.multiply(carMatM, Mat4.trs(wx, wy, wz, spM, 0, 0, 1.0)));
+          }
         }
 
         // Reflected basketball & reset button inside mirror
@@ -14293,17 +14362,16 @@
         gl.disable(gl.BLEND);
       }
 
-      // Pass 4-0: Tiny Low-Poly RC Toy T-Rex in the Cabin Lobby!
-      if (currentScene.id === 'lobby' && typeof sharedDinoMeshes !== 'undefined' && sharedDinoMeshes.trex) {
-        const rx = rcRex.x, rz = rcRex.z;
-        const bob = rcRex.moving ? Math.abs(Math.sin(rcRex.walkPhase)) * 0.09 : Math.sin(worldTime * 2.0) * 0.015;
-        const rTilt = rcRex.roarTimer > 0 ? (-0.36 * Math.sin((rcRex.roarTimer / 0.95) * Math.PI)) : 0;
-        const rShake = rcRex.roarTimer > 0 ? Math.sin(worldTime * 48.0) * 0.08 : 0;
-        const walkWobble = rcRex.moving ? Math.sin(rcRex.walkPhase) * 0.08 : 0;
-        const toyScale = 0.26 + (rcRex.roarTimer > 0 ? Math.sin((rcRex.roarTimer / 0.95) * Math.PI) * 0.03 : 0);
-        const tMat = Mat4.trs(rx, bob, rz, rTilt, rcRex.yaw + rShake, walkWobble, toyScale);
-        for (const p of sharedDinoMeshes.trex.parts) drawBatch(p.batch, tMat);
-        // While driving the toy T-Rex POV camera, draw your own explorer standing still at the table!
+      // Pass 4-0: Low-Poly RC Toy Race Car / Buggy in the Cabin Lobby!
+      if (currentScene.id === 'lobby' && typeof RcCarBuilder !== 'undefined') {
+        const boostHop = rcRex.roarTimer > 0 ? Math.abs(Math.sin((rcRex.roarTimer / 0.95) * Math.PI)) * 0.14 : 0;
+        const carMat = Mat4.trs(rcRex.x, boostHop, rcRex.z, rcRex.roarTimer > 0.35 ? -0.10 : 0, rcRex.yaw, 0, 1.0);
+        drawBatch(RcCarBuilder.bodyMesh, carMat);
+        const sp = rcRex.walkPhase * 1.1;
+        for (const [wx, wy, wz, wm] of [[-0.44, 0.24, 0.54, RcCarBuilder.frontWheel], [0.44, 0.24, 0.54, RcCarBuilder.frontWheel], [-0.48, 0.30, -0.44, RcCarBuilder.rearWheel], [0.48, 0.30, -0.44, RcCarBuilder.rearWheel]]) {
+          drawBatch(wm, Mat4.multiply(carMat, Mat4.trs(wx, wy, wz, sp, 0, 0, 1.0)));
+        }
+        // While driving the RC Car POV camera, draw your own explorer standing still at the table!
         if (rcRex.controlling && typeof PlayerModel !== 'undefined') {
           PlayerModel.draw(player.x, player.y, player.z, player.yaw, player.pitch, 0, 0, true, false);
         }
