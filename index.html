@@ -6535,22 +6535,50 @@
         }
       }
 
-      // 7B. Southernmost Island Shore + Big Low-Poly Expedition Boat (matching reference image!)
+      // 7B. Southernmost Island Shore + Big Low-Poly Expedition Boat
+      // Pick the center of the widest contiguous dry shoreline (never averages two peninsulas into deep water!)
       let boatX = 0, boatShoreZ = 420;
-      for (let gz = TERRAIN_HALF - 40; gz >= -TERRAIN_HALF + 40; gz -= 12) {
-        let found = false;
-        let sumX = 0, cnt = 0;
-        for (let gx = -520; gx <= 520; gx += 16) {
-          if (sampleNormHeight(gx, gz) >= TERRAIN_BANDS.WATER + 0.01) {
-            sumX += gx; cnt++;
+      let foundSouthShore = false;
+      for (let gz = TERRAIN_HALF - 40; gz >= -TERRAIN_HALF + 40; gz -= 10) {
+        let bestRunStart = null, bestRunLen = 0;
+        let curStart = null, curLen = 0;
+        for (let gx = -640; gx <= 640; gx += 12) {
+          const isDryShore = sampleNormHeight(gx, gz) >= TERRAIN_BANDS.WATER + 0.02 &&
+                             sampleNormHeight(gx, gz - 14) >= TERRAIN_BANDS.WATER + 0.02;
+          if (isDryShore) {
+            if (curStart === null) { curStart = gx; curLen = 1; } else curLen++;
+            if (curLen > bestRunLen) { bestRunLen = curLen; bestRunStart = curStart; }
+          } else {
+            curStart = null; curLen = 0;
           }
         }
-        if (cnt > 0) {
-          boatX = Math.round(sumX / cnt);
+        if (bestRunLen >= 3) {
+          boatX = Math.round(bestRunStart + ((bestRunLen - 1) * 12) * 0.5);
           boatShoreZ = gz;
-          found = true;
+          foundSouthShore = true;
+          break;
         }
-        if (found) break;
+      }
+      // Fallback: pick the single highest dry point along the southern edge
+      if (!foundSouthShore) {
+        let bestH = -1;
+        for (let gz = TERRAIN_HALF - 40; gz >= -TERRAIN_HALF + 40; gz -= 16) {
+          for (let gx = -560; gx <= 560; gx += 20) {
+            const h = sampleNormHeight(gx, gz);
+            if (h > bestH && h >= TERRAIN_BANDS.WATER + 0.01) {
+              bestH = h; boatX = gx; boatShoreZ = gz;
+            }
+          }
+          if (bestH >= TERRAIN_BANDS.WATER + 0.01) break;
+        }
+      }
+      // Guarantee ramp end sits right at dry shore (push north onto land if needed)
+      while (boatShoreZ > 0 && (
+        sampleNormHeight(boatX, boatShoreZ - 22) < TERRAIN_BANDS.WATER + 0.01 ||
+        sampleNormHeight(boatX - 6, boatShoreZ - 22) < TERRAIN_BANDS.WATER ||
+        sampleNormHeight(boatX + 6, boatShoreZ - 22) < TERRAIN_BANDS.WATER
+      )) {
+        boatShoreZ -= 8;
       }
 
       const boatZ = boatShoreZ + 18.0;
@@ -6715,22 +6743,47 @@
           return -999;
         }
       };
-      // 7C. Smaller Northernmost Island Shore Boat — Helicopter Only! (no cabin, no exit, no tablets)
+      // 7C. Smaller Northernmost Island Shore Boat — Helicopter Only! (widest contiguous dry shore)
       let northBoatX = 0, northShoreZ = -420;
-      for (let gz = -TERRAIN_HALF + 40; gz <= TERRAIN_HALF - 40; gz += 12) {
-        let found = false;
-        let sumX = 0, cnt = 0;
-        for (let gx = -520; gx <= 520; gx += 16) {
-          if (sampleNormHeight(gx, gz) >= TERRAIN_BANDS.WATER + 0.01) {
-            sumX += gx; cnt++;
+      let foundNorthShore = false;
+      for (let gz = -TERRAIN_HALF + 40; gz <= TERRAIN_HALF - 40; gz += 10) {
+        let bestRunStart = null, bestRunLen = 0;
+        let curStart = null, curLen = 0;
+        for (let gx = -640; gx <= 640; gx += 12) {
+          const isDryShore = sampleNormHeight(gx, gz) >= TERRAIN_BANDS.WATER + 0.02 &&
+                             sampleNormHeight(gx, gz + 14) >= TERRAIN_BANDS.WATER + 0.02;
+          if (isDryShore) {
+            if (curStart === null) { curStart = gx; curLen = 1; } else curLen++;
+            if (curLen > bestRunLen) { bestRunLen = curLen; bestRunStart = curStart; }
+          } else {
+            curStart = null; curLen = 0;
           }
         }
-        if (cnt > 0) {
-          northBoatX = Math.round(sumX / cnt);
+        if (bestRunLen >= 3) {
+          northBoatX = Math.round(bestRunStart + ((bestRunLen - 1) * 12) * 0.5);
           northShoreZ = gz;
-          found = true;
+          foundNorthShore = true;
+          break;
         }
-        if (found) break;
+      }
+      if (!foundNorthShore) {
+        let bestH = -1;
+        for (let gz = -TERRAIN_HALF + 40; gz <= TERRAIN_HALF - 40; gz += 16) {
+          for (let gx = -560; gx <= 560; gx += 20) {
+            const h = sampleNormHeight(gx, gz);
+            if (h > bestH && h >= TERRAIN_BANDS.WATER + 0.01) {
+              bestH = h; northBoatX = gx; northShoreZ = gz;
+            }
+          }
+          if (bestH >= TERRAIN_BANDS.WATER + 0.01) break;
+        }
+      }
+      while (northShoreZ < 0 && (
+        sampleNormHeight(northBoatX, northShoreZ + 22) < TERRAIN_BANDS.WATER + 0.01 ||
+        sampleNormHeight(northBoatX - 5, northShoreZ + 22) < TERRAIN_BANDS.WATER ||
+        sampleNormHeight(northBoatX + 5, northShoreZ + 22) < TERRAIN_BANDS.WATER
+      )) {
+        northShoreZ += 8;
       }
       const northBoatZ = northShoreZ - 14.0;
       const northHalfW = 9.0;  // 18m wide helipad barge
@@ -7227,7 +7280,14 @@
         worldTrees,
         berries: canyonBerries,
         isInRiver: (x, z) => isCanyon && Math.hypot(x / TERRAIN_HALF, z / TERRAIN_HALF) < 0.80 && riverDist(x, z) < 128.0,
-        isDarkWater: (x, z) => (boatObj.isOnBoat(x, z) || northBoatObj.isOnBoat(x, z)) ? false : isDarkWaterAt(x, z),
+        isDarkWater: (x, z) => {
+          if (boatObj.isOnBoat(x, z) || northBoatObj.isOnBoat(x, z)) return false;
+          // Safe shallow apron around South Boat boarding ramp & capture zone
+          if (Math.abs(x - boatObj.x) <= boatObj.halfW + 10 && z >= boatObj.rampEndZ - 32 && z <= boatObj.z + boatObj.halfL + 4) return false;
+          // Safe shallow apron around North Boat boarding ramp
+          if (Math.abs(x - northBoatObj.x) <= northBoatObj.halfW + 8 && z >= northBoatObj.z - northBoatObj.halfL - 4 && z <= northBoatObj.rampEndZ + 24) return false;
+          return isDarkWaterAt(x, z);
+        },
         boat: boatObj,
         northBoat: northBoatObj,
         jeeps: (() => {
