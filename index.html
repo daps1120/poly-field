@@ -1659,9 +1659,9 @@
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
                   <div>
                     <div style="font-size:12px;font-weight:700;color:#eaf4ff;">LV. 2 Safari Jeep</div>
-                    <div style="font-size:10px;font-weight:800;color:#ffe46b;">$400</div>
+                    <div style="font-size:10px;font-weight:800;color:#78f08a;">FREE</div>
                   </div>
-                  <button type="button" id="toggle-bring-car" style="min-width:52px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);background:rgba(20,30,40,0.65);color:#9fb6c9;font-weight:800;font-size:11px;cursor:pointer;">NO</button>
+                  <button type="button" id="toggle-bring-car" style="min-width:52px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);background:rgba(20,30,40,0.65);color:#9fb6c9;font-weight:800;font-size:11px;cursor:pointer;">YES</button>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:10px;background:rgba(16,30,44,0.48);border:1px dashed rgba(255,228,94,0.35);opacity:0.78;">
                   <div>
@@ -1680,7 +1680,7 @@
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:10px;background:rgba(16,30,44,0.78);border:1px solid rgba(255,255,255,0.14);">
                   <div>
                     <div style="font-size:12px;font-weight:700;color:#eaf4ff;">Map iPad</div>
-                    <div style="font-size:10px;font-weight:800;color:#ffe46b;">$400</div>
+                    <div style="font-size:10px;font-weight:800;color:#ffe46b;">$100</div>
                   </div>
                   <button type="button" id="toggle-bring-ipad" style="min-width:52px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);background:rgba(20,30,40,0.65);color:#9fb6c9;font-weight:800;font-size:11px;cursor:pointer;">NO</button>
                 </div>
@@ -4364,7 +4364,7 @@
     // =========================================================================
     // 6A-4. LOW-POLY 4-SEAT SAFARI JEEP + SWIVELING ROPE LAUNCHER TURRET
     // =========================================================================
-    window.__missionLoadout = { weapon: 1, atvCount: 1, bringCar: false, bringHeli: false, bringAmmo: false, bringIpad: false };
+    window.__missionLoadout = { weapon: 1, atvCount: 1, bringCar: true, bringHeli: false, bringAmmo: false, bringIpad: false };
 
     const JeepBuilder = (() => {
       const olive    = [0.33, 0.38, 0.24];
@@ -8484,6 +8484,7 @@
       if (Array.isArray(flyingTrees)) flyingTrees.length = 0;
       if (Array.isArray(thrownRocks)) thrownRocks.length = 0;
       if (Array.isArray(waterBalls)) waterBalls.length = 0;
+      if (Array.isArray(bossProjectiles)) bossProjectiles.length = 0;
       adsHeld = false;
       wheelHoldTime = 0;
       for (const k in keys) keys[k] = false;
@@ -8813,9 +8814,9 @@
     }
 
     const LOADOUT_WEAPON_COSTS = { 1: 0, 2: 400, 3: 1000, 4: 5000 };
-    const LOADOUT_JEEP_COST = 400;
+    const LOADOUT_JEEP_COST = 0;
     const LOADOUT_HELI_COST = 1000;
-    const LOADOUT_IPAD_COST = 400;
+    const LOADOUT_IPAD_COST = 100;
     const loadoutErrorEl = document.getElementById('loadout-error');
 
     function getLoadoutCost() {
@@ -11617,7 +11618,7 @@
       const dist = Math.hypot(dx, dy, dz) || 1;
       const g = 18.0;
       const flightTime = Math.max(0.65, Math.min(2.6, dist / 34.0));
-      thrownRocks.push({
+      const rk = {
         x: sx, y: sy, z: sz,
         vx: dx / flightTime,
         vy: (dy + 0.5 * g * flightTime * flightTime) / flightTime,
@@ -11627,8 +11628,124 @@
         vrz: (Math.random() - 0.5) * 5.0,
         life: 6.0,
         hit: false
-      });
+      };
+      thrownRocks.push(rk);
       if (thrownRocks.length > 16) thrownRocks.shift();
+      if (typeof window.mpBroadcastRock === 'function') window.mpBroadcastRock(rk);
+    }
+
+    // Glowing neon-green Acid Spit projectile for #7 Iguanodon (Level 2 boss!)
+    const acidSpitMesh = (() => {
+      const b = new MeshBatch(textures.flatWhite);
+      const c1 = [0.42, 1.00, 0.16];
+      const c2 = [0.80, 1.00, 0.35];
+      b.addBox(0, 0, 0, 0.85, 0.85, 1.15, c1, 1, 0.96);
+      b.addBox(0, 0, 0, 0.55, 0.55, 1.45, c2, 1, 0.99);
+      b.addBox(0.28, 0.22, -0.20, 0.38, 0.38, 0.45, c2, 1, 0.95);
+      b.upload();
+      return b;
+    })();
+    // Glowing red-orange Horn Laser bolt for #4 Triceratops (Level 2 boss!)
+    const hornLaserMesh = (() => {
+      const b = new MeshBatch(textures.flatWhite);
+      const outer = [1.00, 0.22, 0.12];
+      const core  = [1.00, 0.92, 0.45];
+      b.addBox(0, 0, 0, 0.26, 0.26, 3.60, outer, 1, 1.0);
+      b.addBox(0, 0, 0, 0.12, 0.12, 3.80, core,  1, 1.0);
+      b.upload();
+      return b;
+    })();
+    const bossProjectiles = [];
+
+    function spawnBossProjectile(p, fromNet = false) {
+      bossProjectiles.push(p);
+      if (bossProjectiles.length > 28) bossProjectiles.shift();
+      if (!fromNet && typeof window.mpBroadcastBossProj === 'function') {
+        window.mpBroadcastBossProj(p);
+      }
+    }
+    window.spawnBossProjectile = spawnBossProjectile;
+
+    function launchAcidSpit(d, targetPos) {
+      if (!targetPos || !isMissionScene(currentScene)) return;
+      const yaw = d.yaw || 0;
+      const sx = d.x + Math.sin(yaw) * ((d.colR || 1.8) * 0.95);
+      const sy = d.y + Math.max(1.8, (d.colH || 3.2) * 0.78);
+      const sz = d.z + Math.cos(yaw) * ((d.colR || 1.8) * 0.95);
+      const tx = targetPos.x, ty = (targetPos.y !== undefined ? targetPos.y : 0) + 1.15, tz = targetPos.z;
+      const dx = tx - sx, dy = ty - sy, dz = tz - sz;
+      const dist = Math.hypot(dx, dy, dz) || 1;
+      const g = 14.0;
+      const flight = Math.max(0.45, Math.min(2.1, dist / 38.0));
+      spawnBossProjectile({
+        kind: 'acid',
+        x: sx, y: sy, z: sz,
+        vx: dx / flight,
+        vy: (dy + 0.5 * g * flight * flight) / flight,
+        vz: dz / flight,
+        yaw: Math.atan2(dx, dz),
+        pitch: 0,
+        rot: 0,
+        life: 5.0
+      }, false);
+    }
+
+    function launchHornLasers(d, targetPos) {
+      if (!targetPos || !isMissionScene(currentScene)) return;
+      const yaw = d.yaw || 0;
+      const fx = Math.sin(yaw), fz = Math.cos(yaw);
+      const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+      const sc = d.scale || 3.0;
+      const baseX = d.x + fx * (sc * 1.15);
+      const baseY = d.y + Math.max(2.0, (d.colH || 4.0) * 0.68);
+      const baseZ = d.z + fz * (sc * 1.15);
+      const tx = targetPos.x, ty = (targetPos.y !== undefined ? targetPos.y : 0) + 1.2, tz = targetPos.z;
+      const spd = 62.0;
+      for (const side of [-0.55 * sc * 0.5, 0.55 * sc * 0.5]) {
+        const sx = baseX + rx * side;
+        const sz = baseZ + rz * side;
+        const dx = tx - sx, dy = ty - baseY, dz = tz - sz;
+        const dist = Math.hypot(dx, dy, dz) || 1;
+        spawnBossProjectile({
+          kind: 'laser',
+          x: sx, y: baseY, z: sz,
+          vx: (dx / dist) * spd,
+          vy: (dy / dist) * spd,
+          vz: (dz / dist) * spd,
+          yaw: Math.atan2(dx, dz),
+          pitch: -Math.asin(Math.max(-1, Math.min(1, dy / dist))),
+          rot: 0,
+          life: 3.5
+        }, false);
+      }
+    }
+
+    function updateBossProjectiles(dt) {
+      for (let i = bossProjectiles.length - 1; i >= 0; i--) {
+        const p = bossProjectiles[i];
+        p.life -= dt;
+        if (p.life <= 0) { bossProjectiles.splice(i, 1); continue; }
+        if (p.kind === 'acid') {
+          p.vy -= 14.0 * dt;
+          p.rot = (p.rot || 0) + dt * 8.0;
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        const hitRad = p.kind === 'laser' ? 1.85 : 2.15;
+        const dmg = p.kind === 'laser' ? 22 : 20;
+        // Hit local player directly
+        if (!player.downed && Math.hypot(p.x - player.x, p.y - (player.y + 1.1), p.z - player.z) <= hitRad) {
+          applyPlayerDamage(dmg);
+          bossProjectiles.splice(i, 1);
+          continue;
+        }
+        // Hit ground terrain (acid bursts on ground, laser ends cleanly)
+        const gy = currentScene.groundHeight ? currentScene.groundHeight(p.x, p.z) : 0;
+        if (p.y < gy + 0.15) {
+          bossProjectiles.splice(i, 1);
+        }
+      }
     }
 
     function updateThrownRocks(dt) {
@@ -13056,6 +13173,7 @@
       updateDarts(dt);
       updateFlyingTrees(dt);
       updateThrownRocks(dt);
+      updateBossProjectiles(dt);
       updateWaterBalls(dt);
 
       if (damageFlashTimer > 0) {
@@ -13835,7 +13953,7 @@
                 }
               }
 
-              // Check if player is chasing in the airborne Helicopter (or far away vs #4 Triceratops!)
+              // Check if player is chasing in airborne Heli OR provoked at mid/long range (foot, car, or heli!)
               const heliObj = currentScene.heli;
               const heliAirborne = !!(heliObj && heliObj.seatIndex >= 0 && heliObj.y > currentScene.groundHeight(heliObj.x, heliObj.z) + 2.8);
               if (isFighter && heliAirborne && d.animState !== 'digRock' && d.rockThrowCooldown <= 0 && distToPlayer < 130 && (d.provoked || distToPlayer < 75)) {
@@ -13843,11 +13961,29 @@
                 d.animState = 'digRock';
                 d.stateTimer = 1.35; // Clear ground-digging animation before throwing rock!
                 d.targetYaw = Math.atan2(dxP, dzP);
-              } else if (d.num === 4 && d.provoked && d.animState !== 'digRock' && d.animState !== 'flee' && d.rockThrowCooldown <= 0 && distToPlayer > 28 && distToPlayer < 110) {
-                // #4 Triceratops throws rocks on the ground whenever player is too far to catch up (foot, car, or heli!)
+              } else if (isFighter && d.provoked && d.animState !== 'digRock' && d.animState !== 'flee' && d.rockThrowCooldown <= 0 && distToPlayer > 22 && distToPlayer < 115) {
+                // All fighter bosses (#8, #3, #5, #4) can dig up & throw rocks on foot, in a car, or in a heli!
                 d.animState = 'digRock';
                 d.stateTimer = 1.35;
                 d.targetYaw = Math.atan2(dxP, dzP);
+              }
+
+              // #4 Triceratops (Level 2 boss): twin glowing Horn Lasers!
+              d.hornLaserCooldown = Math.max(0, (d.hornLaserCooldown || 0) - dt);
+              if (d.num === 4 && d.provoked && d.hornLaserCooldown <= 0 && distToPlayer > 10 && distToPlayer < 120) {
+                const aimPos = (tgtIsLocal && currentScene.heli && currentScene.heli.seatIndex >= 0) ? currentScene.heli
+                  : ((tgtIsLocal && currentScene.jeep && currentScene.jeep.seatIndex >= 0) ? currentScene.jeep : { x: tgtX, y: tgtY, z: tgtZ });
+                launchHornLasers(d, aimPos);
+                d.hornLaserCooldown = 3.2 + Math.random() * 1.1;
+              }
+
+              // #7 Iguanodon (Level 2 fast boss): shoots glowing neon-green Acid Spit while fleeing or fighting!
+              d.acidSpitCooldown = Math.max(0, (d.acidSpitCooldown || 0) - dt);
+              if (d.num === 7 && d.provoked && d.acidSpitCooldown <= 0 && distToPlayer > 8 && distToPlayer < 105) {
+                const aimPos = (tgtIsLocal && currentScene.heli && currentScene.heli.seatIndex >= 0) ? currentScene.heli
+                  : ((tgtIsLocal && currentScene.jeep && currentScene.jeep.seatIndex >= 0) ? currentScene.jeep : { x: tgtX, y: tgtY, z: tgtZ });
+                launchAcidSpit(d, aimPos);
+                d.acidSpitCooldown = 2.9 + Math.random() * 1.0;
               }
 
               // #7 Iguanodon (non-aggressive fast herbivore): prefers to bolt away fast; defends if player gets too close (<5.5m)
@@ -14564,6 +14700,16 @@
           drawBatch(waterBallMesh, wm);
         }
       }
+      // Pass 4D-5: Magical Boss Projectiles (Acid Spit for #7, Twin Horn Lasers for #4!)
+      if (bossProjectiles.length > 0 && isMissionScene(currentScene)) {
+        for (const p of bossProjectiles) {
+          if (p.kind === 'laser') {
+            drawBatch(hornLaserMesh, Mat4.trs(p.x, p.y, p.z, p.pitch || 0, p.yaw || 0, 0, 1.0));
+          } else {
+            drawBatch(acidSpitMesh, Mat4.trs(p.x, p.y, p.z, p.rot || 0, p.rot * 0.8 || 0, 0, 1.0));
+          }
+        }
+      }
 
       // Pass 5: First-Person Low-Poly Tranquilizer Gun + Safari Explorer Hands
       // (Put away when driving Jeep seat 0, manning Rope Turret seat 3, or holding an empty hotbar slot 2–4!)
@@ -14875,6 +15021,29 @@
     }
     window.mpBroadcastWaterBall = mpBroadcastWaterBall;
 
+    function mpBroadcastRock(rk) {
+      if (mpRole !== 'host' || !rk) return;
+      mpWsSend({
+        type: 'rockThrow',
+        x: Number(rk.x.toFixed(2)), y: Number(rk.y.toFixed(2)), z: Number(rk.z.toFixed(2)),
+        vx: Number(rk.vx.toFixed(2)), vy: Number(rk.vy.toFixed(2)), vz: Number(rk.vz.toFixed(2))
+      });
+    }
+    window.mpBroadcastRock = mpBroadcastRock;
+
+    function mpBroadcastBossProj(p) {
+      if (mpRole !== 'host' || !p) return;
+      mpWsSend({
+        type: 'bossProj',
+        kind: p.kind,
+        x: Number(p.x.toFixed(2)), y: Number(p.y.toFixed(2)), z: Number(p.z.toFixed(2)),
+        vx: Number(p.vx.toFixed(2)), vy: Number(p.vy.toFixed(2)), vz: Number(p.vz.toFixed(2)),
+        yaw: Number((p.yaw || 0).toFixed(3)), pitch: Number((p.pitch || 0).toFixed(3)),
+        life: Number((p.life || 4.0).toFixed(1))
+      });
+    }
+    window.mpBroadcastBossProj = mpBroadcastBossProj;
+
     function mpBroadcastTracker(bossNum) {
       if (mpRole === 'solo') return;
       mpWsSend({ type: 'tracker', bossNum: (bossNum === null || bossNum === undefined) ? null : Number(bossNum) });
@@ -15133,6 +15302,27 @@
           rot: 0, life: 6.5, hit: false
         });
         if (waterBalls.length > 18) waterBalls.shift();
+        return;
+      }
+      if (data.type === 'rockThrow' && mpRole === 'client' && isMissionScene(currentScene)) {
+        thrownRocks.push({
+          x: Number(data.x) || 0, y: Number(data.y) || 0, z: Number(data.z) || 0,
+          vx: Number(data.vx) || 0, vy: Number(data.vy) || 0, vz: Number(data.vz) || 0,
+          rx: 0, ry: 0, rz: 0,
+          vrx: 5.2, vrz: 1.8,
+          life: 6.0, hit: false
+        });
+        if (thrownRocks.length > 16) thrownRocks.shift();
+        return;
+      }
+      if (data.type === 'bossProj' && mpRole === 'client' && isMissionScene(currentScene)) {
+        spawnBossProjectile({
+          kind: data.kind,
+          x: Number(data.x) || 0, y: Number(data.y) || 0, z: Number(data.z) || 0,
+          vx: Number(data.vx) || 0, vy: Number(data.vy) || 0, vz: Number(data.vz) || 0,
+          yaw: Number(data.yaw) || 0, pitch: Number(data.pitch) || 0,
+          rot: 0, life: Number(data.life) || 4.0
+        }, true);
         return;
       }
       if (data.type === 'cashIn') {
