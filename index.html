@@ -4437,12 +4437,41 @@
         return b;
       }
 
+      function addRoundWheelX(batch, radius, width, sides, tireCol, treadCol, rimCol) {
+        const hw = width * 0.5;
+        for (let i = 0; i < sides; i++) {
+          const a0 = (i / sides) * Math.PI * 2;
+          const a1 = ((i + 1) / sides) * Math.PI * 2;
+          const y0 = Math.cos(a0) * radius, z0 = Math.sin(a0) * radius;
+          const y1 = Math.cos(a1) * radius, z1 = Math.sin(a1) * radius;
+          const shade = (i % 2 === 0) ? tireCol : treadCol;
+          // Outer round tire tread quad
+          batch.addQuad(
+            [-hw, y0, z0], [hw, y0, z0], [hw, y1, z1], [-hw, y1, z1],
+            [0, 0], [1, 0], [1, 1], [0, 1], shade, shade, shade, shade
+          );
+          // Outer & inner round sidewall discs
+          batch.addTri([-hw, 0, 0], [-hw, y1, z1], [-hw, y0, z0], [0.5, 0.5], [1, 0], [0, 1], tireCol);
+          batch.addTri([ hw, 0, 0], [ hw, y0, z0], [ hw, y1, z1], [0.5, 0.5], [1, 0], [0, 1], tireCol);
+        }
+        // Round inner rim hubcaps on both sides so wheel spin is crisp & readable
+        const rr = radius * 0.48;
+        const hx = hw + 0.015;
+        for (let i = 0; i < sides; i++) {
+          const a0 = (i / sides) * Math.PI * 2;
+          const a1 = ((i + 1) / sides) * Math.PI * 2;
+          const y0 = Math.cos(a0) * rr, z0 = Math.sin(a0) * rr;
+          const y1 = Math.cos(a1) * rr, z1 = Math.sin(a1) * rr;
+          const rCol = (i % 2 === 0) ? rimCol : [rimCol[0]*0.86, rimCol[1]*0.86, rimCol[2]*0.86];
+          batch.addTri([-hx, 0, 0], [-hx, y1, z1], [-hx, y0, z0], [0.5, 0.5], [1, 0], [0, 1], rCol);
+          batch.addTri([ hx, 0, 0], [ hx, y0, z0], [ hx, y1, z1], [0.5, 0.5], [1, 0], [0, 1], rCol);
+        }
+      }
+
       function buildWheel() {
         const b = new MeshBatch(textures.flatWhite);
-        // Centered at [0,0,0] so front wheels can pivot (steer) & all wheels spin cleanly!
-        b.addBox(0, 0, 0, 0.58, 1.52, 1.52, tireBlk, 1, 0.76);
-        b.addBox(-0.30, 0, 0, 0.08, 0.74, 0.74, oliveRim, 1, 0.88);
-        b.addBox( 0.30, 0, 0, 0.08, 0.74, 0.74, oliveRim, 1, 0.88);
+        // Round low-poly tire centered at [0,0,0] so steering & spinning look natural!
+        addRoundWheelX(b, 0.76, 0.58, 14, tireBlk, [0.19, 0.19, 0.21], oliveRim);
         b.upload();
         return b;
       }
@@ -4668,10 +4697,31 @@
 
       function buildWheel() {
         const b = new MeshBatch(textures.flatWhite);
-        // Chunky matte-black knobby ATV tire (radius ~0.46m, centered at origin)
-        b.addBox(0, 0, 0, 0.42, 0.92, 0.92, tireBlk, 1, 0.82);
-        b.addBox(0, 0, 0, 0.44, 0.72, 0.72, black, 1, 0.85);
-        b.addBox(0, 0, 0, 0.46, 0.36, 0.36, metalDk, 1, 0.88);
+        // Chunky round matte-black knobby ATV tire (radius ~0.46m, centered at origin)
+        const radius = 0.46, hw = 0.21, sides = 12;
+        for (let i = 0; i < sides; i++) {
+          const a0 = (i / sides) * Math.PI * 2;
+          const a1 = ((i + 1) / sides) * Math.PI * 2;
+          const y0 = Math.cos(a0) * radius, z0 = Math.sin(a0) * radius;
+          const y1 = Math.cos(a1) * radius, z1 = Math.sin(a1) * radius;
+          const tread = (i % 2 === 0) ? tireBlk : black;
+          b.addQuad(
+            [-hw, y0, z0], [hw, y0, z0], [hw, y1, z1], [-hw, y1, z1],
+            [0, 0], [1, 0], [1, 1], [0, 1], tread, tread, tread, tread
+          );
+          b.addTri([-hw, 0, 0], [-hw, y1, z1], [-hw, y0, z0], [0.5, 0.5], [1, 0], [0, 1], tireBlk);
+          b.addTri([ hw, 0, 0], [ hw, y0, z0], [ hw, y1, z1], [0.5, 0.5], [1, 0], [0, 1], tireBlk);
+        }
+        const rr = 0.22, hx = hw + 0.015;
+        for (let i = 0; i < sides; i++) {
+          const a0 = (i / sides) * Math.PI * 2;
+          const a1 = ((i + 1) / sides) * Math.PI * 2;
+          const y0 = Math.cos(a0) * rr, z0 = Math.sin(a0) * rr;
+          const y1 = Math.cos(a1) * rr, z1 = Math.sin(a1) * rr;
+          const rCol = (i % 2 === 0) ? metalDk : [0.34, 0.36, 0.40];
+          b.addTri([-hx, 0, 0], [-hx, y1, z1], [-hx, y0, z0], [0.5, 0.5], [1, 0], [0, 1], rCol);
+          b.addTri([ hx, 0, 0], [ hx, y0, z0], [ hx, y1, z1], [0.5, 0.5], [1, 0], [0, 1], rCol);
+        }
         b.upload();
         return b;
       }
