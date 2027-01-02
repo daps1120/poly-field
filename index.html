@@ -4426,12 +4426,12 @@
           b.addBox(sx, 1.66, sz + 0.34, 0.92, 0.72, 0.18, seatTan, 1, 0.86);
         }
 
-        // Rear Rope Launcher Turret pedestal post
-        b.addCylinder(0, 0.96, 2.55, 0.18, 0.16, 1.48, 6, metalDk, metalDk);
-
-        // Spare tire mounted on rear tailgate (+Z)
-        b.addBox(0, 1.62, 3.52, 1.30, 1.30, 0.44, tireBlk, 1, 0.80);
-        b.addBox(0, 1.62, 3.76, 0.64, 0.64, 0.10, oliveRim, 1, 0.86);
+        // Rear tailgate steel winch mount + coiled tan towing rope (replaces spare tire & turret!)
+        b.addBox(0, 1.56, 3.36, 0.96, 0.82, 0.24, metalDk, 1, 0.84);
+        b.addBox(0, 1.56, 3.54, 0.78, 0.78, 0.22, ropeCol, 1, 0.90);
+        b.addBox(0, 1.56, 3.68, 0.56, 0.56, 0.16, [0.68, 0.56, 0.32], 1, 0.88);
+        b.addBox(0, 1.56, 3.76, 0.26, 0.26, 0.14, metalDk, 1, 0.92);
+        b.addBox(0, 1.24, 3.60, 0.14, 0.22, 0.16, tealAcc, 1, 0.95); // glowing hook clasp
 
         b.upload();
         return b;
@@ -6961,12 +6961,13 @@
           steerAngle: 0.0, wheelSpin: 0.0,
           bodyPitch: 0.0, bodyRoll: 0.0,
           turretYaw: 0.0, turretPitch: 0.0,
-          seatIndex: -1, // -1 = not seated, 0 = Driver, 1 = Front Pass, 2 = Rear Pass, 3 = Rope Turret
+          ropeHolding: false,
+          seatIndex: -1, // -1 = not seated, 0 = Driver, 1 = Front Pass, 2 = Rear-Left Pass, 3 = Rear-Right Pass
           seats: [
-            { name: 'Driver Seat',     lx: -0.68, ly: 2.75, lz:  0.22 },
-            { name: 'Front Passenger', lx:  0.68, ly: 2.75, lz:  0.22 },
-            { name: 'Rear Passenger',  lx: -0.68, ly: 2.85, lz:  1.78 },
-            { name: 'Rope Turret',     lx:  0.00, ly: 3.45, lz:  2.55 }
+            { name: 'Driver Seat',          lx: -0.68, ly: 2.75, lz:  0.22 },
+            { name: 'Front Passenger',      lx:  0.68, ly: 2.75, lz:  0.22 },
+            { name: 'Rear-Left Passenger',  lx: -0.68, ly: 2.85, lz:  1.78 },
+            { name: 'Rear-Right Passenger', lx:  0.68, ly: 2.85, lz:  1.78 }
           ]
         } : null,
         heli: (!window.__missionLoadout || window.__missionLoadout.bringHeli) ? (() => {
@@ -9230,11 +9231,7 @@
       if (!pointerLocked) {
         requestLockSafe();
       }
-      // If seated in Jeep Rope Turret (seat 3), left-click fires/releases the towing rope!
-      if (currentScene.jeep && currentScene.jeep.seatIndex === 3 && isMissionScene(currentScene)) {
-        launchOrToggleJeepRope();
-        return;
-      }
+      // Jeep rear rope is now grabbed & attached manually with E (like the ATV & Helicopter!)
       // If holding Apple hotbar slot, hold left-click to eat and heal +20% HP!
       const curSlotItem = (window.__hotbarItems || [])[window.__activeHotbarSlot || 0];
       if (isMissionScene(currentScene) && (
@@ -9415,6 +9412,33 @@
             }
           } else {
             _lookAtvWinch.ropeHolding = !_lookAtvWinch.ropeHolding;
+          }
+          return;
+        }
+        if (currentScene.jeep && currentScene.jeep.ropeHolding) {
+          const sleepDinoJ = getNearbySleepingDinoForJeepRope();
+          if (sleepDinoJ) {
+            const j = currentScene.jeep;
+            const wp = getJeepWinchWorldPos(j);
+            const rawDist = Math.hypot((sleepDinoJ.curX || sleepDinoJ.x) - wp.x, (sleepDinoJ.curZ || sleepDinoJ.z) - wp.z);
+            j.ropeLen = Math.max(6.5, Math.min(18.0, rawDist));
+            j.ropeTarget = sleepDinoJ;
+            j.ropeHolding = false;
+            if (typeof window.mpBroadcastRope === 'function') {
+              window.mpBroadcastRope('jeep', 0, sleepDinoJ, j.ropeLen);
+            }
+            return;
+          }
+        }
+        const _lookJeepWinch = (typeof getLookedJeepWinch === 'function') ? getLookedJeepWinch() : null;
+        if (_lookJeepWinch) {
+          if (_lookJeepWinch.ropeTarget) {
+            _lookJeepWinch.ropeTarget = null;
+            if (typeof window.mpBroadcastRope === 'function') {
+              window.mpBroadcastRope('jeep', 0, null, 0);
+            }
+          } else {
+            _lookJeepWinch.ropeHolding = !_lookJeepWinch.ropeHolding;
           }
           return;
         }
@@ -10712,12 +10736,12 @@
       const plz =  prdx * sj + prdz * cj;
 
       // Intuitive local target centers for each seat
-      // 0: Driver (front-left), 1: Front Pass (front-right), 2: Rear Pass (rear-bench), 3: Rope Turret (rear-pedestal)
+      // 0: Driver (front-left), 1: Front Pass (front-right), 2: Rear-Left Pass, 3: Rear-Right Pass
       const targets = [
         { lx: -0.90, ly: 1.90, lz:  0.15, radius: 1.45 }, // Driver
         { lx:  0.90, ly: 1.90, lz:  0.15, radius: 1.45 }, // Front Passenger
-        { lx: -0.55, ly: 1.95, lz:  1.65, radius: 1.40 }, // Rear Passenger
-        { lx:  0.00, ly: 2.55, lz:  2.75, radius: 1.85 }  // Rope Turret (generous!)
+        { lx: -0.75, ly: 1.95, lz:  1.65, radius: 1.40 }, // Rear-Left Passenger
+        { lx:  0.75, ly: 1.95, lz:  1.65, radius: 1.40 }  // Rear-Right Passenger
       ];
 
       let best = -1, bestScore = Infinity;
@@ -10755,6 +10779,45 @@
       return best;
     }
 
+    function getJeepWinchWorldPos(j) {
+      const cy = Math.cos(j.yaw || 0), sy = Math.sin(j.yaw || 0);
+      const lz = 3.62;
+      return {
+        x: j.x + lz * sy,
+        y: j.y + 1.56,
+        z: j.z + lz * cy
+      };
+    }
+
+    function getLookedJeepWinch() {
+      const j = currentScene && currentScene.jeep;
+      if (!j || j.seatIndex >= 0 || !isPlaying || tabletOpen || transitioning) return null;
+      const wp = getJeepWinchWorldPos(j);
+      const eyeY = player.y + PLAYER_EYE_HEIGHT;
+      const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+      const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+      const fx = -sy * cp, fy = sp, fz = -cy * cp;
+      const vx = wp.x - player.x, vy = wp.y - eyeY, vz = wp.z - player.z;
+      const dist = Math.hypot(vx, vy, vz);
+      if (dist > 5.2) return null;
+      const proj = vx * fx + vy * fy + vz * fz;
+      if (proj < 0.2) return null;
+      const px = vx - fx * proj, py = vy - fy * proj, pz = vz - fz * proj;
+      return Math.hypot(px, py, pz) <= 0.90 ? j : null;
+    }
+
+    function getNearbySleepingDinoForJeepRope() {
+      const j = currentScene && currentScene.jeep;
+      if (!j || !j.ropeHolding || !currentScene.dinos) return null;
+      let best = null, bestD = 9.0;
+      for (const d of currentScene.dinos) {
+        if (!d.asleep) continue;
+        const dist = Math.hypot((d.curX || d.x) - player.x, (d.curZ || d.z) - player.z);
+        if (dist < bestD) { bestD = dist; best = d; }
+      }
+      return best;
+    }
+
     let lastSeatToggleTime = 0;
     function enterJeepSeat(idx) {
       const now = performance.now();
@@ -10775,6 +10838,7 @@
       }
       lastSeatToggleTime = now;
       j.seatIndex = targetIdx;
+      j.ropeHolding = false;
       player.flying = false;
       player.vx = 0; player.vy = 0; player.vz = 0;
       const p = getJeepSeatWorldPos(j, targetIdx);
@@ -11527,8 +11591,9 @@
         if (!currentScene.dinos || !currentScene.dinos.includes(d)) {
           j.ropeTarget = null;
         } else {
-          const tX = j.x + 2.55 * sj;
-          const tZ = j.z + 2.55 * cj;
+          const _wp = getJeepWinchWorldPos(j);
+          const tX = _wp.x;
+          const tZ = _wp.z;
           const dx = d.x - tX;
           const dz = d.z - tZ;
           const dist = Math.hypot(dx, dz) || 0.001;
@@ -11579,8 +11644,9 @@
         // Client driver: enforce the same tug-of-war max rope length locally on the Jeep so they can't drive away past maxLen!
         const d = j.ropeTarget;
         if (currentScene.dinos && currentScene.dinos.includes(d)) {
-          const tX = j.x + 2.55 * sj;
-          const tZ = j.z + 2.55 * cj;
+          const _wp = getJeepWinchWorldPos(j);
+          const tX = _wp.x;
+          const tZ = _wp.z;
           const dx = d.x - tX;
           const dz = d.z - tZ;
           const dist = Math.hypot(dx, dz) || 0.001;
@@ -11602,11 +11668,7 @@
         player.z = sp.z;
         player.peakAirY = player.y;
         player.onGround = true;
-        if (j.seatIndex === 3) {
-          // Rope launcher turret rotates 360° with gunner look; camera sits ABOVE the barrel!
-          j.turretYaw = player.yaw;
-          j.turretPitch = player.pitch;
-        }
+        // Rear-right seat is now a regular passenger seat (can look & fire normally!)
       }
     }
 
@@ -12910,7 +12972,7 @@
       if (vmState.fireCooldown > 0 || vmState.reloading || !isMissionScene(currentScene)) return;
       if (window.__activeHotbarSlot !== 0) return;
       // Gun is put away while driving the Jeep, manning the rear Rope Turret, piloting the Helicopter, or riding an ATV!
-      if (currentScene.jeep && (currentScene.jeep.seatIndex === 0 || currentScene.jeep.seatIndex === 3)) return;
+      if (currentScene.jeep && currentScene.jeep.seatIndex === 0) return;
       if (currentScene.heli && currentScene.heli.seatIndex === 0) return;
       if (typeof getActiveAtv === 'function' && getActiveAtv()) return;
       if (ammoCur <= 0) {
@@ -13442,6 +13504,10 @@
           nextPrompt = 'heliSeat:' + heliSeatHover;
         } else if (canUseHeliWinch()) {
           nextPrompt = 'heliWinch';
+        } else if (currentScene.jeep && currentScene.jeep.ropeHolding && getNearbySleepingDinoForJeepRope()) {
+          nextPrompt = 'jeepAttach';
+        } else if (getLookedJeepWinch()) {
+          nextPrompt = 'jeepWinch';
         } else if (currentScene.jeep && (jeepSeatHover = getLookedJeepSeat()) >= 0) {
           nextPrompt = 'jeepSeat:' + jeepSeatHover;
         } else if (getNearbyApple()) {
@@ -13524,14 +13590,19 @@
           interactPrompt.innerHTML = `<span class="keycap">E</span> ${sName}`;
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'jeepAttach') {
+          interactPrompt.innerHTML = '<span class="keycap">E</span> Attach Jeep Rope';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'jeepWinch') {
+          const jw = currentScene.jeep;
+          interactPrompt.innerHTML = jw && jw.ropeTarget ? '<span class="keycap">E</span> Release Jeep Rope' : '<span class="keycap">E</span> Grab Jeep Rope';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
         } else if (nextPrompt === 'exitJeep') {
           const j = currentScene.jeep;
           const sName = j.seats[j.seatIndex].name;
-          if (j.seatIndex === 3) {
-            interactPrompt.innerHTML = `${sName} &bull; Click ${j.ropeTarget ? 'Release Rope' : 'Attach Rope'} &bull; <span class="keycap">E</span> Exit`;
-          } else {
-            interactPrompt.innerHTML = `${sName} &bull; <span class="keycap">E</span> Exit`;
-          }
+          interactPrompt.innerHTML = `${sName} &bull; <span class="keycap">E</span> Exit`;
           interactPrompt.classList.add('visible');
           crosshair.classList.remove('targeting');
         } else if (nextPrompt.startsWith('jeepSeat:')) {
@@ -14679,15 +14750,7 @@
           const wMat = Mat4.multiply(wPos, Mat4.trs(0, 0, 0, spin, 0, 0, 1.0));
           drawBatch(JeepBuilder.wheelMesh, wMat);
         }
-        // Turret pedestal pivot in world coordinates (raised so camera at ly=3.45 looks clearly above barrel)
-        const cyJ = Math.cos(j.yaw), syJ = Math.sin(j.yaw);
-        const tX = j.x + 2.55 * syJ;
-        const tY = j.y + 2.48;
-        const tZ = j.z + 2.55 * cyJ;
-        const tYaw = (j.seatIndex === 3) ? j.turretYaw : j.yaw;
-        const tPitch = (j.seatIndex === 3) ? j.turretPitch * 0.65 : 0;
-        const turretMat = Mat4.trs(tX, tY, tZ, tPitch, tYaw, 0, 1.0);
-        drawBatch(JeepBuilder.turretMesh, turretMat);
+        // Rear tailgate rope winch replaces the old turret gun!
       }
 
       // Pass 4B: Breaching Megalodon(s) Erupting from Deep Dark Water (local + remote players)!
@@ -14755,17 +14818,18 @@
           drawBatch(br.poison ? poisonBerryMesh : berryMesh, Mat4.trs(br.x, br.y, br.z, 0, worldTime * 0.45, 0, 1.0));
         }
       }
-      // Pass 4D-1: Visible Taut 3D Towing Rope (Jeep Rear Turret -> Attached Dinosaur!) + Miss Retract Animation
-      if (currentScene.jeep && currentScene.jeep.ropeTarget) {
+      // Pass 4D-1: Visible Taut 3D Towing Rope (Jeep Rear Tailgate -> Attached Dinosaur OR Player Hands!)
+      if (currentScene.jeep && (currentScene.jeep.ropeTarget || currentScene.jeep.ropeHolding)) {
         const j = currentScene.jeep;
-        const d = j.ropeTarget;
-        const cyJ = Math.cos(j.yaw), syJ = Math.sin(j.yaw);
-        const ax = j.x + 2.55 * syJ;
-        const ay = j.y + 2.70;
-        const az = j.z + 2.55 * cyJ;
-        const bx = d.curX;
-        const by = d.curY + (d.asleep ? 0.55 : Math.max(0.8, (d.colH || 2.0) * 0.45));
-        const bz = d.curZ;
+        const wp = getJeepWinchWorldPos(j);
+        const ax = wp.x, ay = wp.y, az = wp.z;
+        let bx = player.x, by = player.y + 1.05, bz = player.z;
+        if (j.ropeTarget) {
+          const d = j.ropeTarget;
+          bx = d.curX;
+          by = d.curY + (d.asleep ? 0.55 : Math.max(0.8, (d.colH || 2.0) * 0.45));
+          bz = d.curZ;
+        }
         const rdx = bx - ax, rdy = by - ay, rdz = bz - az;
         const rLen = Math.hypot(rdx, rdy, rdz);
         if (rLen > 0.2) {
@@ -14891,7 +14955,7 @@
 
       // Pass 5: First-Person Low-Poly Tranquilizer Gun + Safari Explorer Hands
       // (Put away when driving Jeep seat 0, manning Rope Turret seat 3, or holding an empty hotbar slot 2–4!)
-      const hideGunForSeat = !!(currentScene.jeep && (currentScene.jeep.seatIndex === 0 || currentScene.jeep.seatIndex === 3)) || !!(currentScene.heli && currentScene.heli.seatIndex === 0) || inAtv;
+      const hideGunForSeat = !!(currentScene.jeep && currentScene.jeep.seatIndex === 0) || !!(currentScene.heli && currentScene.heli.seatIndex === 0) || inAtv;
       const hideGunForSlot = (window.__activeHotbarSlot !== 0);
       const _curWId = TranquilizerViewModel.getWeapon();
       const _scopeEl = document.getElementById('scope-overlay');
