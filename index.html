@@ -3620,17 +3620,22 @@
         gl.bindTexture(gl.TEXTURE_2D, lbTex);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lbCanvas);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       }
       window.__redrawRcLeaderboard = redrawLeaderboardTex;
       redrawLeaderboardTex();
       batches.rcBoard = new MeshBatch(lbTex);
-      const lbCol = [1.18, 1.18, 1.18];
+      const lbCol = [1.22, 1.22, 1.22];
+      // Frame sits behind at HZ-0.05 (front face HZ-0.08); textured leaderboard quad clearly in front at HZ-0.14!
+      batches.wood.addBox(-4.8, 2.90, HZ - 0.05, 4.28, 4.38, 0.06, [0.28, 0.14, 0.36], 0.5, 0.85);
       batches.rcBoard.addQuad(
-        [-2.8, 0.85, HZ - 0.06], [-6.8, 0.85, HZ - 0.06],
-        [-6.8, 4.95, HZ - 0.06], [-2.8, 4.95, HZ - 0.06],
+        [-2.8, 0.85, HZ - 0.14], [-6.8, 0.85, HZ - 0.14],
+        [-6.8, 4.95, HZ - 0.14], [-2.8, 4.95, HZ - 0.14],
         [0, 1], [1, 1], [1, 0], [0, 0], lbCol, lbCol, lbCol, lbCol
       );
-      batches.wood.addBox(-4.8, 2.90, HZ - 0.03, 4.24, 4.34, 0.08, [0.28, 0.14, 0.36], 0.5, 0.85);
 
       // Framed Dino Field Guide poster relocated to the open back wall (facing -Z into the lobby!)
       const pCol = [1.14, 1.12, 1.08];
@@ -3661,8 +3666,13 @@
       batches.flatWhite.addBox(11.35, 1.03, 5.06, 0.08, 0.04, 0.08, [0.24, 0.96, 0.46], 1, 0.98); // green power LED
       batches.flatWhite.addBox(11.35, 1.24, 4.96, 0.03, 0.52, 0.03, [0.76, 0.80, 0.86], 1, 0.95); // antenna
       const rcTable = { x: 11.35, y: 1.00, z: 5.15 };
-      addSolidBox(batches.crate, -12.0, 0, 9.8, 1.35, 1.2, 1.35, [1.04, 1.0, 0.94], 0.72, 'wood');
-      addSolidBox(batches.crate, -10.5, 0, 10.1, 1.0, 0.88, 1.0, [1.06, 1.02, 0.96], 0.85, 'wood');
+      // 6 separated crates in the (-X, +Z) corner forming an RC slalom around Checkpoint 1 (-10.1, 8.0)
+      addSolidBox(batches.crate, -12.2, 0, 9.8, 1.22, 1.15, 1.22, [1.04, 1.0, 0.94], 0.72, 'wood');
+      addSolidBox(batches.crate, -9.9,  0, 10.2, 0.98, 0.88, 0.98, [1.06, 1.02, 0.96], 0.85, 'wood');
+      addSolidBox(batches.crate, -12.0, 0, 7.0, 1.08, 1.00, 1.08, [1.02, 0.96, 0.90], 0.78, 'wood');
+      addSolidBox(batches.crate, -7.8,  0, 9.9, 1.02, 0.92, 1.02, [1.08, 1.02, 0.95], 0.82, 'wood');
+      addSolidBox(batches.crate, -7.9,  0, 6.8, 1.12, 1.04, 1.12, [1.00, 0.95, 0.88], 0.76, 'wood');
+      addSolidBox(batches.crate, -10.1, 0, 5.2, 0.96, 0.86, 0.96, [1.05, 0.99, 0.92], 0.84, 'wood');
       // Potted pine sapling in front-left corner
       addSolidBox(batches.stone, -11.8, 0, -10.0, 1.0, 0.72, 1.0, [0.95, 0.88, 0.80], 0.8, 'stone');
       batches.foliage.addCone(-11.8, 0.70, -10.0, 0.82, 1.65, 6, [0.80, 1.02, 0.76], [1.15, 1.25, 0.96]);
@@ -11448,9 +11458,10 @@
       const hz = (currentScene && currentScene.hoop) ? currentScene.hoop.rimZ : -9.5;
       return [
         { x:  6.2,  z:  8.4, yaw: Math.PI * 0.5, label: 'START'  },
-        { x: -10.8, z: -0.9, yaw: 0,             label: 'CP 1/3' },
-        { x:  hx,   z:  hz,  yaw: Math.PI * 0.5, label: 'CP 2/3' },
-        { x: -7.2,  z:  8.4, yaw: Math.PI * 0.5, label: 'FINISH' }
+        { x: -10.1, z:  8.0, yaw: 0,             label: 'CP 1/4' },
+        { x: -10.8, z: -0.9, yaw: 0,             label: 'CP 2/4' },
+        { x:  hx,   z:  hz,  yaw: Math.PI * 0.5, label: 'CP 3/4' },
+        { x:  11.2, z:  9.4, yaw: Math.PI * 0.5, label: 'FINISH' }
       ];
     }
 
@@ -11498,6 +11509,9 @@
             rcRex.raceStage = 3;
             playRaceChime(false);
           } else if (rcRex.raceStage === 3) {
+            rcRex.raceStage = 4;
+            playRaceChime(false);
+          } else if (rcRex.raceStage === 4) {
             rcRex.raceRunning = false;
             const finTime = Number(rcRex.raceTime.toFixed(2));
             rcRex.raceFinishText = `FINISH! ${finTime.toFixed(2)}s`;
@@ -11511,7 +11525,7 @@
         }
         if (raceHud) {
           if (rcRex.raceRunning) {
-            raceHud.textContent = `CP ${rcRex.raceStage}/3  •  ${rcRex.raceTime.toFixed(2)}s`;
+            raceHud.textContent = `CP ${rcRex.raceStage}/4  •  ${rcRex.raceTime.toFixed(2)}s`;
             raceHud.style.borderColor = '#52ff9a';
             raceHud.style.display = 'block';
           } else if (rcRex.raceFinishTimer > 0 && rcRex.raceFinishText) {
@@ -11552,8 +11566,8 @@
         }
         rcRex.x += rcRex.vx * dt;
         rcRex.z += rcRex.vz * dt;
-        // Solid collision with ALL lobby objects (table, bench, crates, fireplace, trophy, plant pot!)
-        const rcRad = 0.42;
+        // Tight solid collision radius matching the half-scale RC car so it can hug walls & squeeze between boxes!
+        const rcRad = 0.25;
         if (currentScene.colliders) {
           for (const box of currentScene.colliders) {
             if (box.maxY <= 0.15 || box.minY >= 0.85) continue;
@@ -11585,14 +11599,44 @@
             }
           }
         }
+        // Solid RC Car <-> Player collision (local standing player + all remote lobby players!)
+        const _rcHitPlayer = (px, py, pz) => {
+          if (py > 0.9) return; // jumping over the RC car lets it pass underneath!
+          const minDist = rcRad + 0.42;
+          const dx = rcRex.x - px, dz = rcRex.z - pz;
+          const dSq = dx * dx + dz * dz;
+          if (dSq < minDist * minDist) {
+            const dist = Math.sqrt(dSq) || 0.0001;
+            const nxP = dx / dist, nzP = dz / dist;
+            rcRex.x = px + nxP * minDist;
+            rcRex.z = pz + nzP * minDist;
+            const vInto = rcRex.vx * nxP + rcRex.vz * nzP;
+            if (vInto < 0) {
+              rcRex.vx -= 1.38 * vInto * nxP;
+              rcRex.vz -= 1.38 * vInto * nzP;
+            }
+          }
+        };
+        _rcHitPlayer(player.x, player.y, player.z);
+        if (typeof mpRemotes !== 'undefined' && mpRemotes) {
+          for (const r of mpRemotes.values()) {
+            if (r.sceneId !== 'lobby') continue;
+            _rcHitPlayer(r.x, r.y || 0, r.z);
+          }
+        }
         if (curSpd > 0.25) {
           rcRex.walkPhase += dt * (2.6 * curSpd);
           rcRex.moving = true;
         } else {
           rcRex.moving = false;
         }
-        rcRex.x = Math.max(currentScene.bounds.minX + 0.6, Math.min(currentScene.bounds.maxX - 0.6, rcRex.x));
-        rcRex.z = Math.max(currentScene.bounds.minZ + 0.6, Math.min(currentScene.bounds.maxZ - 0.6, rcRex.z));
+        // Use actual lobby wall coordinates (bounds was already inset by 0.85m for player radius!)
+        const wallMinX = currentScene.bounds.minX - 0.85;
+        const wallMaxX = currentScene.bounds.maxX + 0.85;
+        const wallMinZ = currentScene.bounds.minZ - 0.85;
+        const wallMaxZ = currentScene.bounds.maxZ + 0.85;
+        rcRex.x = Math.max(wallMinX + rcRad, Math.min(wallMaxX - rcRad, rcRex.x));
+        rcRex.z = Math.max(wallMinZ + rcRad, Math.min(wallMaxZ - rcRad, rcRex.z));
         rcRex.tx = rcRex.x; rcRex.tz = rcRex.z; rcRex.tyaw = rcRex.yaw;
         rcRex.netTimer += dt;
         if (rcRex.netTimer >= 0.06) {
