@@ -1826,9 +1826,9 @@
 
         <div id="rejoin-room-panel" style="display:none;flex-direction:column;align-items:center;gap:8px;margin-top:10px;padding:12px 14px;border-radius:12px;background:rgba(12,24,36,0.92);border:1.5px solid rgba(130,210,255,0.55);">
           <div style="font-size:12px;font-weight:800;color:#bce8ff;letter-spacing:0.6px;">REJOIN ROOM CODE</div>
-          <div style="display:flex;gap:8px;width:100%;max-width:260px;">
-            <input id="rejoin-code-input" type="text" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" style="flex:1;padding:8px 10px;border-radius:8px;border:1.5px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.10);color:#ffffff;font-size:17px;font-weight:900;letter-spacing:4px;text-align:center;text-transform:uppercase;outline:none;" />
-            <button type="button" id="btn-rejoin-confirm" style="padding:8px 14px;border-radius:8px;border:1.5px solid #86ff9d;background:#2ea043;color:#ffffff;font-size:13px;font-weight:900;cursor:pointer;">JOIN</button>
+          <div style="display:flex;align-items:center;gap:8px;width:100%;max-width:248px;box-sizing:border-box;">
+            <input id="rejoin-code-input" type="text" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" style="flex:1;min-width:0;width:0;padding:8px 6px;border-radius:8px;border:1.5px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.10);color:#ffffff;font-size:16px;font-weight:900;letter-spacing:3px;text-align:center;text-transform:uppercase;outline:none;box-sizing:border-box;" />
+            <button type="button" id="btn-rejoin-confirm" style="flex-shrink:0;padding:8px 14px;border-radius:8px;border:1.5px solid #86ff9d;background:#2ea043;color:#ffffff;font-size:13px;font-weight:900;cursor:pointer;white-space:nowrap;">JOIN</button>
           </div>
           <div id="rejoin-status" style="min-height:16px;font-size:11.5px;font-weight:700;color:#ffe28a;"></div>
         </div>
@@ -3561,6 +3561,13 @@
       // Minor furnishings tucked cleanly along the perimeter
       addSolidBox(batches.wood, 11.4, 0, 5.2, 2.4, 0.90, 1.35, [1.08, 0.98, 0.88], 0.6, 'wood');
       addSolidBox(batches.wood, 11.4, 0, 6.85, 1.9, 0.52, 0.60, [0.98, 0.90, 0.82], 0.7, 'wood');
+      // Low-poly RC Toy T-Rex Controller resting on the right-side table!
+      batches.flatWhite.addBox(11.35, 0.96, 5.15, 0.62, 0.12, 0.42, [0.16, 0.18, 0.22], 1, 0.86);
+      batches.flatWhite.addBox(11.18, 1.05, 5.18, 0.08, 0.10, 0.08, [0.88, 0.24, 0.20], 1, 0.92); // left stick
+      batches.flatWhite.addBox(11.52, 1.05, 5.18, 0.08, 0.10, 0.08, [0.92, 0.74, 0.18], 1, 0.92); // right stick
+      batches.flatWhite.addBox(11.35, 1.03, 5.06, 0.08, 0.04, 0.08, [0.24, 0.96, 0.46], 1, 0.98); // green power LED
+      batches.flatWhite.addBox(11.35, 1.24, 4.96, 0.03, 0.52, 0.03, [0.76, 0.80, 0.86], 1, 0.95); // antenna
+      const rcTable = { x: 11.35, y: 1.00, z: 5.15 };
       addSolidBox(batches.crate, -12.0, 0, 9.8, 1.35, 1.2, 1.35, [1.04, 1.0, 0.94], 0.72, 'wood');
       addSolidBox(batches.crate, -10.5, 0, 10.1, 1.0, 0.88, 1.0, [1.06, 1.02, 0.96], 0.85, 'wood');
       // Potted pine sapling in front-left corner
@@ -3622,7 +3629,8 @@
         tablet,
         hoop,
         mirror,
-        trophy
+        trophy,
+        rcTable
       };
     }
 
@@ -6486,12 +6494,12 @@
       // North stern walls leaving full 11m open center boarding ramp gap!
       addBoatBox(boatX - boatHalfW, boatDeckY, boatZ - boatHalfL - 0.35, boatX - 5.5, railH, boatZ - boatHalfL + 0.30, hullWhite, 0.88);
       addBoatBox(boatX + 5.5, boatDeckY, boatZ - boatHalfL - 0.35, boatX + boatHalfW, railH, boatZ - boatHalfL + 0.30, hullWhite, 0.88);
-      // Clean non-overlapping solid wall colliders (extend down to deck bottom so nothing ever slips under or gets trapped!)
-      colliders.push({ isBoatWall: true, minX: boatX - boatHalfW - 0.55, maxX: boatX - boatHalfW + 0.32, minY: boatDeckY - 0.5, maxY: wallColTop, minZ: boatZ - boatHalfL - 0.45, maxZ: boatZ + boatHalfL + 0.45, material: 'wood' });
-      colliders.push({ isBoatWall: true, minX: boatX + boatHalfW - 0.32, maxX: boatX + boatHalfW + 0.55, minY: boatDeckY - 0.5, maxY: wallColTop, minZ: boatZ - boatHalfL - 0.45, maxZ: boatZ + boatHalfL + 0.45, material: 'wood' });
-      colliders.push({ isBoatWall: true, minX: boatX - boatHalfW - 0.55, maxX: boatX + boatHalfW + 0.55, minY: boatDeckY - 0.5, maxY: wallColTop, minZ: boatZ + boatHalfL - 0.35, maxZ: boatZ + boatHalfL + 0.55, material: 'wood' });
-      colliders.push({ isBoatWall: true, minX: boatX - boatHalfW - 0.55, maxX: boatX - 5.45, minY: boatDeckY - 0.5, maxY: wallColTop, minZ: boatZ - boatHalfL - 0.45, maxZ: boatZ - boatHalfL + 0.32, material: 'wood' });
-      colliders.push({ isBoatWall: true, minX: boatX + 5.45, maxX: boatX + boatHalfW + 0.55, minY: boatDeckY - 0.5, maxY: wallColTop, minZ: boatZ - boatHalfL - 0.45, maxZ: boatZ - boatHalfL + 0.32, material: 'wood' });
+      // Clean non-overlapping solid wall colliders (extend outward & deep so players/vehicles never clip inside or stick!)
+      colliders.push({ isBoatWall: true, minX: boatX - boatHalfW - 1.25, maxX: boatX - boatHalfW + 0.30, minY: boatDeckY - 1.5, maxY: wallColTop, minZ: boatZ - boatHalfL, maxZ: boatZ + boatHalfL, material: 'wood' });
+      colliders.push({ isBoatWall: true, minX: boatX + boatHalfW - 0.30, maxX: boatX + boatHalfW + 1.25, minY: boatDeckY - 1.5, maxY: wallColTop, minZ: boatZ - boatHalfL, maxZ: boatZ + boatHalfL, material: 'wood' });
+      colliders.push({ isBoatWall: true, minX: boatX - boatHalfW + 0.30, maxX: boatX + boatHalfW - 0.30, minY: boatDeckY - 1.5, maxY: wallColTop, minZ: boatZ + boatHalfL - 0.35, maxZ: boatZ + boatHalfL + 1.25, material: 'wood' });
+      colliders.push({ isBoatWall: true, minX: boatX - boatHalfW + 0.30, maxX: boatX - 5.45, minY: boatDeckY - 1.5, maxY: wallColTop, minZ: boatZ - boatHalfL - 1.25, maxZ: boatZ - boatHalfL + 0.30, material: 'wood' });
+      colliders.push({ isBoatWall: true, minX: boatX + 5.45, maxX: boatX + boatHalfW - 0.30, minY: boatDeckY - 1.5, maxY: wallColTop, minZ: boatZ - boatHalfL - 1.25, maxZ: boatZ - boatHalfL + 0.30, material: 'wood' });
 
       // Wide Wooden Boarding Ramp sloping down from boat deck to the southern beach!
       const rampEndZ = boatZ - boatHalfL - 12.0;
@@ -9249,8 +9257,13 @@
         window.__eatHeld = true;
         return;
       }
-      // Fire tranquilizer dart in Level 1!
-      if (isMissionScene(currentScene) && !mega.active) {
+      // RC Toy T-Rex Roar on left-click while controlling it in the lobby!
+      if (window.__rcRex && window.__rcRex.controlling && currentScene.id === 'lobby') {
+        triggerRcRexRoar();
+        return;
+      }
+      // Fire tranquilizer dart in mission (blocked while downed in revive mode!)
+      if (isMissionScene(currentScene) && !mega.active && !player.downed) {
         fireDart();
       }
     }
@@ -9522,6 +9535,15 @@
         }
         if (canUseTracker()) {
           openTracker();
+          return;
+        }
+        if (window.__rcRex && window.__rcRex.controlling) {
+          window.__rcRex.controlling = false;
+          return;
+        }
+        if (typeof canUseRcTable === 'function' && canUseRcTable()) {
+          window.__rcRex.controlling = true;
+          player.vx = 0; player.vy = 0; player.vz = 0;
           return;
         }
         if (canUseTrophy()) {
@@ -9825,8 +9847,14 @@
             const dist = Math.sqrt(distSq);
             if (dist > 0.0001) {
               const push = PLAYER_RADIUS - dist;
-              player.x += (dx / dist) * push;
-              player.z += (dz / dist) * push;
+              const nxW = dx / dist, nzW = dz / dist;
+              player.x += nxW * push;
+              player.z += nzW * push;
+              const vInto = player.vx * nxW + player.vz * nzW;
+              if (vInto < 0) {
+                player.vx -= nxW * vInto;
+                player.vz -= nzW * vInto;
+              }
             } else {
               const px0 = Math.abs(player.x - box.minX);
               const px1 = Math.abs(box.maxX - player.x);
@@ -10672,10 +10700,10 @@
         if (mf) mf.style.display = 'none';
         player.vx = 0; player.vy = 0; player.vz = 0;
         player.downed = true;
-        player.downedTimer = 10.0;
+        player.downedTimer = 20.0;
         player.giveUpHold = 0;
         if (downedOverlayEl) downedOverlayEl.style.display = 'flex';
-        if (downedTimerEl) downedTimerEl.textContent = '10.0s';
+        if (downedTimerEl) downedTimerEl.textContent = '20.0s';
         if (downedBarFillEl) downedBarFillEl.style.width = '100%';
         if (downedGiveupFillEl) downedGiveupFillEl.style.width = '0%';
       }
@@ -10823,6 +10851,126 @@
         if (dist < bestD) { bestD = dist; best = d; }
       }
       return best;
+    }
+
+    // Lobby RC Toy T-Rex Mini-Game state
+    const rcRex = {
+      x: 9.0, z: 5.2, yaw: -Math.PI * 0.5,
+      tx: 9.0, tz: 5.2, tyaw: -Math.PI * 0.5,
+      controlling: false,
+      roarTimer: 0,
+      walkPhase: 0,
+      moving: false,
+      netTimer: 0
+    };
+    window.__rcRex = rcRex;
+
+    function playTRexRoarSFX() {
+      if (SFX.muted) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc1.type = 'sawtooth';
+        osc2.type = 'square';
+        osc1.frequency.setValueAtTime(165, now);
+        osc1.frequency.exponentialRampToValueAtTime(118, now + 0.18);
+        osc1.frequency.exponentialRampToValueAtTime(78, now + 0.95);
+        osc2.frequency.setValueAtTime(84, now);
+        osc2.frequency.exponentialRampToValueAtTime(52, now + 0.95);
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(520, now);
+        filter.frequency.exponentialRampToValueAtTime(260, now + 0.95);
+        filter.Q.value = 1.6;
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.16, now + 0.55);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+        osc1.connect(filter); osc2.connect(filter);
+        filter.connect(gain); gain.connect(ctx.destination);
+        osc1.start(now); osc2.start(now);
+        osc1.stop(now + 1.08); osc2.stop(now + 1.08);
+        const bufLen = Math.floor(ctx.sampleRate * 0.95);
+        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) ch[i] = (Math.random() * 2 - 1);
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+        const nFilt = ctx.createBiquadFilter();
+        nFilt.type = 'lowpass';
+        nFilt.frequency.setValueAtTime(780, now);
+        nFilt.frequency.exponentialRampToValueAtTime(240, now + 0.9);
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.001, now);
+        nGain.gain.linearRampToValueAtTime(0.12, now + 0.10);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+        noise.connect(nFilt); nFilt.connect(nGain); nGain.connect(ctx.destination);
+        noise.start(now); noise.stop(now + 0.96);
+        setTimeout(() => { ctx.close().catch(() => {}); }, 1300);
+      } catch (_) {}
+    }
+
+    function triggerRcRexRoar(fromNet = false) {
+      rcRex.roarTimer = 0.95;
+      playTRexRoarSFX();
+      if (!fromNet && typeof window.mpBroadcastRcRex === 'function') {
+        window.mpBroadcastRcRex(true);
+      }
+    }
+    window.triggerRcRexRoar = triggerRcRexRoar;
+
+    function canUseRcTable() {
+      if (!currentScene || currentScene.id !== 'lobby' || !currentScene.rcTable || !isPlaying || tabletOpen || transitioning) return false;
+      const rt = currentScene.rcTable;
+      const d = Math.hypot(player.x - rt.x, player.z - rt.z);
+      if (d > 3.6) return false;
+      const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+      const vx = (rt.x - player.x) / (d || 1), vz = (rt.z - player.z) / (d || 1);
+      return (fx * vx + fz * vz) > 0.35;
+    }
+
+    function updateRcRex(dt) {
+      if (!currentScene || currentScene.id !== 'lobby') {
+        rcRex.controlling = false;
+        return;
+      }
+      if (rcRex.roarTimer > 0) rcRex.roarTimer = Math.max(0, rcRex.roarTimer - dt);
+      if (rcRex.controlling && isPlaying && !tabletOpen && !transitioning) {
+        const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+        const turn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
+        rcRex.yaw += turn * 2.6 * dt;
+        const spd = 4.6;
+        if (fwd !== 0) {
+          rcRex.x += Math.sin(rcRex.yaw) * fwd * spd * dt;
+          rcRex.z += Math.cos(rcRex.yaw) * fwd * spd * dt;
+          rcRex.walkPhase += dt * 13.0;
+          rcRex.moving = true;
+        } else {
+          rcRex.moving = false;
+        }
+        rcRex.x = Math.max(currentScene.bounds.minX + 0.6, Math.min(currentScene.bounds.maxX - 0.6, rcRex.x));
+        rcRex.z = Math.max(currentScene.bounds.minZ + 0.6, Math.min(currentScene.bounds.maxZ - 0.6, rcRex.z));
+        rcRex.tx = rcRex.x; rcRex.tz = rcRex.z; rcRex.tyaw = rcRex.yaw;
+        rcRex.netTimer += dt;
+        if (rcRex.netTimer >= 0.06) {
+          rcRex.netTimer = 0;
+          if (typeof window.mpBroadcastRcRex === 'function') window.mpBroadcastRcRex(false);
+        }
+      } else {
+        const lp = Math.min(1, dt * 14.0);
+        const dMoved = Math.hypot(rcRex.tx - rcRex.x, rcRex.tz - rcRex.z);
+        rcRex.x += (rcRex.tx - rcRex.x) * lp;
+        rcRex.z += (rcRex.tz - rcRex.z) * lp;
+        let dy = rcRex.tyaw - rcRex.yaw;
+        while (dy >  Math.PI) dy -= Math.PI * 2;
+        while (dy < -Math.PI) dy += Math.PI * 2;
+        rcRex.yaw += dy * lp;
+        if (dMoved > 0.01) { rcRex.walkPhase += dt * 13.0; rcRex.moving = true; }
+        else rcRex.moving = false;
+      }
     }
 
     let lastSeatToggleTime = 0;
@@ -13065,7 +13213,7 @@
     }
 
     function fireDart() {
-      if (vmState.fireCooldown > 0 || vmState.reloading || !isMissionScene(currentScene)) return;
+      if (player.downed || vmState.fireCooldown > 0 || vmState.reloading || !isMissionScene(currentScene)) return;
       if (window.__activeHotbarSlot !== 0) return;
       // Gun is put away while driving the Jeep, manning the rear Rope Turret, piloting the Helicopter, or riding an ATV!
       if (currentScene.jeep && currentScene.jeep.seatIndex === 0) return;
@@ -13470,7 +13618,7 @@
           player.downedTimer = Math.max(0, (player.downedTimer || 0) - dt);
           if (downedOverlayEl && downedOverlayEl.style.display !== 'flex') downedOverlayEl.style.display = 'flex';
           if (downedTimerEl) downedTimerEl.textContent = player.downedTimer.toFixed(1) + 's';
-          if (downedBarFillEl) downedBarFillEl.style.width = ((player.downedTimer / 10.0) * 100).toFixed(1) + '%';
+          if (downedBarFillEl) downedBarFillEl.style.width = ((player.downedTimer / 20.0) * 100).toFixed(1) + '%';
           if (isPlaying && !tabletOpen && keys.KeyE) {
             player.giveUpHold = Math.min(1.1, (player.giveUpHold || 0) + dt);
           } else {
@@ -13481,7 +13629,7 @@
             completeDownedRespawn();
           }
         } else if (!inJeep && !inHeli && !inAtv) {
-          if (isPlaying && !tabletOpen) {
+          if (isPlaying && !tabletOpen && !(window.__rcRex && window.__rcRex.controlling)) {
             updatePlayer(dt);
           }
         } else {
@@ -13498,6 +13646,7 @@
         updateAtvs(dt);
         updateDarkWaterAndMegalodon(dt);
         updateBasketball(dt);
+        updateRcRex(dt);
       }
 
       updateAmmoUI();
@@ -13617,6 +13766,10 @@
           nextPrompt = 'tracker';
         } else if (nearWheel) {
           nextPrompt = 'boatWheel';
+        } else if (window.__rcRex && window.__rcRex.controlling) {
+          nextPrompt = 'rcRexActive';
+        } else if (typeof canUseRcTable === 'function' && canUseRcTable()) {
+          nextPrompt = 'rcRex';
         } else if (canUseTrophy()) {
           nextPrompt = 'trophy';
         } else if (canUseMirror()) {
@@ -13649,6 +13802,14 @@
           interactPrompt.innerHTML = (wa && wa.ropeTarget)
             ? '<span class="keycap">E</span> Detach ATV Rope'
             : ((wa && wa.ropeHolding) ? '<span class="keycap">E</span> Put Back Rope' : '<span class="keycap">E</span> Grab ATV Rope');
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'rcRexActive') {
+          interactPrompt.innerHTML = 'RC T-Rex &bull; <span class="keycap">WASD</span> Drive &bull; Click Roar &bull; <span class="keycap">E</span> Exit';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.remove('targeting');
+        } else if (nextPrompt === 'rcRex') {
+          interactPrompt.innerHTML = '<span class="keycap">E</span> Control RC T-Rex';
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
         } else if (nextPrompt === 'trophy') {
@@ -13995,6 +14156,18 @@
         drawBatch(mir.glassMesh, identityMat);
         gl.depthMask(true);
         gl.disable(gl.BLEND);
+      }
+
+      // Pass 4-0: Tiny Low-Poly RC Toy T-Rex in the Cabin Lobby!
+      if (currentScene.id === 'lobby' && typeof DinoBuilder !== 'undefined' && DinoBuilder.meshes && DinoBuilder.meshes.trex) {
+        const rx = rcRex.x, rz = rcRex.z;
+        const bob = rcRex.moving ? Math.abs(Math.sin(rcRex.walkPhase)) * 0.09 : Math.sin(worldTime * 2.0) * 0.015;
+        const rTilt = rcRex.roarTimer > 0 ? (-0.36 * Math.sin((rcRex.roarTimer / 0.95) * Math.PI)) : 0;
+        const rShake = rcRex.roarTimer > 0 ? Math.sin(worldTime * 48.0) * 0.08 : 0;
+        const walkWobble = rcRex.moving ? Math.sin(rcRex.walkPhase) * 0.08 : 0;
+        const toyScale = 0.22 + (rcRex.roarTimer > 0 ? Math.sin((rcRex.roarTimer / 0.95) * Math.PI) * 0.03 : 0);
+        const tMat = Mat4.trs(rx, bob, rz, rTilt, rcRex.yaw + rShake, walkWobble, toyScale);
+        for (const p of DinoBuilder.meshes.trex.parts) drawBatch(p.batch, tMat);
       }
 
       // Pass 4: Animated Low-Poly Dinosaurs (Level 1: Fern Valley)
@@ -15408,6 +15581,18 @@
     }
     window.mpBroadcastMega = mpBroadcastMega;
 
+    function mpBroadcastRcRex(roar = false) {
+      if (mpRole === 'solo' || !window.__rcRex) return;
+      mpWsSend({
+        type: 'rcRex',
+        x: Number(window.__rcRex.x.toFixed(2)),
+        z: Number(window.__rcRex.z.toFixed(2)),
+        yaw: Number(window.__rcRex.yaw.toFixed(3)),
+        roar: roar ? 1 : 0
+      });
+    }
+    window.mpBroadcastRcRex = mpBroadcastRcRex;
+
     function mpBroadcastTracker(bossNum) {
       if (mpRole === 'solo') return;
       mpWsSend({ type: 'tracker', bossNum: (bossNum === null || bossNum === undefined) ? null : Number(bossNum) });
@@ -15680,7 +15865,16 @@
         if (thrownRocks.length > 26) thrownRocks.shift();
         return;
       }
-      if (data.type === 'megaAttack' && data.id !== mpMyId && isMissionScene(currentScene) && (!data.sceneId || data.sceneId === currentScene.id)) {
+      if (data.type === 'rcRex' && data.id !== mpMyId && window.__rcRex) {
+        window.__rcRex.tx = Number(data.x) || window.__rcRex.tx;
+        window.__rcRex.tz = Number(data.z) || window.__rcRex.tz;
+        window.__rcRex.tyaw = Number(data.yaw) || window.__rcRex.tyaw;
+        if (data.roar && currentScene && currentScene.id === 'lobby') {
+          triggerRcRexRoar(true);
+        }
+        return;
+      }
+      if (data.type === 'megaAttack' && data.id !== mpMyId && isMissionScene(currentScene)) {
         spawnRemoteMega(data.id, data.x, data.z, data.yaw);
         return;
       }
@@ -15791,7 +15985,7 @@
         r.jeepSeat = (typeof data.jeepSeat === 'number') ? data.jeepSeat : -1;
         r.heliSeat = (typeof data.heliSeat === 'number') ? data.heliSeat : -1;
         r.atvIdx   = (typeof data.atvIdx   === 'number') ? data.atvIdx   : -1;
-        if (data.mega && r.sceneId === (currentScene ? currentScene.id : '')) {
+        if (data.mega && isMissionScene(currentScene)) {
           spawnRemoteMega(data.id, r.tx, r.tz, r.tyaw);
         }
         if (Array.isArray(data.cloth) && data.cloth.length === 3) r.cloth = data.cloth;

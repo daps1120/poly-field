@@ -212,7 +212,7 @@ wss.on('connection', (ws) => {
       }
     } else {
       const payload = { ...msg, id: ws._peerId, slot: ws._slot };
-      if (msg.type === 'pos' || msg.type === 'bball' || msg.type === 'vehState' || msg.type === 'cashIn' || msg.type === 'tracker' || msg.type === 'ropeState' || msg.type === 'revive' || msg.type === 'playerHit' || msg.type === 'megaAttack') {
+      if (msg.type === 'pos' || msg.type === 'bball' || msg.type === 'vehState' || msg.type === 'cashIn' || msg.type === 'tracker' || msg.type === 'ropeState' || msg.type === 'revive' || msg.type === 'playerHit' || msg.type === 'megaAttack' || msg.type === 'rcRex') {
         // Relay to Host and all other clients
         const encoded = JSON.stringify(payload);
         if (room.host.readyState === 1) {
