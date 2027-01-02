@@ -6476,15 +6476,22 @@
         material: 'wood'
       });
 
-      // Low perimeter gunwale railings (visual only — no snagging colliders so players never get stuck on boat rails!)
-      const railH = boatDeckY + 0.85;
+      // Solid perimeter boat walls (exact same fence-style collision as the original lobby!)
+      const railH = boatDeckY + 0.95;
+      const wallColTop = boatDeckY + 2.25;
       addBoatBox(boatX - boatHalfW - 0.4, boatDeckY, boatZ - boatHalfL, boatX - boatHalfW + 0.30, railH, boatZ + boatHalfL, hullWhite, 0.88);
       addBoatBox(boatX + boatHalfW - 0.30, boatDeckY, boatZ - boatHalfL, boatX + boatHalfW + 0.4, railH, boatZ + boatHalfL, hullWhite, 0.88);
-      // South bow railing
+      // South bow wall
       addBoatBox(boatX - boatHalfW, boatDeckY, boatZ + boatHalfL - 0.35, boatX + boatHalfW, railH, boatZ + boatHalfL + 0.4, hullWhite, 0.88);
-      // North stern railings leaving wide 11m center boarding ramp gap!
+      // North stern walls leaving full 11m open center boarding ramp gap!
       addBoatBox(boatX - boatHalfW, boatDeckY, boatZ - boatHalfL - 0.35, boatX - 5.5, railH, boatZ - boatHalfL + 0.30, hullWhite, 0.88);
       addBoatBox(boatX + 5.5, boatDeckY, boatZ - boatHalfL - 0.35, boatX + boatHalfW, railH, boatZ - boatHalfL + 0.30, hullWhite, 0.88);
+      // Clean non-overlapping solid wall colliders (extend down to deck bottom so nothing ever slips under or gets trapped!)
+      colliders.push({ isBoatWall: true, minX: boatX - boatHalfW - 0.55, maxX: boatX - boatHalfW + 0.32, minY: boatDeckY - 0.5, maxY: wallColTop, minZ: boatZ - boatHalfL - 0.45, maxZ: boatZ + boatHalfL + 0.45, material: 'wood' });
+      colliders.push({ isBoatWall: true, minX: boatX + boatHalfW - 0.32, maxX: boatX + boatHalfW + 0.55, minY: boatDeckY - 0.5, maxY: wallColTop, minZ: boatZ - boatHalfL - 0.45, maxZ: boatZ + boatHalfL + 0.45, material: 'wood' });
+      colliders.push({ isBoatWall: true, minX: boatX - boatHalfW - 0.55, maxX: boatX + boatHalfW + 0.55, minY: boatDeckY - 0.5, maxY: wallColTop, minZ: boatZ + boatHalfL - 0.35, maxZ: boatZ + boatHalfL + 0.55, material: 'wood' });
+      colliders.push({ isBoatWall: true, minX: boatX - boatHalfW - 0.55, maxX: boatX - 5.45, minY: boatDeckY - 0.5, maxY: wallColTop, minZ: boatZ - boatHalfL - 0.45, maxZ: boatZ - boatHalfL + 0.32, material: 'wood' });
+      colliders.push({ isBoatWall: true, minX: boatX + 5.45, maxX: boatX + boatHalfW + 0.55, minY: boatDeckY - 0.5, maxY: wallColTop, minZ: boatZ - boatHalfL - 0.45, maxZ: boatZ - boatHalfL + 0.32, material: 'wood' });
 
       // Wide Wooden Boarding Ramp sloping down from boat deck to the southern beach!
       const rampEndZ = boatZ - boatHalfL - 12.0;
@@ -6558,7 +6565,7 @@
           if (x >= boatX - boatHalfW && x <= boatX + boatHalfW && z >= boatZ - boatHalfL && z <= boatZ + boatHalfL) {
             return boatDeckY;
           }
-          if (x >= boatX - 3.4 && x <= boatX + 3.4 && z >= rampEndZ && z <= boatZ - boatHalfL) {
+          if (x >= boatX - 5.5 && x <= boatX + 5.5 && z >= rampEndZ - 0.6 && z <= boatZ - boatHalfL + 0.4) {
             const t = (z - rampEndZ) / (boatZ - boatHalfL - rampEndZ);
             return rampEndY + (boatDeckY - rampEndY) * Math.max(0, Math.min(1, t));
           }
@@ -11164,15 +11171,55 @@
           a.steerAngle = (a.steerAngle || 0) * Math.exp(-6.0 * dt);
         }
 
+        // Smooth 60 FPS interpolation when another player is driving this ATV!
+        if (!a.seated && a._tx !== undefined && (Date.now() - (a._lastVehStateMs || 0) < 2500)) {
+          const jd = Math.hypot(a._tx - a.x, a._tz - a.z);
+          const lp = jd > 18 ? 1.0 : Math.min(1, dt * 16.0);
+          a.x += (a._tx - a.x) * lp;
+          a.y += (a._ty - a.y) * lp;
+          a.z += (a._tz - a.z) * lp;
+          let dy = (a._tyaw || 0) - (a.yaw || 0);
+          while (dy >  Math.PI) dy -= Math.PI * 2;
+          while (dy < -Math.PI) dy += Math.PI * 2;
+          a.yaw = (a.yaw || 0) + dy * lp;
+          a.bodyPitch = (a.bodyPitch || 0) + ((a._tpitch || 0) - (a.bodyPitch || 0)) * lp;
+          a.bodyRoll  = (a.bodyRoll  || 0) + ((a._troll  || 0) - (a.bodyRoll  || 0)) * lp;
+          a.steerAngle = (a.steerAngle || 0) + ((a._tsteer || 0) - (a.steerAngle || 0)) * lp;
+          a.wheelSpin = (a._tspin !== undefined) ? a._tspin : (a.wheelSpin || 0);
+          continue;
+        }
         const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
         const nx = a.x + fx * a.speed * dt;
         const nz = a.z + fz * a.speed * dt;
         const maxB = (currentScene.bounds ? currentScene.bounds.maxX - 18 : 900);
-        const clX = Math.max(-maxB, Math.min(maxB, nx));
-        const clZ = Math.max(-maxB, Math.min(maxB, nz));
+        let clX = Math.max(-maxB, Math.min(maxB, nx));
+        let clZ = Math.max(-maxB, Math.min(maxB, nz));
+        // Clean solid collision against boat walls & cabin so ATVs never snag or pass through walls
+        const atvRad = 1.05;
+        if (currentScene.colliders) {
+          for (const box of currentScene.colliders) {
+            if (!box.isBoatWall && box.material !== 'wood') continue;
+            if (box.maxY <= a.y + 0.55 || a.y + 1.4 <= box.minY) continue;
+            const nX = Math.max(box.minX, Math.min(clX, box.maxX));
+            const nZ = Math.max(box.minZ, Math.min(clZ, box.maxZ));
+            const dx = clX - nX, dz = clZ - nZ;
+            const dSq = dx * dx + dz * dz;
+            if (dSq < atvRad * atvRad) {
+              const dist = Math.sqrt(dSq);
+              if (dist > 0.0001) {
+                clX += (dx / dist) * (atvRad - dist);
+                clZ += (dz / dist) * (atvRad - dist);
+              } else {
+                clX = a.x; clZ = a.z;
+              }
+              a.speed *= 0.45;
+            }
+          }
+        }
         const gNext = currentScene.groundHeight(clX, clZ);
+        const onBoatRamp = !!(currentScene.boat && currentScene.boat.isOnBoat(clX, clZ));
         const slope = (gNext - a.y) / Math.max(0.01, Math.hypot(clX - a.x, clZ - a.z));
-        if (slope < 0.62) {
+        if (onBoatRamp || slope < 0.65) {
           a.x = clX; a.z = clZ;
         } else {
           a.speed *= -0.25;
@@ -11250,6 +11297,31 @@
       const active = (h.seatIndex >= 0);
 
       // Spool rotors smoothly up when occupied or airborne, down when parked & empty
+      if (h.seatIndex !== 0 && h._tx !== undefined && (Date.now() - (h._lastVehStateMs || 0) < 2500)) {
+        const hd = Math.hypot(h._tx - h.x, h._ty - h.y, h._tz - h.z);
+        const lp = hd > 22 ? 1.0 : Math.min(1, dt * 16.0);
+        h.x += (h._tx - h.x) * lp;
+        h.y += (h._ty - h.y) * lp;
+        h.z += (h._tz - h.z) * lp;
+        let dy = (h._tyaw || 0) - (h.yaw || 0);
+        while (dy >  Math.PI) dy -= Math.PI * 2;
+        while (dy < -Math.PI) dy += Math.PI * 2;
+        h.yaw = (h.yaw || 0) + dy * lp;
+        h.pitch = (h.pitch || 0) + ((h._tpitch || 0) - (h.pitch || 0)) * lp;
+        h.roll  = (h.roll  || 0) + ((h._troll  || 0) - (h.roll  || 0)) * lp;
+        h.rotorSpeed = 24.0;
+        h.rotorAngle = (h.rotorAngle || 0) + h.rotorSpeed * dt;
+        h.tailAngle  = (h.tailAngle  || 0) + h.rotorSpeed * 3.1 * dt;
+        if (h.seatIndex >= 0) {
+          const sp = getHeliSeatWorldPos(h, h.seatIndex);
+          player.x = sp.x;
+          player.y = sp.y - PLAYER_EYE_HEIGHT;
+          player.z = sp.z;
+          player.peakAirY = player.y;
+          player.onGround = true;
+        }
+        return;
+      }
       const targetRotorSpd = (active || isAirborne) ? 24.0 : 0.8;
       h.rotorSpeed = (h.rotorSpeed || 0) + (targetRotorSpd - (h.rotorSpeed || 0)) * Math.min(1, dt * (active ? 2.4 : 0.9));
       h.rotorAngle = (h.rotorAngle || 0) + h.rotorSpeed * dt;
@@ -11556,6 +11628,30 @@
           if (typeof showGameToast === 'function') showGameToast('Jeep returned to boat — Turn back!');
           return;
         }
+      } else if (j._tx !== undefined && (Date.now() - (j._lastVehStateMs || 0) < 2500)) {
+        // Smooth 60 FPS interpolation for passengers & spectators so motion matches driver smoothness!
+        const jd = Math.hypot(j._tx - j.x, j._tz - j.z);
+        const lp = jd > 18 ? 1.0 : Math.min(1, dt * 16.0);
+        j.x += (j._tx - j.x) * lp;
+        j.y += (j._ty - j.y) * lp;
+        j.z += (j._tz - j.z) * lp;
+        let dy = (j._tyaw || 0) - (j.yaw || 0);
+        while (dy >  Math.PI) dy -= Math.PI * 2;
+        while (dy < -Math.PI) dy += Math.PI * 2;
+        j.yaw = (j.yaw || 0) + dy * lp;
+        j.bodyPitch = (j.bodyPitch || 0) + ((j._tpitch || 0) - (j.bodyPitch || 0)) * lp;
+        j.bodyRoll  = (j.bodyRoll  || 0) + ((j._troll  || 0) - (j.bodyRoll  || 0)) * lp;
+        j.steerAngle = (j.steerAngle || 0) + ((j._tsteer || 0) - (j.steerAngle || 0)) * lp;
+        j.wheelSpin = (j._tspin !== undefined) ? j._tspin : (j.wheelSpin || 0);
+        if (j.seatIndex >= 0) {
+          const sp = getJeepSeatWorldPos(j, j.seatIndex);
+          player.x = sp.x;
+          player.y = sp.y - PLAYER_EYE_HEIGHT;
+          player.z = sp.z;
+          player.peakAirY = player.y;
+          player.onGround = true;
+        }
+        return;
       } else {
         j.speed *= Math.max(0, 1.0 - 5.0 * dt);
         j.steerAngle = (j.steerAngle || 0) * Math.max(0, 1.0 - 6.0 * dt);
@@ -15644,23 +15740,35 @@
         if (data.kind === 'jeep' && currentScene.jeep && currentScene.jeep.seatIndex !== 0) {
           const j = currentScene.jeep;
           j._lastVehStateMs = nowTs;
-          j.x = Number(data.x) || j.x; j.y = Number(data.y) || j.y; j.z = Number(data.z) || j.z;
-          j.yaw = Number(data.yaw) || 0;
-          if (data.pitch !== undefined) j.bodyPitch = Number(data.pitch) || 0;
-          if (data.roll !== undefined) j.bodyRoll = Number(data.roll) || 0;
-          j.steerAngle = Number(data.steerAngle) || 0; j.wheelSpin = Number(data.wheelSpin) || 0;
+          j._tx = Number(data.x); if (!Number.isFinite(j._tx)) j._tx = j.x;
+          j._ty = Number(data.y); if (!Number.isFinite(j._ty)) j._ty = j.y;
+          j._tz = Number(data.z); if (!Number.isFinite(j._tz)) j._tz = j.z;
+          j._tyaw = Number(data.yaw) || 0;
+          if (data.pitch !== undefined) j._tpitch = Number(data.pitch) || 0;
+          if (data.roll !== undefined) j._troll = Number(data.roll) || 0;
+          j._tsteer = Number(data.steerAngle) || 0;
+          j._tspin = Number(data.wheelSpin) || 0;
         } else if (data.kind === 'heli' && currentScene.heli && currentScene.heli.seatIndex !== 0) {
           const h = currentScene.heli;
           h._lastVehStateMs = nowTs;
-          h.x = Number(data.x) || h.x; h.y = Number(data.y) || h.y; h.z = Number(data.z) || h.z;
-          h.yaw = Number(data.yaw) || 0; h.pitch = Number(data.pitch) || 0; h.roll = Number(data.roll) || 0;
+          h._tx = Number(data.x); if (!Number.isFinite(h._tx)) h._tx = h.x;
+          h._ty = Number(data.y); if (!Number.isFinite(h._ty)) h._ty = h.y;
+          h._tz = Number(data.z); if (!Number.isFinite(h._tz)) h._tz = h.z;
+          h._tyaw = Number(data.yaw) || 0;
+          h._tpitch = Number(data.pitch) || 0;
+          h._troll = Number(data.roll) || 0;
         } else if (data.kind === 'atv' && currentScene.atvs) {
           const a = currentScene.atvs[data.idx];
           if (a && !a.seated) {
             a._lastVehStateMs = nowTs;
-            a.x = Number(data.x) || a.x; a.y = Number(data.y) || a.y; a.z = Number(data.z) || a.z;
-            a.yaw = Number(data.yaw) || 0; a.pitch = Number(data.pitch) || 0; a.roll = Number(data.roll) || 0;
-            a.steerAngle = Number(data.steerAngle) || 0; a.wheelSpin = Number(data.wheelSpin) || 0;
+            a._tx = Number(data.x); if (!Number.isFinite(a._tx)) a._tx = a.x;
+            a._ty = Number(data.y); if (!Number.isFinite(a._ty)) a._ty = a.y;
+            a._tz = Number(data.z); if (!Number.isFinite(a._tz)) a._tz = a.z;
+            a._tyaw = Number(data.yaw) || 0;
+            a._tpitch = Number(data.pitch) || 0;
+            a._troll = Number(data.roll) || 0;
+            a._tsteer = Number(data.steerAngle) || 0;
+            a._tspin = Number(data.wheelSpin) || 0;
           }
         }
         return;
