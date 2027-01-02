@@ -1753,12 +1753,23 @@
           <button type="button" id="btn-show-join" style="min-width:176px;padding:14px 26px;border-radius:12px;border:2px solid #ffe27a;background:linear-gradient(180deg,#d99a26,#a66c12);color:#ffffff;font-size:17px;font-weight:900;letter-spacing:0.8px;cursor:pointer;box-shadow:0 8px 22px rgba(100,62,10,0.45);">JOIN CODE</button>
         </div>
 
+        <!-- Host Username Drawer -->
+        <div id="title-host-panel" style="display:none;flex-direction:column;align-items:center;gap:10px;background:rgba(12,24,18,0.88);border:1.5px solid rgba(134,255,157,0.58);border-radius:14px;padding:14px 18px;width:min(340px,90vw);backdrop-filter:blur(4px);">
+          <div style="font-size:12px;font-weight:800;letter-spacing:0.9px;color:#9effb5;text-transform:uppercase;">Enter Your Username</div>
+          <div style="display:flex;gap:8px;width:100%;">
+            <input id="host-name-input" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Player" style="flex:1;min-width:0;padding:10px 12px;border-radius:9px;border:1.5px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.10);color:#ffffff;font-size:16px;font-weight:800;text-align:center;outline:none;" />
+            <button type="button" id="btn-host-confirm" style="flex-shrink:0;padding:10px 18px;border-radius:9px;border:1.5px solid #86ff9d;background:#2ea043;color:#ffffff;font-size:14px;font-weight:900;cursor:pointer;">HOST</button>
+          </div>
+          <button type="button" id="btn-host-cancel" style="background:none;border:none;color:#b8ccc0;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;">Back</button>
+        </div>
+
         <!-- Join Code Input Drawer -->
         <div id="title-join-panel" style="display:none;flex-direction:column;align-items:center;gap:10px;background:rgba(12,24,18,0.86);border:1.5px solid rgba(255,226,122,0.55);border-radius:14px;padding:14px 18px;width:min(340px,90vw);backdrop-filter:blur(4px);">
-          <div style="font-size:12px;font-weight:800;letter-spacing:0.9px;color:#ffe694;text-transform:uppercase;">Enter 4-Letter Room Code</div>
-          <div style="display:flex;gap:8px;width:100%;">
-            <input id="join-code-input" type="text" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" style="flex:1;padding:10px 12px;border-radius:9px;border:1.5px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.10);color:#ffffff;font-size:20px;font-weight:900;letter-spacing:5px;text-align:center;text-transform:uppercase;outline:none;" />
-            <button type="button" id="btn-join-confirm" style="padding:10px 18px;border-radius:9px;border:1.5px solid #86ff9d;background:#2ea043;color:#ffffff;font-size:14px;font-weight:900;cursor:pointer;">JOIN</button>
+          <div style="font-size:12px;font-weight:800;letter-spacing:0.9px;color:#ffe694;text-transform:uppercase;">Your Name &amp; 4-Letter Code</div>
+          <input id="join-name-input" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your Username" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:9px;border:1.5px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.10);color:#ffffff;font-size:15px;font-weight:800;text-align:center;outline:none;" />
+          <div style="display:flex;gap:8px;width:100%;box-sizing:border-box;">
+            <input id="join-code-input" type="text" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" style="flex:1;min-width:0;width:0;padding:10px 8px;border-radius:9px;border:1.5px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.10);color:#ffffff;font-size:20px;font-weight:900;letter-spacing:5px;text-align:center;text-transform:uppercase;outline:none;box-sizing:border-box;" />
+            <button type="button" id="btn-join-confirm" style="flex-shrink:0;padding:10px 18px;border-radius:9px;border:1.5px solid #86ff9d;background:#2ea043;color:#ffffff;font-size:14px;font-weight:900;cursor:pointer;">JOIN</button>
           </div>
           <button type="button" id="btn-join-cancel" style="background:none;border:none;color:#b8ccc0;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;">Back</button>
         </div>
@@ -3545,6 +3556,79 @@
           [0, 1], [1, 1], [1, 0], [0, 0], winCol, winCol, winCol, winCol
         );
       }
+
+      // Live 3D "RC TRACK" Top-10 Leaderboard on the open back wall (vibrant pill rows, facing -Z!)
+      const lbCanvas = document.createElement('canvas');
+      lbCanvas.width = 512; lbCanvas.height = 640;
+      const lbCtx = lbCanvas.getContext('2d');
+      const lbTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, lbTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      function redrawLeaderboardTex() {
+        const w = lbCanvas.width, h = lbCanvas.height;
+        const bg = lbCtx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#26054b');
+        bg.addColorStop(1, '#140229');
+        lbCtx.fillStyle = bg;
+        lbCtx.fillRect(0, 0, w, h);
+        lbCtx.fillStyle = '#ffffff';
+        lbCtx.font = '900 48px system-ui, sans-serif';
+        lbCtx.textAlign = 'center';
+        lbCtx.fillText('RC TRACK', w * 0.5, 62);
+        lbCtx.fillStyle = '#ffd54f';
+        lbCtx.font = '800 18px system-ui, sans-serif';
+        lbCtx.fillText('TOP 10 BEST TIMES', w * 0.5, 88);
+        const palette = ['#ff3d00','#ff7a18','#ffca28','#ec4899','#9333ea','#6366f1','#0ea5e9','#14b8a6','#22c55e','#64748b'];
+        const board = Array.isArray(window.__rcLeaderboard) ? window.__rcLeaderboard : [];
+        const startY = 108, rowH = 44, gap = 7;
+        for (let i = 0; i < 10; i++) {
+          const y = startY + i * (rowH + gap);
+          const x = 28, rw = w - 56, rr = rowH * 0.5;
+          lbCtx.fillStyle = palette[i];
+          lbCtx.beginPath();
+          lbCtx.moveTo(x + rr, y);
+          lbCtx.lineTo(x + rw - rr, y);
+          lbCtx.arcTo(x + rw, y, x + rw, y + rr, rr);
+          lbCtx.arcTo(x + rw, y + rowH, x + rw - rr, y + rowH, rr);
+          lbCtx.lineTo(x + rr, y + rowH);
+          lbCtx.arcTo(x, y + rowH, x, y + rr, rr);
+          lbCtx.arcTo(x, y, x + rr, y, rr);
+          lbCtx.closePath();
+          lbCtx.fill();
+          lbCtx.fillStyle = 'rgba(255,255,255,0.92)';
+          lbCtx.beginPath();
+          lbCtx.arc(x + 24, y + rowH * 0.5, 16, 0, Math.PI * 2);
+          lbCtx.fill();
+          lbCtx.fillStyle = '#1e0a3c';
+          lbCtx.font = '900 18px system-ui, sans-serif';
+          lbCtx.textAlign = 'center';
+          lbCtx.fillText(String(i + 1), x + 24, y + rowH * 0.5 + 6);
+          const entry = board[i];
+          lbCtx.fillStyle = '#ffffff';
+          lbCtx.font = '800 22px system-ui, sans-serif';
+          lbCtx.textAlign = 'left';
+          lbCtx.fillText(entry ? String(entry.name || 'Player').slice(0, 14) : '---', x + 52, y + rowH * 0.5 + 8);
+          lbCtx.textAlign = 'right';
+          lbCtx.font = '900 22px system-ui, sans-serif';
+          lbCtx.fillText(entry ? `${Number(entry.time).toFixed(2)}s` : '--.--', x + rw - 18, y + rowH * 0.5 + 8);
+        }
+        gl.bindTexture(gl.TEXTURE_2D, lbTex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lbCanvas);
+      }
+      window.__redrawRcLeaderboard = redrawLeaderboardTex;
+      redrawLeaderboardTex();
+      batches.rcBoard = new MeshBatch(lbTex);
+      const lbCol = [1.18, 1.18, 1.18];
+      batches.rcBoard.addQuad(
+        [-2.8, 0.85, HZ - 0.06], [-6.8, 0.85, HZ - 0.06],
+        [-6.8, 4.95, HZ - 0.06], [-2.8, 4.95, HZ - 0.06],
+        [0, 1], [1, 1], [1, 0], [0, 0], lbCol, lbCol, lbCol, lbCol
+      );
+      batches.wood.addBox(-4.8, 2.90, HZ - 0.03, 4.24, 4.34, 0.08, [0.28, 0.14, 0.36], 0.5, 0.85);
 
       // Framed Dino Field Guide poster relocated to the open back wall (facing -Z into the lobby!)
       const pCol = [1.14, 1.12, 1.08];
@@ -11241,10 +11325,14 @@
             playRaceChime(false);
           } else if (rcRex.raceStage === 3) {
             rcRex.raceRunning = false;
-            rcRex.raceFinishText = `FINISH! ${rcRex.raceTime.toFixed(2)}s`;
+            const finTime = Number(rcRex.raceTime.toFixed(2));
+            rcRex.raceFinishText = `FINISH! ${finTime.toFixed(2)}s`;
             rcRex.raceFinishTimer = 5.0;
             rcRex.raceStage = 0;
             playRaceChime(true);
+            if (typeof window.submitRcScore === 'function') {
+              window.submitRcScore(window.__myUsername || ('P' + (window.__mpMySlot || 1)), finTime);
+            }
           }
         }
         if (raceHud) {
@@ -11271,16 +11359,16 @@
         const targetSteer = turn * 0.52;
         rcRex.steer += (targetSteer - rcRex.steer) * Math.min(1, dt * 12.0);
         rcRex.yaw += turn * 2.85 * dt;
-        // 50% faster with slippery drift momentum!
-        const maxSpd = rcRex.roarTimer > 0.35 ? 13.8 : 9.6;
+        // 50% faster with extra-slippery drift momentum!
+        const maxSpd = rcRex.roarTimer > 0.35 ? 20.7 : 14.4;
         const fxC = Math.sin(rcRex.yaw), fzC = Math.cos(rcRex.yaw);
         if (fwd !== 0) {
-          const accel = rcRex.roarTimer > 0.35 ? 24.0 : 16.5;
+          const accel = rcRex.roarTimer > 0.35 ? 36.0 : 24.8;
           rcRex.vx += fxC * fwd * accel * dt;
           rcRex.vz += fzC * fwd * accel * dt;
         }
-        // Slippery low-grip drift damping (car slides naturally around turns!)
-        const drag = Math.exp(-2.15 * dt);
+        // Extra-slippery drift damping so hitting checkpoints takes real driving skill!
+        const drag = Math.exp(-1.15 * dt);
         rcRex.vx *= drag;
         rcRex.vz *= drag;
         const curSpd = Math.hypot(rcRex.vx, rcRex.vz);
@@ -11290,6 +11378,39 @@
         }
         rcRex.x += rcRex.vx * dt;
         rcRex.z += rcRex.vz * dt;
+        // Solid collision with ALL lobby objects (table, bench, crates, fireplace, trophy, plant pot!)
+        const rcRad = 0.42;
+        if (currentScene.colliders) {
+          for (const box of currentScene.colliders) {
+            if (box.maxY <= 0.15 || box.minY >= 0.85) continue;
+            const nX = Math.max(box.minX, Math.min(rcRex.x, box.maxX));
+            const nZ = Math.max(box.minZ, Math.min(rcRex.z, box.maxZ));
+            const dx = rcRex.x - nX, dz = rcRex.z - nZ;
+            const dSq = dx * dx + dz * dz;
+            if (dSq < rcRad * rcRad) {
+              const dist = Math.sqrt(dSq);
+              let nxW = 0, nzW = 0;
+              if (dist > 0.0001) {
+                nxW = dx / dist; nzW = dz / dist;
+                rcRex.x += nxW * (rcRad - dist);
+                rcRex.z += nzW * (rcRad - dist);
+              } else {
+                const px0 = Math.abs(rcRex.x - box.minX), px1 = Math.abs(box.maxX - rcRex.x);
+                const pz0 = Math.abs(rcRex.z - box.minZ), pz1 = Math.abs(box.maxZ - rcRex.z);
+                const m = Math.min(px0, px1, pz0, pz1);
+                if (m === px0) { rcRex.x = box.minX - rcRad; nxW = -1; }
+                else if (m === px1) { rcRex.x = box.maxX + rcRad; nxW = 1; }
+                else if (m === pz0) { rcRex.z = box.minZ - rcRad; nzW = -1; }
+                else { rcRex.z = box.maxZ + rcRad; nzW = 1; }
+              }
+              const vInto = rcRex.vx * nxW + rcRex.vz * nzW;
+              if (vInto < 0) {
+                rcRex.vx -= 1.45 * vInto * nxW;
+                rcRex.vz -= 1.45 * vInto * nzW;
+              }
+            }
+          }
+        }
         if (curSpd > 0.25) {
           rcRex.walkPhase += dt * (2.6 * curSpd);
           rcRex.moving = true;
@@ -15809,6 +15930,59 @@
     window.__titleActive = true;
     const titleScreenEl = document.getElementById('title-screen');
     const titleActionsEl = document.getElementById('title-actions');
+    const USERNAME_KEY = 'mdc_username';
+    const RC_LB_KEY = 'mdc_rc_lb_v1';
+    function loadSavedUsername() {
+      try { return String(localStorage.getItem(USERNAME_KEY) || '').trim().slice(0, 16); } catch (_) { return ''; }
+    }
+    function saveUsername(val) {
+      const clean = String(val || '').trim().slice(0, 16);
+      window.__myUsername = clean || ('P' + (window.__mpMySlot || 1));
+      try { if (clean) localStorage.setItem(USERNAME_KEY, clean); } catch (_) {}
+      return window.__myUsername;
+    }
+    window.__myUsername = loadSavedUsername() || 'Player';
+    window.__rcLeaderboard = (() => {
+      try {
+        const arr = JSON.parse(localStorage.getItem(RC_LB_KEY) || '[]');
+        return Array.isArray(arr) ? arr.slice(0, 10) : [];
+      } catch (_) { return []; }
+    })();
+    function saveRcLeaderboard() {
+      try { localStorage.setItem(RC_LB_KEY, JSON.stringify((window.__rcLeaderboard || []).slice(0, 10))); } catch (_) {}
+    }
+    function recordRcScoreOnHost(name, timeVal) {
+      const t = Number(timeVal);
+      if (!Number.isFinite(t) || t <= 0.5) return;
+      const cleanName = String(name || 'Player').trim().slice(0, 16) || 'Player';
+      if (!Array.isArray(window.__rcLeaderboard)) window.__rcLeaderboard = [];
+      window.__rcLeaderboard.push({ name: cleanName, time: Number(t.toFixed(2)) });
+      window.__rcLeaderboard.sort((a, b) => a.time - b.time);
+      window.__rcLeaderboard = window.__rcLeaderboard.slice(0, 10);
+      saveRcLeaderboard();
+      if (typeof window.__redrawRcLeaderboard === 'function') window.__redrawRcLeaderboard();
+      if (mpRole === 'host') mpWsSend({ type: 'rcLeaderboard', board: window.__rcLeaderboard });
+    }
+    function submitRcScore(name, timeVal) {
+      if (mpRole === 'client') {
+        mpWsSend({ type: 'rcScore', name: String(name || 'Player').slice(0, 16), time: Number(timeVal) });
+      } else {
+        recordRcScoreOnHost(name, timeVal);
+      }
+    }
+    window.submitRcScore = submitRcScore;
+
+    const titleHostPanelEl = document.getElementById('title-host-panel');
+    const hostNameInput = document.getElementById('host-name-input');
+    const btnHostConfirm = document.getElementById('btn-host-confirm');
+    const btnHostCancel = document.getElementById('btn-host-cancel');
+    const joinNameInput = document.getElementById('join-name-input');
+    const savedUN = loadSavedUsername();
+    if (hostNameInput && savedUN) hostNameInput.value = savedUN;
+    if (joinNameInput && savedUN) joinNameInput.value = savedUN;
+    if (hostNameInput) hostNameInput.addEventListener('input', () => { saveUsername(hostNameInput.value); if (joinNameInput) joinNameInput.value = hostNameInput.value; });
+    if (joinNameInput) joinNameInput.addEventListener('input', () => { saveUsername(joinNameInput.value); if (hostNameInput) hostNameInput.value = joinNameInput.value; });
+
     const titleJoinPanelEl = document.getElementById('title-join-panel');
     const titleStatusEl = document.getElementById('title-status');
     const btnHostGame = document.getElementById('btn-host-game');
@@ -16227,6 +16401,10 @@
         if (data.stats && typeof data.stats === 'object') {
           window.__caughtStats = data.stats;
         }
+        if (Array.isArray(data.rcLeaderboard)) {
+          window.__rcLeaderboard = data.rcLeaderboard.slice(0, 10);
+          if (typeof window.__redrawRcLeaderboard === 'function') window.__redrawRcLeaderboard();
+        }
         if (Array.isArray(data.caught) || (data.stats && typeof data.stats === 'object')) {
           if (typeof renderLevelDinoIcons === 'function') renderLevelDinoIcons();
           if (typeof renderTrophyCase === 'function') renderTrophyCase();
@@ -16336,6 +16514,15 @@
           scale: Number(data.scale) || 1.0
         });
         if (thrownRocks.length > 26) thrownRocks.shift();
+        return;
+      }
+      if (data.type === 'rcLeaderboard' && mpRole === 'client' && Array.isArray(data.board)) {
+        window.__rcLeaderboard = data.board.slice(0, 10);
+        if (typeof window.__redrawRcLeaderboard === 'function') window.__redrawRcLeaderboard();
+        return;
+      }
+      if (data.type === 'rcScore' && mpRole === 'host') {
+        recordRcScoreOnHost(data.name, data.time);
         return;
       }
       if (data.type === 'rcRex' && data.id !== mpMyId && window.__rcRex) {
@@ -16453,6 +16640,7 @@
         if (!data.id || data.id === mpMyId) return;
         const r = mpEnsureRemote(data.id, data.slot);
         r.sceneId = data.sceneId || 'lobby';
+        if (typeof data.name === 'string' && data.name.trim()) r.name = data.name.trim().slice(0, 16);
         r.tx = Number(data.x) || 0;
         r.ty = Number(data.y) || 0;
         r.tz = Number(data.z) || 0;
@@ -16656,7 +16844,8 @@
                 loadout: window.__missionLoadout ? { ...window.__missionLoadout } : null,
                 money: Number(window.__savedMoney || 0),
                 caught: Array.from(window.__caughtDinos || []),
-                stats: window.__caughtStats || {}
+                stats: window.__caughtStats || {},
+                rcLeaderboard: (window.__rcLeaderboard || []).slice(0, 10)
               });
             } else if (mpRole === 'client') {
               mpWsSend({ type: 'join', code: mpRoomCode });
@@ -16716,7 +16905,9 @@
 
     function startHosting(resetSave = false) {
       if (resetSave) {
-        try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+        try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(RC_LB_KEY); } catch (_) {}
+        window.__rcLeaderboard = [];
+        if (typeof window.__redrawRcLeaderboard === 'function') window.__redrawRcLeaderboard();
         window.__savedMoney = 0;
         window.__pendingMoney = 0;
         window.__caughtDinos = new Set();
@@ -16747,7 +16938,8 @@
             loadout: window.__missionLoadout ? { ...window.__missionLoadout } : null,
             money: Number(window.__savedMoney || 0),
             caught: Array.from(window.__caughtDinos || []),
-            stats: window.__caughtStats || {}
+            stats: window.__caughtStats || {},
+            rcLeaderboard: (window.__rcLeaderboard || []).slice(0, 10)
           });
         });
       } catch (_) {
@@ -16792,17 +16984,38 @@
             hasSave = (savedMoney > 0 || savedSpecies > 0);
           }
         } catch (_) {}
-        if (hasSave && titleSavePanelEl) {
-          if (titleSaveSummaryEl) {
-            titleSaveSummaryEl.textContent = `$${savedMoney.toLocaleString()} • ${savedSpecies} species caught`;
-          }
-          if (titleActionsEl) titleActionsEl.style.display = 'none';
-          if (titleJoinPanelEl) titleJoinPanelEl.style.display = 'none';
+        window.__pendingHasSave = hasSave;
+        window.__pendingSaveText = `$${savedMoney.toLocaleString()} • ${savedSpecies} species caught`;
+        if (titleActionsEl) titleActionsEl.style.display = 'none';
+        if (titleJoinPanelEl) titleJoinPanelEl.style.display = 'none';
+        if (titleSavePanelEl) titleSavePanelEl.style.display = 'none';
+        if (titleHostPanelEl) titleHostPanelEl.style.display = 'flex';
+        if (titleStatusEl) titleStatusEl.textContent = '';
+        if (hostNameInput) hostNameInput.focus();
+      });
+    }
+    if (btnHostConfirm) {
+      btnHostConfirm.addEventListener('click', (e) => {
+        e.stopPropagation();
+        saveUsername(hostNameInput ? hostNameInput.value : '');
+        if (titleHostPanelEl) titleHostPanelEl.style.display = 'none';
+        if (window.__pendingHasSave && titleSavePanelEl) {
+          if (titleSaveSummaryEl) titleSaveSummaryEl.textContent = window.__pendingSaveText || 'Save Ready';
           titleSavePanelEl.style.display = 'flex';
-          if (titleStatusEl) titleStatusEl.textContent = '';
         } else {
           startHosting(false);
         }
+      });
+    }
+    if (hostNameInput) {
+      hostNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && btnHostConfirm) btnHostConfirm.click(); });
+    }
+    if (btnHostCancel) {
+      btnHostCancel.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (titleHostPanelEl) titleHostPanelEl.style.display = 'none';
+        if (titleActionsEl) titleActionsEl.style.display = 'flex';
+        if (titleStatusEl) titleStatusEl.textContent = '';
       });
     }
     if (btnSaveContinue) {
@@ -16846,6 +17059,7 @@
     if (btnJoinConfirm) {
       btnJoinConfirm.addEventListener('click', (e) => {
         e.stopPropagation();
+        saveUsername(joinNameInput ? joinNameInput.value : '');
         startJoining(joinCodeInput ? joinCodeInput.value : '');
       });
     }
@@ -16906,6 +17120,7 @@
             type: 'pos',
             id: mpMyId || 'local',
             slot: mpMySlot,
+            name: window.__myUsername || ('P' + (mpMySlot || 1)),
             sceneId: currentScene ? currentScene.id : 'lobby',
             x: Number(player.x.toFixed(2)),
             y: Number(player.y.toFixed(2)),
@@ -17016,9 +17231,9 @@
       if (mpCoordsEl) {
         if (!window.__titleActive && mpRole !== 'solo' && mpRemotes.size > 0) {
           const rows = [];
-          rows.push({ slot: mpMySlot || 1, label: `P${mpMySlot || 1} (You)`, x: player.x, y: player.y, z: player.z, color: '#8dffaa' });
+          rows.push({ slot: mpMySlot || 1, label: `${window.__myUsername || ('P' + (mpMySlot || 1))} (You)`, x: player.x, y: player.y, z: player.z, color: '#8dffaa' });
           for (const r of mpRemotes.values()) {
-            rows.push({ slot: r.slot || 2, label: `P${r.slot || 2}`, x: r.tx !== undefined ? r.tx : r.x, y: r.ty !== undefined ? r.ty : r.y, z: r.tz !== undefined ? r.tz : r.z, color: '#d7f3ff' });
+            rows.push({ slot: r.slot || 2, label: r.name || `P${r.slot || 2}`, x: r.tx !== undefined ? r.tx : r.x, y: r.ty !== undefined ? r.ty : r.y, z: r.tz !== undefined ? r.tz : r.z, color: '#d7f3ff' });
           }
           rows.sort((a, b) => a.slot - b.slot);
           mpCoordsEl.innerHTML = rows
@@ -17038,7 +17253,8 @@
           el.style.display = 'none';
           continue;
         }
-        el.textContent = r.downed ? `P${r.slot || 2} [DOWN]` : `P${r.slot || 2}`;
+        const _rName = r.name || `P${r.slot || 2}`;
+        el.textContent = r.downed ? `${_rName} [DOWN]` : _rName;
         el.style.borderColor = r.downed ? 'rgba(255,95,95,0.95)' : 'rgba(134,255,157,0.7)';
         el.style.color = r.downed ? '#ff9e9e' : '#e8fff0';
         const wx = r.x, wy = r.y + (r.downed ? 1.15 : 2.25), wz = r.z;

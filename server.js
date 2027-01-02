@@ -125,6 +125,7 @@ wss.on('connection', (ws) => {
         money: Number(msg.money) || 0,
         caught: Array.isArray(msg.caught) ? msg.caught.map(Number) : [],
         stats: (msg.stats && typeof msg.stats === 'object') ? msg.stats : {},
+        rcLeaderboard: Array.isArray(msg.rcLeaderboard) ? msg.rcLeaderboard.slice(0, 10) : [],
         trackerBossNum: null,
         ropes: {},
         clients: new Map()
@@ -160,6 +161,7 @@ wss.on('connection', (ws) => {
         money: room.money,
         caught: room.caught,
         stats: room.stats,
+        rcLeaderboard: room.rcLeaderboard || [],
         trackerBossNum: room.trackerBossNum,
         ropes: room.ropes
       });
@@ -202,6 +204,9 @@ wss.on('connection', (ws) => {
         if (Array.isArray(msg.caught)) room.caught = msg.caught.map(Number);
         if (msg.stats && typeof msg.stats === 'object') room.stats = msg.stats;
       }
+      if (msg.type === 'rcLeaderboard' && Array.isArray(msg.board)) {
+        room.rcLeaderboard = msg.board.slice(0, 10);
+      }
       // Forward Host broadcast messages to all clients
       const payload = { ...msg, id: ws._peerId };
       const encoded = JSON.stringify(payload);
@@ -223,7 +228,7 @@ wss.on('connection', (ws) => {
             try { c.ws.send(encoded); } catch (_) {}
           }
         }
-      } else if (msg.type === 'dartHit' || msg.type === 'exitMission') {
+      } else if (msg.type === 'dartHit' || msg.type === 'exitMission' || msg.type === 'rcScore') {
         sendJson(room.host, payload);
       }
     }
