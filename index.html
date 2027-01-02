@@ -11823,7 +11823,7 @@
       const dz = targetPos.z - sz;
       const dist = Math.hypot(dx, dy, dz) || 1;
       const hits10 = Math.max(0, d.hitsTaken || 0);
-      const spd = 31.0 + Math.min(24.0, hits10 * 0.85); // Gets faster the more darts hit it!
+      const spd = 36.0 + Math.min(26.0, hits10 * 0.95); // Gets faster the more darts hit it!
       const wb = {
         x: sx, y: sy, z: sz,
         vx: (dx / dist) * spd,
@@ -11834,7 +11834,7 @@
         hit: false
       };
       waterBalls.push(wb);
-      if (waterBalls.length > 18) waterBalls.shift();
+      if (waterBalls.length > 26) waterBalls.shift();
       if (typeof window.mpBroadcastWaterBall === 'function') {
         window.mpBroadcastWaterBall(wb);
       }
@@ -12935,6 +12935,27 @@
                 if (ly >= hgt * 0.08 && ly <= hgt * 0.68 && Math.abs(lx) <= coreR * 0.58 && lz >= -bodyLen * 1.38 && lz <= 0.0) {
                   inside = true; lxHit = lx; lyHit = ly; lzHit = lz; break;
                 }
+                // 4) #10 Plesiosaurus articulated long neck + head capsule hitbox (world-space segment!)
+                if (dino.num === 10) {
+                  const sc10 = dino.scale || 4.0;
+                  const ax = Number.isFinite(dino.neckPivotX) ? dino.neckPivotX : (dino.curX + sy * (0.90 * sc10));
+                  const ay = Number.isFinite(dino.neckPivotY) ? dino.neckPivotY : (dino.curY + 0.48 * sc10);
+                  const az = Number.isFinite(dino.neckPivotZ) ? dino.neckPivotZ : (dino.curZ + cy * (0.90 * sc10));
+                  const bx = Number.isFinite(dino.mouthX) ? dino.mouthX : (dino.curX + sy * (3.36 * sc10));
+                  const by = Number.isFinite(dino.mouthY) ? dino.mouthY : (dino.curY + 2.08 * sc10);
+                  const bz = Number.isFinite(dino.mouthZ) ? dino.mouthZ : (dino.curZ + cy * (3.36 * sc10));
+                  const abx = bx - ax, aby = by - ay, abz = bz - az;
+                  const abLenSq = abx * abx + aby * aby + abz * abz || 0.001;
+                  const proj = Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby + (pz - az) * abz) / abLenSq));
+                  const cxN = ax + abx * proj, cyN = ay + aby * proj, czN = az + abz * proj;
+                  const distSeg = Math.hypot(px - cxN, py - cyN, pz - czN);
+                  const neckRad = Math.max(1.15, sc10 * 0.34);
+                  const headDist = Math.hypot(px - bx, py - by, pz - bz);
+                  const headRad = Math.max(1.45, sc10 * 0.42);
+                  if (distSeg <= neckRad || headDist <= headRad) {
+                    inside = true; lxHit = lx; lyHit = ly; lzHit = lz; break;
+                  }
+                }
               }
             }
             if (inside) {
@@ -13878,6 +13899,9 @@
                 const lz1 = ml[1] * spN + ml[2] * cpN;
                 const totY = bodyYaw + animYawOff + d.neckYaw;
                 const cyN = Math.cos(totY), syN = Math.sin(totY);
+                d.neckPivotX = pivX;
+                d.neckPivotY = pivY;
+                d.neckPivotZ = pivZ;
                 d.mouthX = pivX + (ml[0] * cyN + lz1 * syN) * sc10;
                 d.mouthY = pivY + ly1 * sc10;
                 d.mouthZ = pivZ + (-ml[0] * syN + lz1 * cyN) * sc10;
@@ -13924,7 +13948,7 @@
                       const aimPos = (tgtIsLocal && currentScene.heli && currentScene.heli.seatIndex >= 0) ? currentScene.heli
                         : ((tgtIsLocal && currentScene.jeep && currentScene.jeep.seatIndex >= 0) ? currentScene.jeep : { x: tgtX, y: tgtY, z: tgtZ });
                       launchWaterBall(d, aimPos);
-                      d.waterBallCooldown = Math.max(0.75, 2.4 - (d.hitsTaken || 0) * 0.065) + Math.random() * 0.35;
+                      d.waterBallCooldown = Math.max(0.42, 1.35 - (d.hitsTaken || 0) * 0.045) + Math.random() * 0.22;
                     }
                   }
                 }
@@ -14371,6 +14395,19 @@
               const pz = d.z + (-np[0] * syB + np[2] * cyB) * d.scale;
               const nPitch = d.asleep ? 0.15 : (d.neckPitch || 0);
               const nYaw = d.asleep ? drawYaw : (drawYaw + (d.neckYaw || 0));
+              if (d.num === 10) {
+                const ml = d.mesh.mouthLocal || [0, 1.60, 3.36];
+                const cpN = Math.cos(nPitch), spN = Math.sin(nPitch);
+                const ly1 = ml[1] * cpN - ml[2] * spN;
+                const lz1 = ml[1] * spN + ml[2] * cpN;
+                const cyN = Math.cos(nYaw), syN = Math.sin(nYaw);
+                d.neckPivotX = px;
+                d.neckPivotY = py;
+                d.neckPivotZ = pz;
+                d.mouthX = px + (ml[0] * cyN + lz1 * syN) * d.scale;
+                d.mouthY = py + ly1 * d.scale;
+                d.mouthZ = pz + (-ml[0] * syN + lz1 * cyN) * d.scale;
+              }
               const neckMat = Mat4.trs(px, py, pz, nPitch, nYaw, d.sleepRoll, d.scale);
               drawBatch(d.mesh.neck, neckMat, d.colorTint);
             }
@@ -15309,7 +15346,7 @@
           vx: Number(data.vx) || 0, vy: Number(data.vy) || 0, vz: Number(data.vz) || 0,
           rot: 0, life: 6.5, hit: false
         });
-        if (waterBalls.length > 18) waterBalls.shift();
+        if (waterBalls.length > 26) waterBalls.shift();
         return;
       }
       if (data.type === 'rockThrow' && mpRole === 'client' && isMissionScene(currentScene)) {
