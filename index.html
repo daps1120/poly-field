@@ -10328,6 +10328,39 @@
           }
         }
 
+        // Bounce & kick basketball when bumped by the RC Toy T-Rex in the Lobby!
+        if (window.__rcRex && currentScene.id === 'lobby' && bball.y <= 1.20) {
+          const rx = window.__rcRex.x, rz = window.__rcRex.z;
+          const rdx = bball.x - rx, rdz = bball.z - rz;
+          const rd = Math.hypot(rdx, rdz);
+          const minR = 0.56 + BALL_RADIUS;
+          if (rd < minR && rd > 0.0001) {
+            const nx = rdx / rd, nz = rdz / rd;
+            bball.x = rx + nx * minR;
+            bball.z = rz + nz * minR;
+            const vn = bball.vx * nx + bball.vz * nz;
+            if (vn < 0) {
+              bball.vx -= 1.72 * vn * nx;
+              bball.vz -= 1.72 * vn * nz;
+            }
+            const pushSpd = window.__rcRex.moving ? 5.6 : 1.8;
+            bball.vx += nx * pushSpd;
+            bball.vz += nz * pushSpd;
+            if (window.__rcRex.moving) {
+              bball.vy = Math.max(bball.vy, 2.3);
+              bball.grounded = false;
+            }
+            const nowB = Date.now();
+            if (nowB - (window.__lastRcBallSyncMs || 0) > 180) {
+              window.__lastRcBallSyncMs = nowB;
+              SFX.playBounce(window.__rcRex.moving ? 0.65 : 0.35);
+              if (window.__rcRex.controlling && typeof window.mpBroadcastBball === 'function') {
+                window.mpBroadcastBball('throw');
+              }
+            }
+          }
+        }
+
         // Basket / Swish scoring detection (ball passing downward through rim ring)
         if (prevY >= hoop.rimY && bball.y < hoop.rimY && bball.vy < 0 && bball.scoreCooldown <= 0) {
           const distCenter = Math.hypot(bball.x - hoop.rimX, bball.z - hoop.rimZ);
@@ -14212,6 +14245,17 @@
         // Also reflect all other players in the lobby inside the mirror!
         if (!window.__titleActive && typeof drawRemotePlayers === 'function') {
           drawRemotePlayers(0);
+        }
+        // Also reflect the RC Toy T-Rex inside the mirror for everyone!
+        if (currentScene.id === 'lobby' && window.__rcRex && typeof sharedDinoMeshes !== 'undefined' && sharedDinoMeshes.trex) {
+          const rrM = window.__rcRex;
+          const bobM = rrM.moving ? Math.abs(Math.sin(rrM.walkPhase)) * 0.09 : Math.sin(worldTime * 2.0) * 0.015;
+          const rTiltM = rrM.roarTimer > 0 ? (-0.36 * Math.sin((rrM.roarTimer / 0.95) * Math.PI)) : 0;
+          const rShakeM = rrM.roarTimer > 0 ? Math.sin(worldTime * 48.0) * 0.08 : 0;
+          const walkWobM = rrM.moving ? Math.sin(rrM.walkPhase) * 0.08 : 0;
+          const toyScaleM = 0.26 + (rrM.roarTimer > 0 ? Math.sin((rrM.roarTimer / 0.95) * Math.PI) * 0.03 : 0);
+          const tMatM = Mat4.trs(rrM.x, bobM, rrM.z, rTiltM, rrM.yaw + rShakeM, walkWobM, toyScaleM);
+          for (const p of sharedDinoMeshes.trex.parts) drawBatch(p.batch, tMatM);
         }
 
         // Reflected basketball & reset button inside mirror
