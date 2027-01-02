@@ -1616,32 +1616,8 @@
             </div>
 
             <div class="hidden" id="tablet-weapons-view" style="display:flex;flex-direction:column;gap:12px;">
-              <div style="font-size:12px;font-weight:800;letter-spacing:0.8px;color:#9ed4ff;text-transform:uppercase;">Select 1 Weapon</div>
-              <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;">
-                <button type="button" class="weapon-pick-btn selected" data-weapon="1" style="padding:10px 8px;border-radius:10px;border:2px solid #5ee376;background:rgba(46,160,67,0.28);color:#fff;cursor:pointer;text-align:center;">
-                  <div style="font-size:10px;font-weight:800;color:#9bf2a9;">LV. 1</div>
-                  <div style="font-size:12px;font-weight:800;margin-top:2px;">Dart Pistol</div>
-                  <div style="font-size:10px;color:#cbe5d2;margin-top:2px;">4 darts</div>
-                  <div style="font-size:11px;font-weight:900;color:#7dff9a;margin-top:4px;">FREE</div>
-                </button>
-                <button type="button" class="weapon-pick-btn" data-weapon="2" style="padding:10px 8px;border-radius:10px;border:2px solid rgba(255,255,255,0.18);background:rgba(20,36,52,0.75);color:#fff;cursor:pointer;text-align:center;">
-                  <div style="font-size:10px;font-weight:800;color:#9cc2e6;">LV. 2</div>
-                  <div style="font-size:12px;font-weight:800;margin-top:2px;">Scout Carbine</div>
-                  <div style="font-size:10px;color:#a8c0d4;margin-top:2px;">6 darts</div>
-                  <div style="font-size:11px;font-weight:900;color:#ffe46b;margin-top:4px;">$400</div>
-                </button>
-                <button type="button" class="weapon-pick-btn" data-weapon="3" style="padding:10px 8px;border-radius:10px;border:2px solid rgba(255,255,255,0.18);background:rgba(20,36,52,0.75);color:#fff;cursor:pointer;text-align:center;">
-                  <div style="font-size:10px;font-weight:800;color:#ffd082;">LV. 3</div>
-                  <div style="font-size:12px;font-weight:800;margin-top:2px;">Ranger Rifle</div>
-                  <div style="font-size:10px;color:#a8c0d4;margin-top:2px;">8 darts</div>
-                  <div style="font-size:11px;font-weight:900;color:#ffe46b;margin-top:4px;">$1,000</div>
-                </button>
-                <button type="button" class="weapon-pick-btn" data-weapon="4" style="padding:10px 8px;border-radius:10px;border:2px solid rgba(255,255,255,0.18);background:rgba(20,36,52,0.75);color:#fff;cursor:pointer;text-align:center;">
-                  <div style="font-size:10px;font-weight:800;color:#7bf4ff;">LV. 4</div>
-                  <div style="font-size:12px;font-weight:800;margin-top:2px;">Apex Cannon</div>
-                  <div style="font-size:10px;color:#a8c0d4;margin-top:2px;">10 darts</div>
-                  <div style="font-size:11px;font-weight:900;color:#ffe46b;margin-top:4px;">$5,000</div>
-                </button>
+              <div style="font-size:11.5px;font-weight:700;color:#bce8ff;background:rgba(16,32,48,0.72);border:1px solid rgba(110,195,255,0.35);border-radius:10px;padding:8px 12px;text-align:center;">
+                Pick your gun on the boat! (Rapid-Fire &bull; Shotgun &bull; Sniper &mdash; all FREE)
               </div>
 
               <div style="font-size:12px;font-weight:800;letter-spacing:0.8px;color:#9ed4ff;text-transform:uppercase;margin-top:2px;">Vehicles (Bring Any Combination)</div>
@@ -1969,6 +1945,36 @@
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;">
           <span id="tracker-status" style="font-size:12px;font-weight:700;color:#9fc2d6;">Tracker: OFF</span>
           <button type="button" id="btn-tracker-off" style="background:rgba(217,64,64,0.24);border:1px solid rgba(255,107,107,0.55);color:#ffc9c9;border-radius:8px;padding:7px 14px;font-weight:800;font-size:12px;cursor:pointer;">Turn Off</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Boat Gun Selector iPad Overlay -->
+    <div id="gun-rack-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Weapon Selector" style="position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:rgba(5,12,18,0.72);backdrop-filter:blur(4px);">
+      <div style="width:min(560px,92vw);background:linear-gradient(160deg,#24190e,#17120c);border:2px solid rgba(255,176,66,0.65);border-radius:16px;padding:20px 22px;box-shadow:0 20px 55px rgba(0,0,0,0.65);color:#fff6e8;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div>
+            <div style="font-size:18px;font-weight:900;letter-spacing:1px;color:#ffb84d;">WEAPON SELECTOR</div>
+            <div style="font-size:12px;color:#d6b892;margin-top:2px;">Choose 1 gun &mdash; goes into Slot 1 (switch anytime on the boat)</div>
+          </div>
+          <button type="button" id="btn-gunrack-close" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.22);color:#fff6e8;border-radius:8px;padding:6px 12px;font-weight:800;font-size:12px;cursor:pointer;">Close</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;">
+          <button type="button" class="boat-gun-btn" data-boat-gun="1" style="padding:14px 10px;border-radius:12px;border:2px solid rgba(90,210,255,0.55);background:rgba(16,40,56,0.85);color:#fff;cursor:pointer;text-align:center;">
+            <div style="font-size:11px;font-weight:900;color:#6ce2ff;">OPTION 1</div>
+            <div style="font-size:15px;font-weight:900;margin-top:4px;">Rapid-Fire</div>
+            <div style="font-size:11px;color:#c2e2f0;margin-top:4px;">Fast Cyan Blaster</div>
+          </button>
+          <button type="button" class="boat-gun-btn" data-boat-gun="2" style="padding:14px 10px;border-radius:12px;border:2px solid rgba(255,155,95,0.55);background:rgba(52,28,18,0.85);color:#fff;cursor:pointer;text-align:center;">
+            <div style="font-size:11px;font-weight:900;color:#ffab73;">OPTION 2</div>
+            <div style="font-size:15px;font-weight:900;margin-top:4px;">Shotgun</div>
+            <div style="font-size:11px;color:#f0d2c0;margin-top:4px;">Pump-Action Tranq</div>
+          </button>
+          <button type="button" class="boat-gun-btn" data-boat-gun="4" style="padding:14px 10px;border-radius:12px;border:2px solid rgba(155,255,175,0.55);background:rgba(18,44,28,0.85);color:#fff;cursor:pointer;text-align:center;">
+            <div style="font-size:11px;font-weight:900;color:#8dffaa;">OPTION 3</div>
+            <div style="font-size:15px;font-weight:900;margin-top:4px;">Sniper</div>
+            <div style="font-size:11px;color:#c8f0d2;margin-top:4px;">Long-Range Scope</div>
+          </button>
         </div>
       </div>
     </div>
@@ -4126,31 +4132,37 @@
       // -----------------------------------------------------------------------
       function buildWeapon1() {
         const b = new MeshBatch(textures.flatWhite);
-        const { addOBox, addCylZ, addRightHandGrip, addSegmentBox } = makeBuilders(b);
-        // Simple wooden grip & trigger guard
-        addOBox(0, -0.095, 0.055, 0.040, 0.125, 0.050, 0.34, 0, 0, wood, 0.78);
-        addOBox(0, -0.150, 0.075, 0.042, 0.020, 0.054, 0.34, 0, 0, woodDk, 0.85);
-        addOBox(0, -0.072, -0.010, 0.016, 0.009, 0.060, 0, 0, 0, metalDk);
-        addOBox(0, -0.052,  0.002, 0.008, 0.030, 0.010, 0.22, 0, 0, metal);
-        // Compact slide/frame
-        addOBox(0, 0.008, -0.075, 0.050, 0.056, 0.23, 0, 0, 0, receiver, 0.82);
-        // Short aluminum dart barrel + bright orange front sight
-        addCylZ(0, 0.016, -0.18, -0.38, 0.016, 0.015, 8, metal);
-        addCylZ(0, 0.016, -0.35, -0.39, 0.020, 0.018, 8, metalDk);
-        addOBox(0, 0.040, -0.365, 0.008, 0.020, 0.014, 0, 0, 0, dartOrg, 0.92);
-        // Simple rear notch iron sights
-        addOBox(-0.014, 0.044, 0.025, 0.010, 0.018, 0.014, 0, 0, 0, metalDk);
-        addOBox( 0.014, 0.044, 0.025, 0.010, 0.018, 0.014, 0, 0, 0, metalDk);
-        // Tiny exposed mini CO2 bulb underneath
-        addCylZ(0, -0.028, -0.10, -0.24, 0.015, 0.014, 7, co2Blue);
-        addCylZ(0, -0.028, -0.24, -0.265, 0.014, 0.008, 7, brass);
-        // Single spare dart clipped on side
-        addCylZ(-0.032, 0.004, -0.04, -0.068, 0.007, 0.005, 6, dartOrg);
-        addCylZ(-0.032, 0.004, -0.068, -0.120, 0.006, 0.006, 6, dartCyan);
-        // Right hand + left hand cupping wrist/bottom
+        const { addOBox, addCylZ, addRightHandGrip, addLeftHandForend } = makeBuilders(b);
+        const bodyWht = [0.90, 0.92, 0.94];
+        const bodyShd = [0.76, 0.79, 0.82];
+        const gripBlk = [0.16, 0.18, 0.21];
+        const ledCyan = [0.28, 0.88, 1.00];
+        const ledCore = [0.80, 0.97, 1.00];
+        const accRed  = [0.92, 0.20, 0.16];
+        // Futuristic white blaster shell + top sight rail + red cap
+        addOBox(0, 0.015, -0.18, 0.078, 0.115, 0.56, 0, 0, 0, bodyWht, 0.88);
+        addOBox(0, 0.078, -0.34, 0.054, 0.032, 0.22, 0, 0, 0, gripBlk, 0.90);
+        addOBox(0, 0.082, -0.02, 0.044, 0.026, 0.056, 0, 0, 0, accRed, 0.95);
+        // Black muzzle cap
+        addOBox(0, 0.012, -0.47, 0.070, 0.092, 0.045, 0, 0, 0, gripBlk, 0.86);
+        // Glowing cyan LED strip on BOTH sides!
+        for (const s of [-1, 1]) {
+          addOBox(s * 0.041, 0.016, -0.19, 0.010, 0.048, 0.42, 0, 0, 0, gripBlk, 0.90);
+          addOBox(s * 0.044, 0.016, -0.19, 0.008, 0.028, 0.38, 0, 0, 0, ledCyan, 1.0);
+          for (let k = 0; k < 5; k++) {
+            addOBox(s * 0.047, 0.016, -0.04 - k * 0.076, 0.006, 0.018, 0.024, 0, 0, 0, ledCore, 1.0);
+          }
+        }
+        // Black ribbed foregrip under front barrel
+        addOBox(0, -0.068, -0.27, 0.066, 0.056, 0.18, 0, 0, 0, gripBlk, 0.84);
+        // Black rear grip frame + red thumbhole inner frame + red trigger!
+        addOBox(0, -0.095,  0.04, 0.048, 0.130, 0.064, 0.28, 0, 0, gripBlk, 0.82);
+        addOBox(0, -0.155,  0.14, 0.048, 0.032, 0.18, 0.0, 0, 0, gripBlk, 0.84);
+        addOBox(0, -0.080,  0.20, 0.048, 0.14,  0.06, -0.22, 0, 0, bodyShd, 0.86);
+        addOBox(0, -0.105,  0.13, 0.052, 0.092, 0.11, 0, 0, 0, accRed, 0.95);
+        addOBox(0, -0.046,  0.005, 0.016, 0.034, 0.022, 0.22, 0, 0, accRed, 0.96);
         addRightHandGrip();
-        addSegmentBox([-0.24, -0.27, 0.22], [-0.12, -0.19, 0.12], 0.084, 0.084, khaki, 0.85);
-        addSegmentBox([-0.125, -0.195, 0.125], [-0.025, -0.125, 0.052], 0.060, 0.060, skin, 0.86);
+        addLeftHandForend(-0.26);
         b.upload();
         return b;
       }
@@ -4161,29 +4173,28 @@
       function buildWeapon2() {
         const b = new MeshBatch(textures.flatWhite);
         const { addOBox, addCylZ, addRightHandGrip, addLeftHandForend } = makeBuilders(b);
-        // Simple wood stock & grip
-        addOBox(0, -0.022,  0.19, 0.042, 0.056, 0.22, -0.10, 0, 0, wood, 0.80);
-        addOBox(0, -0.036,  0.29, 0.040, 0.080, 0.044, 0.00, 0, 0, woodDk, 0.82);
-        addOBox(0, -0.095,  0.055, 0.040, 0.122, 0.050, 0.34, 0, 0, wood, 0.78);
-        addOBox(0, -0.072, -0.012, 0.016, 0.009, 0.064, 0, 0, 0, metalDk);
-        addOBox(0, -0.052,  0.002, 0.008, 0.032, 0.010, 0.22, 0, 0, metal);
-        // Slim charcoal receiver & short wood forend
-        addOBox(0, 0.000, -0.045, 0.054, 0.064, 0.27, 0, 0, 0, receiver, 0.82);
-        addCylZ(0, 0.012, 0.100, 0.082, 0.016, 0.018, 7, metal);
-        addOBox(0, -0.022, -0.225, 0.048, 0.040, 0.15, 0, 0, 0, wood, 0.80);
-        // Medium barrel + iron ring sight
-        addCylZ(0, 0.014, -0.18, -0.60, 0.015, 0.014, 8, metal);
-        addCylZ(0, 0.014, -0.56, -0.62, 0.020, 0.018, 8, metalDk);
-        addOBox(0, 0.038, -0.59, 0.008, 0.022, 0.014, 0, 0, 0, dartOrg, 0.92);
-        // Compact rear ring sight (no heavy scope yet!)
-        addOBox(0, 0.044, -0.025, 0.024, 0.012, 0.024, 0, 0, 0, metalDk);
-        addCylZ(0, 0.064, -0.010, -0.040, 0.018, 0.018, 8, receiver, false, false);
-        // Small under-barrel CO2 tube
-        addCylZ(0, -0.026, -0.22, -0.42, 0.017, 0.017, 7, co2Blue);
-        addCylZ(0, -0.026, -0.42, -0.455, 0.016, 0.009, 7, brass);
-        addOBox(0, -0.006, -0.36, 0.018, 0.048, 0.020, 0, 0, 0, metalDk);
+        const steel   = [0.56, 0.60, 0.64];
+        const steelDk = [0.36, 0.39, 0.43];
+        const pumpCol = [0.80, 0.42, 0.25]; // Warm terracotta-wood matching reference!
+        const pumpDk  = [0.64, 0.32, 0.18];
+        // Angled terracotta-wood buttstock + dark metal buttplate
+        addOBox(0, -0.042, 0.18, 0.048, 0.068, 0.20, -0.24, 0, 0, pumpCol, 0.86);
+        addOBox(0, -0.072, 0.28, 0.048, 0.105, 0.06, -0.10, 0, 0, pumpDk, 0.84);
+        addOBox(0, -0.074, 0.315, 0.050, 0.112, 0.018, -0.10, 0, 0, steelDk, 0.86);
+        // Trigger guard
+        addOBox(0, -0.056, 0.01, 0.018, 0.010, 0.068, 0, 0, 0, steelDk, 0.84);
+        addOBox(0, -0.036, 0.02, 0.010, 0.032, 0.012, 0.22, 0, 0, steelDk, 0.84);
+        // Clean silver-gray boxy shotgun receiver
+        addOBox(0, 0.008, -0.05, 0.064, 0.082, 0.24, 0, 0, 0, steel, 0.88);
+        // Long dual barrels: upper barrel + lower mag tube + front connecting clamp
+        addCylZ(0,  0.024, -0.16, -0.78, 0.022, 0.021, 8, steel);
+        addCylZ(0, -0.026, -0.16, -0.74, 0.020, 0.019, 8, steelDk);
+        addOBox(0,  0.000, -0.66, 0.036, 0.056, 0.044, 0, 0, 0, steel, 0.88);
+        // Chunky terracotta-wood pump foregrip wrapped around lower tube
+        addOBox(0, -0.026, -0.34, 0.074, 0.068, 0.20, 0, 0, 0, pumpCol, 0.88);
+        addOBox(0, -0.044, -0.34, 0.062, 0.022, 0.19, 0, 0, 0, pumpDk, 0.84);
         addRightHandGrip();
-        addLeftHandForend(-0.205);
+        addLeftHandForend(-0.34);
         b.upload();
         return b;
       }
@@ -6626,30 +6637,47 @@
       }
       boatObj.ammoBox = ammoBoxObj;
 
-      // Boss Tracker Computer Console on the boat deck (opposite Ammo Box, facing north -Z!)
-      const trX = boatX - 10.6;
-      const trZ = boatZ - 25.8;
+      // Boss Tracker Computer Console — ROTATED 90° facing inward (+X) at front-left corner!
+      const trX = boatX - 11.2;
+      const trZ = boatZ - 25.4;
       const trDark   = [0.16, 0.20, 0.24];
       const trTrim   = [0.28, 0.34, 0.40];
-      const trScreen = [0.18, 0.86, 0.98];
+      const trScreen = [0.18, 0.86, 0.98]; // Cyan = Dino Tracker
       const trRed    = [0.95, 0.24, 0.24];
-      // Pedestal desk
-      addBoatBox(trX - 0.85, boatDeckY, trZ - 0.50, trX + 0.85, boatDeckY + 1.05, trZ + 0.50, trDark, 0.82);
-      // Keyboard ledge on north side facing player
-      addBoatBox(trX - 0.72, boatDeckY + 0.98, trZ - 0.72, trX + 0.72, boatDeckY + 1.08, trZ - 0.46, trTrim, 0.86);
-      // Monitor frame + glowing cyan radar display
-      addBoatBox(trX - 0.78, boatDeckY + 1.05, trZ - 0.10, trX + 0.78, boatDeckY + 2.02, trZ + 0.24, trTrim, 0.88);
-      addBoatBox(trX - 0.66, boatDeckY + 1.18, trZ - 0.14, trX + 0.66, boatDeckY + 1.90, trZ - 0.08, trScreen, 0.98);
-      // Little antenna mast with red beacon cap
-      boatBatch.addCylinder(trX + 0.68, boatDeckY + 2.02, trZ + 0.10, 0.04, 0.02, 0.95, 6, trTrim, trTrim);
-      addBoatBox(trX + 0.60, boatDeckY + 2.95, trZ + 0.02, trX + 0.76, boatDeckY + 3.10, trZ + 0.18, trRed, 0.98);
+      addBoatBox(trX - 0.50, boatDeckY, trZ - 0.85, trX + 0.50, boatDeckY + 1.05, trZ + 0.85, trDark, 0.82);
+      addBoatBox(trX + 0.46, boatDeckY + 0.98, trZ - 0.72, trX + 0.72, boatDeckY + 1.08, trZ + 0.72, trTrim, 0.86);
+      addBoatBox(trX - 0.24, boatDeckY + 1.05, trZ - 0.78, trX + 0.10, boatDeckY + 2.02, trZ + 0.78, trTrim, 0.88);
+      addBoatBox(trX + 0.08, boatDeckY + 1.18, trZ - 0.66, trX + 0.14, boatDeckY + 1.90, trZ + 0.66, trScreen, 0.98);
+      boatBatch.addCylinder(trX - 0.10, boatDeckY + 2.02, trZ + 0.68, 0.04, 0.02, 0.95, 6, trTrim, trTrim);
+      addBoatBox(trX - 0.18, boatDeckY + 2.95, trZ + 0.60, trX - 0.02, boatDeckY + 3.10, trZ + 0.76, trRed, 0.98);
       colliders.push({
-        minX: trX - 0.90, maxX: trX + 0.90,
+        minX: trX - 0.55, maxX: trX + 0.75,
         minY: boatDeckY, maxY: boatDeckY + 2.05,
-        minZ: trZ - 0.75, maxZ: trZ + 0.55,
+        minZ: trZ - 0.90, maxZ: trZ + 0.90,
         material: 'stone'
       });
       boatObj.tracker = { x: trX, y: boatDeckY + 1.45, z: trZ };
+
+      // Gun Selector iPad Console right next to the Tracker — DISTINCT AMBER/ORANGE theme + mini rifle icon on top!
+      const grX = boatX - 11.2;
+      const grZ = boatZ - 21.8;
+      const grAmber = [1.00, 0.66, 0.18]; // Amber/Orange = Gun Selector
+      const grBody  = [0.24, 0.18, 0.13];
+      addBoatBox(grX - 0.50, boatDeckY, grZ - 0.85, grX + 0.50, boatDeckY + 1.05, grZ + 0.85, grBody, 0.82);
+      addBoatBox(grX + 0.46, boatDeckY + 0.98, grZ - 0.72, grX + 0.72, boatDeckY + 1.08, grZ + 0.72, trTrim, 0.86);
+      addBoatBox(grX - 0.24, boatDeckY + 1.05, grZ - 0.78, grX + 0.10, boatDeckY + 2.02, grZ + 0.78, trTrim, 0.88);
+      addBoatBox(grX + 0.08, boatDeckY + 1.18, grZ - 0.66, grX + 0.14, boatDeckY + 1.90, grZ + 0.66, grAmber, 0.98);
+      // Iconic miniature blaster silhouette mounted on top so it's instantly obvious this console is for GUNS!
+      addBoatBox(grX - 0.08, boatDeckY + 2.18, grZ - 0.55, grX + 0.08, boatDeckY + 2.34, grZ + 0.55, trTrim, 0.92);
+      addBoatBox(grX - 0.06, boatDeckY + 2.02, grZ + 0.15, grX + 0.06, boatDeckY + 2.20, grZ + 0.34, grAmber, 0.96);
+      addBoatBox(grX - 0.05, boatDeckY + 2.22, grZ + 0.52, grX + 0.05, boatDeckY + 2.30, grZ + 0.82, trDark, 0.90);
+      colliders.push({
+        minX: grX - 0.55, maxX: grX + 0.75,
+        minY: boatDeckY, maxY: boatDeckY + 2.05,
+        minZ: grZ - 0.90, maxZ: grZ + 0.90,
+        material: 'stone'
+      });
+      boatObj.gunRack = { x: grX, y: boatDeckY + 1.45, z: grZ };
 
       // Player spawns on the big open boat deck facing north toward the southern beach & island!
       const spawnX = boatX;
@@ -8489,7 +8517,8 @@
         canvas.classList.remove('playing');
       } else if ((typeof customizeOpen !== 'undefined' && customizeOpen) ||
                  (typeof trophyOpen !== 'undefined' && trophyOpen) ||
-                 (typeof trackerOpen !== 'undefined' && trackerOpen)) {
+                 (typeof trackerOpen !== 'undefined' && trackerOpen) ||
+                 (typeof gunRackOpen !== 'undefined' && gunRackOpen)) {
         overlay.classList.add('hidden');
         tabletOverlay.classList.add('hidden');
         minimapOverlay.classList.add('hidden');
@@ -9555,6 +9584,10 @@
           reloadFromAmmoBox();
           return;
         }
+        if (typeof canUseGunRack === 'function' && canUseGunRack()) {
+          openGunRack();
+          return;
+        }
         if (canUseTracker()) {
           openTracker();
           return;
@@ -10449,9 +10482,10 @@
 
     function rebuildHotbarItems() {
       const lo = window.__missionLoadout || { bringIpad: true };
-      const items = ['gun'];
+      window.__hasGun = false;
+      const items = [null];
       if (lo.bringIpad !== false) {
-        items.push('ipad');
+        items[1] = 'ipad';
       }
       while (items.length < 4) items.push(null);
       window.__hotbarItems = items;
@@ -10482,7 +10516,8 @@
           }
         }
         if (item === 'gun') {
-          label.innerHTML = `GUN<br>Lv.${wId}`;
+          const gName = (wId === 1) ? 'RAPID' : (wId === 2 ? 'SHOTGUN' : 'SNIPER');
+          label.innerHTML = `GUN<br>${gName}`;
           label.style.color = '#cfeaff';
         } else if (item === 'ipad') {
           label.innerHTML = `MAP<br>iPad`;
@@ -11059,7 +11094,8 @@
     // Lobby RC Toy Race Car Mini-Game state
     const rcRex = {
       x: 9.0, z: 5.2, yaw: -Math.PI * 0.5,
-      tx: 9.0, tz: 5.2, tyaw: -Math.PI * 0.5,
+      vx: 0, vz: 0, steer: 0,
+      tx: 9.0, tz: 5.2, tyaw: -Math.PI * 0.5, tsteer: 0,
       controlling: false,
       ownerId: null,
       ownerSlot: 0,
@@ -11153,10 +11189,10 @@
       const hx = (currentScene && currentScene.hoop) ? currentScene.hoop.rimX : 7.5;
       const hz = (currentScene && currentScene.hoop) ? currentScene.hoop.rimZ : -9.5;
       return [
-        { x: 6.2,   z: 8.4,  yaw: 0,               label: 'START' },
-        { x: -10.8, z: -0.9, yaw: Math.PI * 0.5,   label: 'CP 1/3' },
-        { x: hx,    z: hz,   yaw: 0,               label: 'CP 2/3' },
-        { x: 6.2,   z: 8.4,  yaw: 0,               label: 'FINISH' }
+        { x:  6.2,  z:  8.4, yaw: Math.PI * 0.5, label: 'START'  },
+        { x: -10.8, z: -0.9, yaw: 0,             label: 'CP 1/3' },
+        { x:  hx,   z:  hz,  yaw: Math.PI * 0.5, label: 'CP 2/3' },
+        { x: -7.2,  z:  8.4, yaw: Math.PI * 0.5, label: 'FINISH' }
       ];
     }
 
@@ -11231,12 +11267,31 @@
       if (rcRex.controlling && isPlaying && !tabletOpen && !transitioning) {
         const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
         const turn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
-        rcRex.yaw += turn * 2.6 * dt;
-        const spd = rcRex.roarTimer > 0.35 ? 9.2 : 6.4;
+        // Smooth front-wheel steering angle (turns visibly left/right!)
+        const targetSteer = turn * 0.52;
+        rcRex.steer += (targetSteer - rcRex.steer) * Math.min(1, dt * 12.0);
+        rcRex.yaw += turn * 2.85 * dt;
+        // 50% faster with slippery drift momentum!
+        const maxSpd = rcRex.roarTimer > 0.35 ? 13.8 : 9.6;
+        const fxC = Math.sin(rcRex.yaw), fzC = Math.cos(rcRex.yaw);
         if (fwd !== 0) {
-          rcRex.x += Math.sin(rcRex.yaw) * fwd * spd * dt;
-          rcRex.z += Math.cos(rcRex.yaw) * fwd * spd * dt;
-          rcRex.walkPhase += dt * 13.0;
+          const accel = rcRex.roarTimer > 0.35 ? 24.0 : 16.5;
+          rcRex.vx += fxC * fwd * accel * dt;
+          rcRex.vz += fzC * fwd * accel * dt;
+        }
+        // Slippery low-grip drift damping (car slides naturally around turns!)
+        const drag = Math.exp(-2.15 * dt);
+        rcRex.vx *= drag;
+        rcRex.vz *= drag;
+        const curSpd = Math.hypot(rcRex.vx, rcRex.vz);
+        if (curSpd > maxSpd) {
+          rcRex.vx = (rcRex.vx / curSpd) * maxSpd;
+          rcRex.vz = (rcRex.vz / curSpd) * maxSpd;
+        }
+        rcRex.x += rcRex.vx * dt;
+        rcRex.z += rcRex.vz * dt;
+        if (curSpd > 0.25) {
+          rcRex.walkPhase += dt * (2.6 * curSpd);
           rcRex.moving = true;
         } else {
           rcRex.moving = false;
@@ -13054,6 +13109,64 @@
       }
     }
 
+    let gunRackOpen = false;
+    const gunRackOverlayEl = document.getElementById('gun-rack-overlay');
+    const btnGunRackClose = document.getElementById('btn-gunrack-close');
+
+    function openGunRack() {
+      gunRackOpen = true;
+      isPlaying = false;
+      adsHeld = false;
+      if (document.pointerLockElement === canvas && document.exitPointerLock) document.exitPointerLock();
+      if (gunRackOverlayEl) { gunRackOverlayEl.classList.remove('hidden'); gunRackOverlayEl.style.display = 'flex'; }
+      updateUIState();
+    }
+    function closeGunRack(resumePlay = true) {
+      gunRackOpen = false;
+      if (gunRackOverlayEl) { gunRackOverlayEl.classList.add('hidden'); gunRackOverlayEl.style.display = 'none'; }
+      if (resumePlay) startPlaying(true);
+      else updateUIState();
+    }
+    function selectBoatGun(wNum) {
+      const id = (wNum === 1 || wNum === 2 || wNum === 4) ? wNum : 1;
+      if (typeof TranquilizerViewModel !== 'undefined' && TranquilizerViewModel.setWeapon) {
+        TranquilizerViewModel.setWeapon(id);
+      }
+      const st = WEAPON_STATS[id] || WEAPON_STATS[1];
+      ammoMax = st.magSize; ammoCur = st.magSize;
+      window.__hasGun = true;
+      // Guarantee gun goes into Slot 1; move anything already in Slot 1 to an open slot!
+      if (!Array.isArray(window.__hotbarItems)) window.__hotbarItems = [null, null, null, null];
+      const existingGunIdx = window.__hotbarItems.indexOf('gun');
+      if (existingGunIdx >= 0) window.__hotbarItems[existingGunIdx] = null;
+      const prevSlot0 = window.__hotbarItems[0];
+      if (prevSlot0 && prevSlot0 !== 'gun') {
+        const emptyIdx = window.__hotbarItems.indexOf(null, 1);
+        if (emptyIdx >= 0) window.__hotbarItems[emptyIdx] = prevSlot0;
+      }
+      window.__hotbarItems[0] = 'gun';
+      window.__activeHotbarSlot = 0;
+      if (typeof updateHotbarLabels === 'function') updateHotbarLabels();
+      if (typeof updateHotbarVisual === 'function') updateHotbarVisual();
+      if (typeof updateAmmoUI === 'function') updateAmmoUI();
+      closeGunRack(true);
+    }
+    if (btnGunRackClose) btnGunRackClose.addEventListener('click', (e) => { e.stopPropagation(); closeGunRack(true); });
+    document.querySelectorAll('.boat-gun-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectBoatGun(parseInt(btn.getAttribute('data-boat-gun'), 10) || 1);
+      });
+    });
+
+    function canUseGunRack() {
+      if (!currentScene || !isMissionScene(currentScene) || !currentScene.boat || !currentScene.boat.gunRack) return false;
+      if (!isPlaying || tabletOpen || trackerOpen || gunRackOpen || transitioning) return false;
+      const gr = currentScene.boat.gunRack;
+      const d = Math.hypot(player.x - gr.x, player.z - gr.z);
+      return d < 4.2 && Math.abs(player.y + 1.4 - gr.y) < 3.0;
+    }
+
     function canUseTracker() {
       if (!currentScene || !isMissionScene(currentScene) || !currentScene.boat || !currentScene.boat.tracker) return false;
       if (!isPlaying || tabletOpen || trackerOpen || transitioning) return false;
@@ -13521,7 +13634,7 @@
     }
 
     function fireDart() {
-      if (player.downed || vmState.fireCooldown > 0 || vmState.reloading || !isMissionScene(currentScene)) return;
+      if (!window.__hasGun || player.downed || vmState.fireCooldown > 0 || vmState.reloading || !isMissionScene(currentScene)) return;
       if (window.__activeHotbarSlot !== 0) return;
       // Gun is put away while driving the Jeep, manning the rear Rope Turret, piloting the Helicopter, or riding an ATV!
       if (currentScene.jeep && currentScene.jeep.seatIndex === 0) return;
@@ -14070,6 +14183,8 @@
           nextPrompt = 'revive:' + (_dp.slot || 2);
         } else if (canUseAmmoBox()) {
           nextPrompt = 'ammoBox';
+        } else if (typeof canUseGunRack === 'function' && canUseGunRack()) {
+          nextPrompt = 'gunRack';
         } else if (canUseTracker()) {
           nextPrompt = 'tracker';
         } else if (nearWheel) {
@@ -14193,8 +14308,12 @@
           interactPrompt.innerHTML = '<span class="keycap">E</span> Reload Ammo';
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
+        } else if (nextPrompt === 'gunRack') {
+          interactPrompt.innerHTML = '<span class="keycap">E</span> Guns';
+          interactPrompt.classList.add('visible');
+          crosshair.classList.add('targeting');
         } else if (nextPrompt === 'tracker') {
-          interactPrompt.innerHTML = '<span class="keycap">E</span> Tracker';
+          interactPrompt.innerHTML = '<span class="keycap">E</span> Dino Tracker';
           interactPrompt.classList.add('visible');
           crosshair.classList.add('targeting');
         } else if (nextPrompt === 'boatWheel') {
@@ -14453,8 +14572,9 @@
           const carMatM = Mat4.trs(rrM.x, boostHopM, rrM.z, rrM.roarTimer > 0.35 ? -0.10 : 0, rrM.yaw, 0, 0.50);
           drawBatch(RcCarBuilder.bodyMesh, carMatM);
           const spM = rrM.walkPhase * 1.8;
-          for (const [wx, wy, wz, wm] of [[-0.44, 0.24, 0.54, RcCarBuilder.frontWheel], [0.44, 0.24, 0.54, RcCarBuilder.frontWheel], [-0.48, 0.30, -0.44, RcCarBuilder.rearWheel], [0.48, 0.30, -0.44, RcCarBuilder.rearWheel]]) {
-            drawBatch(wm, Mat4.multiply(carMatM, Mat4.trs(wx, wy, wz, spM, 0, 0, 1.0)));
+          for (const [wx, wy, wz, wm, isF] of [[-0.44, 0.24, 0.54, RcCarBuilder.frontWheel, true], [0.44, 0.24, 0.54, RcCarBuilder.frontWheel, true], [-0.48, 0.30, -0.44, RcCarBuilder.rearWheel, false], [0.48, 0.30, -0.44, RcCarBuilder.rearWheel, false]]) {
+            const wPivotM = Mat4.multiply(carMatM, Mat4.trs(wx, wy, wz, 0, isF ? (rrM.steer || 0) : 0, 0, 1.0));
+            drawBatch(wm, Mat4.multiply(wPivotM, Mat4.trs(0, 0, 0, spM, 0, 0, 1.0)));
           }
         }
 
@@ -14499,8 +14619,9 @@
         const carMat = Mat4.trs(rcRex.x, boostHop, rcRex.z, rcRex.roarTimer > 0.35 ? -0.10 : 0, rcRex.yaw, 0, 0.50);
         drawBatch(RcCarBuilder.bodyMesh, carMat);
         const sp = rcRex.walkPhase * 1.8;
-        for (const [wx, wy, wz, wm] of [[-0.44, 0.24, 0.54, RcCarBuilder.frontWheel], [0.44, 0.24, 0.54, RcCarBuilder.frontWheel], [-0.48, 0.30, -0.44, RcCarBuilder.rearWheel], [0.48, 0.30, -0.44, RcCarBuilder.rearWheel]]) {
-          drawBatch(wm, Mat4.multiply(carMat, Mat4.trs(wx, wy, wz, sp, 0, 0, 1.0)));
+        for (const [wx, wy, wz, wm, isF] of [[-0.44, 0.24, 0.54, RcCarBuilder.frontWheel, true], [0.44, 0.24, 0.54, RcCarBuilder.frontWheel, true], [-0.48, 0.30, -0.44, RcCarBuilder.rearWheel, false], [0.48, 0.30, -0.44, RcCarBuilder.rearWheel, false]]) {
+          const wPivot = Mat4.multiply(carMat, Mat4.trs(wx, wy, wz, 0, isF ? (rcRex.steer || 0) : 0, 0, 1.0));
+          drawBatch(wm, Mat4.multiply(wPivot, Mat4.trs(0, 0, 0, sp, 0, 0, 1.0)));
         }
         // Active vertical Checkpoint Ring — visible ONLY while controlling the RC Car (no collision, drive through!)
         if (rcRex.controlling && RcCarBuilder.startRingMesh) {
@@ -15571,7 +15692,7 @@
       // Pass 5: First-Person Low-Poly Tranquilizer Gun + Safari Explorer Hands
       // (Put away when driving Jeep seat 0, manning Rope Turret seat 3, or holding an empty hotbar slot 2–4!)
       const hideGunForSeat = !!(currentScene.jeep && currentScene.jeep.seatIndex === 0) || !!(currentScene.heli && currentScene.heli.seatIndex === 0) || inAtv;
-      const hideGunForSlot = (window.__activeHotbarSlot !== 0);
+      const hideGunForSlot = (!window.__hasGun || window.__activeHotbarSlot !== 0);
       const _curWId = TranquilizerViewModel.getWeapon();
       const _scopeEl = document.getElementById('scope-overlay');
       const showScope = (!window.__titleActive && currentScene.id !== 'lobby' && !tabletOpen && !mega.active && !hideGunForSeat && !hideGunForSlot && (_curWId === 3 || _curWId === 4) && vmState.adsBlend > 0.58);
