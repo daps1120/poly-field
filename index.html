@@ -14754,33 +14754,33 @@
       }
 
       // Pass 4B: Breaching Megalodon(s) Erupting from Deep Dark Water (local + remote players)!
-      if (mega.active && currentScene.megalodonMesh) {
+      const _megaMesh = currentScene.megalodonMesh || (typeof sharedMegalodonMesh !== 'undefined' ? sharedMegalodonMesh : null);
+      if (mega.active && _megaMesh) {
         const wobble = Math.sin(mega.attackTime * 22.0) * 0.08;
         const megaMat = Mat4.trs(mega.x, mega.y, mega.z, -Math.PI * 0.20, mega.yaw, wobble, 1.32);
-        for (const p of currentScene.megalodonMesh.parts) drawBatch(p.batch, megaMat);
+        for (const p of _megaMesh.parts) drawBatch(p.batch, megaMat);
       }
-      if (window.__remoteMegas && window.__remoteMegas.length > 0 && currentScene.megalodonMesh) {
+      if (window.__remoteMegas && window.__remoteMegas.length > 0 && _megaMesh) {
+        const wLvlM = (currentScene.waterLevel !== undefined) ? currentScene.waterLevel : 0;
         for (let i = window.__remoteMegas.length - 1; i >= 0; i--) {
           const rm = window.__remoteMegas[i];
           rm.attackTime += dt;
-          if (rm.attackTime >= 2.05) { window.__remoteMegas.splice(i, 1); continue; }
+          if (rm.attackTime >= 3.2) { window.__remoteMegas.splice(i, 1); continue; }
+          const t = rm.attackTime / 3.2; // 0 -> 1 over 3.2s dramatic breach arc!
           const sinY = Math.sin(rm.yaw), cosY = Math.cos(rm.yaw);
-          let mx = rm.x, my = rm.y, mz = rm.z;
-          if (rm.attackTime < 0.85) {
-            const riseT = Math.min(1.0, rm.attackTime / 0.72);
-            const ease = 1 - Math.pow(1 - riseT, 2.5);
-            mx = rm.ox + sinY * (ease * 3.4);
-            mz = rm.oz + cosY * (ease * 3.4);
-            my = -7.2 + ease * 8.4;
-          } else {
-            const sinkT = Math.min(1.0, (rm.attackTime - 0.85) / 0.95);
-            mx = rm.ox + sinY * 3.4;
-            mz = rm.oz + cosY * 3.4;
-            my = 1.2 - sinkT * sinkT * 12.0;
+          const arc = 4.0 * t * (1.0 - t); // peaks at 1.0 at t=0.5!
+          const my = wLvlM - 6.0 + arc * 13.5; // bursts all the way up to +7.5m above the waves!
+          const mx = rm.ox + sinY * (t * 4.5);
+          const mz = rm.oz + cosY * (t * 4.5);
+          const pitch = -Math.PI * 0.34 + t * Math.PI * 0.72; // shoots upward, plunges nose-first!
+          const wobble = Math.sin(rm.attackTime * 24.0) * 0.12;
+          const rmMat = Mat4.trs(mx, my, mz, pitch, rm.yaw, wobble, 2.05);
+          for (const p of _megaMesh.parts) drawBatch(p.batch, rmMat);
+          // White foaming ocean splash burst at the breach point!
+          if (typeof waterBallMesh !== 'undefined') {
+            const spScale = 1.6 + Math.sin(t * Math.PI) * 3.8;
+            drawBatch(waterBallMesh, Mat4.trs3(mx, wLvlM + 0.15, mz, 0, rm.attackTime * 2.5, 0, spScale, 0.45 + arc * 0.65, spScale));
           }
-          const wobble = Math.sin(rm.attackTime * 22.0) * 0.08;
-          const rmMat = Mat4.trs(mx, my, mz, -Math.PI * 0.20, rm.yaw, wobble, 1.32);
-          for (const p of currentScene.megalodonMesh.parts) drawBatch(p.batch, rmMat);
         }
       }
 
@@ -15286,6 +15286,21 @@
     window.mpBroadcastBossProj = mpBroadcastBossProj;
 
     window.__remoteMegas = [];
+    const _remoteMegaDedup = new Map();
+    function spawnRemoteMega(peerId, x, z, yaw) {
+      if (!isMissionScene(currentScene)) return;
+      const now = Date.now();
+      const key = peerId || 'anon';
+      if ((now - (_remoteMegaDedup.get(key) || 0)) < 3500) return;
+      _remoteMegaDedup.set(key, now);
+      const wx = Number(x) || 0, wz = Number(z) || 0, wyaw = Number(yaw) || 0;
+      window.__remoteMegas.push({ id: key, ox: wx, oz: wz, yaw: wyaw, attackTime: 0 });
+      if (window.__remoteMegas.length > 8) window.__remoteMegas.shift();
+      if (Math.hypot(wx - player.x, wz - player.z) < 140 && typeof SFX !== 'undefined' && SFX.playChomp) {
+        SFX.playChomp();
+      }
+    }
+    window.spawnRemoteMega = spawnRemoteMega;
     function mpBroadcastMega(x, y, z, yaw) {
       if (mpRole === 'solo') return;
       mpWsSend({
@@ -15570,10 +15585,7 @@
         return;
       }
       if (data.type === 'megaAttack' && data.id !== mpMyId && isMissionScene(currentScene) && (!data.sceneId || data.sceneId === currentScene.id)) {
-        const mx = Number(data.x) || 0, my = Number(data.y) || -7.2, mz = Number(data.z) || 0, myaw = Number(data.yaw) || 0;
-        window.__remoteMegas.push({ ox: mx, x: mx, y: my, z: mz, yaw: myaw, attackTime: 0 });
-        if (window.__remoteMegas.length > 6) window.__remoteMegas.shift();
-        if (Math.hypot(mx - player.x, mz - player.z) < 95 && typeof SFX !== 'undefined' && SFX.playChomp) SFX.playChomp();
+        spawnRemoteMega(data.id, data.x, data.z, data.yaw);
         return;
       }
       if (data.type === 'bossProj' && mpRole === 'client' && isMissionScene(currentScene)) {
@@ -15671,6 +15683,9 @@
         r.jeepSeat = (typeof data.jeepSeat === 'number') ? data.jeepSeat : -1;
         r.heliSeat = (typeof data.heliSeat === 'number') ? data.heliSeat : -1;
         r.atvIdx   = (typeof data.atvIdx   === 'number') ? data.atvIdx   : -1;
+        if (data.mega && r.sceneId === (currentScene ? currentScene.id : '')) {
+          spawnRemoteMega(data.id, r.tx, r.tz, r.tyaw);
+        }
         if (Array.isArray(data.cloth) && data.cloth.length === 3) r.cloth = data.cloth;
         if (typeof data.headwear === 'string') r.headwear = data.headwear;
         return;
@@ -16117,6 +16132,7 @@
             bobAmount: Number((player.bobAmount || 0).toFixed(2)),
             onGround: !!player.onGround,
             downed: !!player.downed,
+            mega: (typeof mega !== 'undefined' && mega.active) ? 1 : 0,
             jeepSeat: (currentScene && currentScene.jeep) ? currentScene.jeep.seatIndex : -1,
             heliSeat: (currentScene && currentScene.heli) ? currentScene.heli.seatIndex : -1,
             atvIdx: (currentScene && currentScene.atvs) ? currentScene.atvs.findIndex(a => a.seated) : -1,
