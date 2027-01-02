@@ -9539,11 +9539,22 @@
         }
         if (window.__rcRex && window.__rcRex.controlling) {
           window.__rcRex.controlling = false;
+          window.__rcRex.ownerId = null;
+          window.__rcRex.ownerSlot = 0;
+          if (typeof window.mpBroadcastRcRex === 'function') window.mpBroadcastRcRex(false, 'release');
           return;
         }
         if (typeof canUseRcTable === 'function' && canUseRcTable()) {
+          const myKey = window.__mpMyId || 'local';
+          if (window.__rcRex.ownerId && window.__rcRex.ownerId !== myKey) {
+            if (typeof showGameToast === 'function') showGameToast(`RC T-Rex is in use by P${window.__rcRex.ownerSlot || '?'}!`);
+            return;
+          }
           window.__rcRex.controlling = true;
+          window.__rcRex.ownerId = myKey;
+          window.__rcRex.ownerSlot = window.__mpMySlot || 1;
           player.vx = 0; player.vy = 0; player.vz = 0;
+          if (typeof window.mpBroadcastRcRex === 'function') window.mpBroadcastRcRex(false, 'claim');
           return;
         }
         if (canUseTrophy()) {
@@ -10858,6 +10869,8 @@
       x: 9.0, z: 5.2, yaw: -Math.PI * 0.5,
       tx: 9.0, tz: 5.2, tyaw: -Math.PI * 0.5,
       controlling: false,
+      ownerId: null,
+      ownerSlot: 0,
       roarTimer: 0,
       walkPhase: 0,
       moving: false,
@@ -10934,7 +10947,12 @@
 
     function updateRcRex(dt) {
       if (!currentScene || currentScene.id !== 'lobby') {
-        rcRex.controlling = false;
+        if (rcRex.controlling) {
+          rcRex.controlling = false;
+          rcRex.ownerId = null;
+          rcRex.ownerSlot = 0;
+          if (typeof window.mpBroadcastRcRex === 'function') window.mpBroadcastRcRex(false, 'release');
+        }
         return;
       }
       if (rcRex.roarTimer > 0) rcRex.roarTimer = Math.max(0, rcRex.roarTimer - dt);
@@ -13809,9 +13827,13 @@
           interactPrompt.classList.add('visible');
           crosshair.classList.remove('targeting');
         } else if (nextPrompt === 'rcRex') {
-          interactPrompt.innerHTML = '<span class="keycap">E</span> Control RC T-Rex';
+          const myKey = window.__mpMyId || 'local';
+          const busy = window.__rcRex && window.__rcRex.ownerId && window.__rcRex.ownerId !== myKey;
+          interactPrompt.innerHTML = busy
+            ? `RC T-Rex in use by P${window.__rcRex.ownerSlot || '?'}`
+            : '<span class="keycap">E</span> Control RC T-Rex';
           interactPrompt.classList.add('visible');
-          crosshair.classList.add('targeting');
+          crosshair.classList.toggle('targeting', !busy);
         } else if (nextPrompt === 'trophy') {
           interactPrompt.innerHTML = '<span class="keycap">E</span> View Trophies';
           interactPrompt.classList.add('visible');
@@ -13933,6 +13955,18 @@
         camZ = fpZ + (fc.z - fpZ) * ease;
         camYaw = player.yaw + wrapAngleDelta(fc.yaw - player.yaw) * ease;
         camPitch = player.pitch + (fc.pitch - player.pitch) * ease;
+      }
+
+      if (window.__rcRex && window.__rcRex.controlling && currentScene.id === 'lobby') {
+        const rr = window.__rcRex;
+        const backDist = 2.05;
+        const cxR = rr.x - Math.sin(rr.yaw) * backDist;
+        const czR = rr.z - Math.cos(rr.yaw) * backDist;
+        camX = Math.max(currentScene.bounds.minX + 0.15, Math.min(currentScene.bounds.maxX - 0.15, cxR));
+        camZ = Math.max(currentScene.bounds.minZ + 0.15, Math.min(currentScene.bounds.maxZ - 0.15, czR));
+        camY = 1.28 + (rr.roarTimer > 0 ? 0.12 : 0);
+        camYaw = rr.yaw + Math.PI;
+        camPitch = -0.18;
       }
 
       const aspect = canvas.width / Math.max(1, canvas.height);
@@ -14159,15 +14193,19 @@
       }
 
       // Pass 4-0: Tiny Low-Poly RC Toy T-Rex in the Cabin Lobby!
-      if (currentScene.id === 'lobby' && typeof DinoBuilder !== 'undefined' && DinoBuilder.meshes && DinoBuilder.meshes.trex) {
+      if (currentScene.id === 'lobby' && typeof sharedDinoMeshes !== 'undefined' && sharedDinoMeshes.trex) {
         const rx = rcRex.x, rz = rcRex.z;
         const bob = rcRex.moving ? Math.abs(Math.sin(rcRex.walkPhase)) * 0.09 : Math.sin(worldTime * 2.0) * 0.015;
         const rTilt = rcRex.roarTimer > 0 ? (-0.36 * Math.sin((rcRex.roarTimer / 0.95) * Math.PI)) : 0;
         const rShake = rcRex.roarTimer > 0 ? Math.sin(worldTime * 48.0) * 0.08 : 0;
         const walkWobble = rcRex.moving ? Math.sin(rcRex.walkPhase) * 0.08 : 0;
-        const toyScale = 0.22 + (rcRex.roarTimer > 0 ? Math.sin((rcRex.roarTimer / 0.95) * Math.PI) * 0.03 : 0);
+        const toyScale = 0.26 + (rcRex.roarTimer > 0 ? Math.sin((rcRex.roarTimer / 0.95) * Math.PI) * 0.03 : 0);
         const tMat = Mat4.trs(rx, bob, rz, rTilt, rcRex.yaw + rShake, walkWobble, toyScale);
-        for (const p of DinoBuilder.meshes.trex.parts) drawBatch(p.batch, tMat);
+        for (const p of sharedDinoMeshes.trex.parts) drawBatch(p.batch, tMat);
+        // While driving the toy T-Rex POV camera, draw your own explorer standing still at the table!
+        if (rcRex.controlling && typeof PlayerModel !== 'undefined') {
+          PlayerModel.draw(player.x, player.y, player.z, player.yaw, player.pitch, 0, 0, true, false);
+        }
       }
 
       // Pass 4: Animated Low-Poly Dinosaurs (Level 1: Fern Valley)
@@ -15581,10 +15619,12 @@
     }
     window.mpBroadcastMega = mpBroadcastMega;
 
-    function mpBroadcastRcRex(roar = false) {
+    function mpBroadcastRcRex(roar = false, action = 'move') {
       if (mpRole === 'solo' || !window.__rcRex) return;
       mpWsSend({
         type: 'rcRex',
+        action,
+        ownerSlot: window.__rcRex.ownerSlot || mpMySlot || 1,
         x: Number(window.__rcRex.x.toFixed(2)),
         z: Number(window.__rcRex.z.toFixed(2)),
         yaw: Number(window.__rcRex.yaw.toFixed(3)),
@@ -15707,6 +15747,7 @@
     function mpRemoveRemote(id) {
       const r = mpRemotes.get(id);
       if (r && r.labelEl && r.labelEl.parentNode) r.labelEl.parentNode.removeChild(r.labelEl);
+      if (window.__rcRex && window.__rcRex.ownerId === id) { window.__rcRex.ownerId = null; window.__rcRex.ownerSlot = 0; }
       mpRemotes.delete(id);
       mpUpdateBadge();
     }
@@ -15741,6 +15782,7 @@
         mpMyId = data.id || mpMyId;
         window.__mpMyId = mpMyId;
         mpMySlot = data.slot || 2;
+        window.__mpMySlot = mpMySlot;
         mpReconnectAttempts = 0;
         mpSignalState = 'online';
         const rStatus = document.getElementById('rejoin-status');
@@ -15866,6 +15908,15 @@
         return;
       }
       if (data.type === 'rcRex' && data.id !== mpMyId && window.__rcRex) {
+        if (data.action === 'claim') {
+          window.__rcRex.ownerId = data.id;
+          window.__rcRex.ownerSlot = Number(data.ownerSlot) || Number(data.slot) || 2;
+        } else if (data.action === 'release') {
+          if (window.__rcRex.ownerId === data.id) {
+            window.__rcRex.ownerId = null;
+            window.__rcRex.ownerSlot = 0;
+          }
+        }
         window.__rcRex.tx = Number(data.x) || window.__rcRex.tx;
         window.__rcRex.tz = Number(data.z) || window.__rcRex.tz;
         window.__rcRex.tyaw = Number(data.yaw) || window.__rcRex.tyaw;
