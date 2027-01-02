@@ -1531,7 +1531,7 @@
     <div id="hud-top">
       <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;">
         <div class="hud-pill" id="hud-status">
-          <span id="scene-label">CABIN LOBBY</span> &bull; <span id="coords-readout">X 0.0  Y 0.0  Z 0.0</span>
+          <span id="scene-label">CABIN LOBBY</span><span id="coords-readout" style="margin-left:6px;"></span>
         </div>
         <div id="mp-code-badge" style="display:none;pointer-events:auto;background:rgba(10,20,28,0.82);border:1px solid rgba(94,227,118,0.52);border-radius:10px;padding:5px 11px;font-size:12px;font-weight:800;letter-spacing:0.6px;color:#e8fff0;box-shadow:0 4px 14px rgba(0,0,0,0.32);cursor:pointer;" title="Click to copy room code">
           <span id="mp-code-text">CODE: ----</span>
@@ -1859,7 +1859,7 @@
             <strong>Spacebar</strong>
             Jump around the world
           </div>
-          <div class="control-item">
+          <div class="control-item" id="pause-minimap-hint">
             <strong>M</strong>
             Open mini-map &amp; terrain math
           </div>
@@ -6426,21 +6426,15 @@
         material: 'wood'
       });
 
-      // Low perimeter gunwale railings (wide 11m open gap at north end for ramp onto island!)
+      // Low perimeter gunwale railings (visual only — no snagging colliders so players never get stuck on boat rails!)
       const railH = boatDeckY + 0.85;
       addBoatBox(boatX - boatHalfW - 0.4, boatDeckY, boatZ - boatHalfL, boatX - boatHalfW + 0.30, railH, boatZ + boatHalfL, hullWhite, 0.88);
       addBoatBox(boatX + boatHalfW - 0.30, boatDeckY, boatZ - boatHalfL, boatX + boatHalfW + 0.4, railH, boatZ + boatHalfL, hullWhite, 0.88);
-      // Thin edge colliders so you don't snag on corners (still easy to jump over!)
-      colliders.push({ minX: boatX - boatHalfW - 0.4, maxX: boatX - boatHalfW + 0.15, minY: boatDeckY + 0.15, maxY: railH, minZ: boatZ - boatHalfL, maxZ: boatZ + boatHalfL, material: 'wood' });
-      colliders.push({ minX: boatX + boatHalfW - 0.15, maxX: boatX + boatHalfW + 0.4, minY: boatDeckY + 0.15, maxY: railH, minZ: boatZ - boatHalfL, maxZ: boatZ + boatHalfL, material: 'wood' });
       // South bow railing
       addBoatBox(boatX - boatHalfW, boatDeckY, boatZ + boatHalfL - 0.35, boatX + boatHalfW, railH, boatZ + boatHalfL + 0.4, hullWhite, 0.88);
-      colliders.push({ minX: boatX - boatHalfW, maxX: boatX + boatHalfW, minY: boatDeckY + 0.15, maxY: railH, minZ: boatZ + boatHalfL - 0.15, maxZ: boatZ + boatHalfL + 0.4, material: 'wood' });
       // North stern railings leaving wide 11m center boarding ramp gap!
       addBoatBox(boatX - boatHalfW, boatDeckY, boatZ - boatHalfL - 0.35, boatX - 5.5, railH, boatZ - boatHalfL + 0.30, hullWhite, 0.88);
       addBoatBox(boatX + 5.5, boatDeckY, boatZ - boatHalfL - 0.35, boatX + boatHalfW, railH, boatZ - boatHalfL + 0.30, hullWhite, 0.88);
-      colliders.push({ minX: boatX - boatHalfW, maxX: boatX - 5.5, minY: boatDeckY + 0.15, maxY: railH, minZ: boatZ - boatHalfL - 0.35, maxZ: boatZ - boatHalfL + 0.15, material: 'wood' });
-      colliders.push({ minX: boatX + 5.5, maxX: boatX + boatHalfW, minY: boatDeckY + 0.15, maxY: railH, minZ: boatZ - boatHalfL - 0.35, maxZ: boatZ - boatHalfL + 0.15, material: 'wood' });
 
       // Wide Wooden Boarding Ramp sloping down from boat deck to the southern beach!
       const rampEndZ = boatZ - boatHalfL - 12.0;
@@ -8351,6 +8345,8 @@
       btnDinos.classList.toggle('hidden', currentScene.id === 'lobby' || !isHostPlayer);
       const cheatsSec = document.getElementById('host-cheats-section');
       if (cheatsSec) cheatsSec.style.display = isHostPlayer ? '' : 'none';
+      const pmh = document.getElementById('pause-minimap-hint');
+      if (pmh) pmh.style.display = isHostPlayer ? '' : 'none';
       const vUnRow = document.getElementById('vehicle-unstuck-row');
       const vUnJeep = document.getElementById('btn-unstuck-jeep');
       const vUnHeli = document.getElementById('btn-unstuck-heli');
@@ -8653,10 +8649,28 @@
       });
     }
 
-    function resetVehicleToBoat(kind) {
+    function resetVehicleToBoat(kind, force = false) {
       if (!currentScene || !isMissionScene(currentScene)) return;
+      const hasRemoteInVeh = (field, matchVal) => {
+        if (typeof mpRemotes === 'undefined' || !mpRemotes) return false;
+        for (const r of mpRemotes.values()) {
+          if (r.sceneId === currentScene.id && r[field] === matchVal) return true;
+        }
+        return false;
+      };
+      const hasRemoteInAnySeat = (field) => {
+        if (typeof mpRemotes === 'undefined' || !mpRemotes) return false;
+        for (const r of mpRemotes.values()) {
+          if (r.sceneId === currentScene.id && typeof r[field] === 'number' && r[field] >= 0) return true;
+        }
+        return false;
+      };
       if (kind === 'jeep' && currentScene.jeep) {
         const j = currentScene.jeep;
+        if (!force && (j.seatIndex >= 0 || hasRemoteInAnySeat('jeepSeat'))) {
+          if (typeof showGameToast === 'function') showGameToast('Exit the Jeep first to unstuck it!');
+          return;
+        }
         j.seatIndex = -1;
         j.x = j.spawnX !== undefined ? j.spawnX : j.x;
         j.y = j.spawnY !== undefined ? j.spawnY : j.y;
@@ -8669,6 +8683,10 @@
         }
       } else if (kind === 'heli' && currentScene.heli) {
         const h = currentScene.heli;
+        if (!force && (h.seatIndex >= 0 || hasRemoteInAnySeat('heliSeat'))) {
+          if (typeof showGameToast === 'function') showGameToast('Exit the Heli first to unstuck it!');
+          return;
+        }
         h.seatIndex = -1;
         h.x = h.spawnX !== undefined ? h.spawnX : h.x;
         h.y = h.spawnY !== undefined ? h.spawnY : h.y;
@@ -8678,16 +8696,23 @@
           mpWsSend({ type: 'vehState', kind: 'heli', idx: 0, x: h.x, y: h.y, z: h.z, yaw: h.yaw || 0, pitch: 0, roll: 0 });
         }
       } else if (kind === 'atv' && Array.isArray(currentScene.atvs)) {
+        let movedAny = false;
         for (let i = 0; i < currentScene.atvs.length; i++) {
           const a = currentScene.atvs[i];
+          if (!force && (a.seated || hasRemoteInVeh('atvIdx', i))) continue;
+          movedAny = true;
           a.seated = false;
           a.x = a.spawnX !== undefined ? a.spawnX : a.x;
           a.y = a.spawnY !== undefined ? a.spawnY : a.y;
           a.z = a.spawnZ !== undefined ? a.spawnZ : a.z;
-          a.speed = 0; a.steerAngle = 0; a.pitch = 0; a.roll = 0;
+          a.speed = 0; a.steerAngle = 0; a.bodyPitch = 0; a.bodyRoll = 0;
           if (typeof mpWsSend === 'function') {
             mpWsSend({ type: 'vehState', kind: 'atv', idx: i, x: a.x, y: a.y, z: a.z, yaw: a.yaw || 0, pitch: 0, roll: 0, steerAngle: 0, wheelSpin: a.wheelSpin || 0 });
           }
+        }
+        if (!movedAny) {
+          if (typeof showGameToast === 'function') showGameToast('Exit the ATV first to unstuck it!');
+          return;
         }
       }
       if (typeof showGameToast === 'function') showGameToast(`${kind.toUpperCase()} returned to boat!`);
@@ -9963,6 +9988,9 @@
           mega.yaw = player.yaw;
           darkWaterBar.classList.remove('visible');
           SFX.playChomp();
+          if (typeof window.mpBroadcastMega === 'function') {
+            window.mpBroadcastMega(mega.x, mega.y, mega.z, mega.yaw);
+          }
         }
       } else if (mega.darkTimer > 0) {
         mega.darkTimer = 0;
@@ -11035,8 +11063,27 @@
         } else {
           a.speed *= -0.25;
         }
-        a.y = currentScene.groundHeight(a.x, a.z);
+        const atvWaterLvl = (currentScene.waterLevel !== undefined) ? currentScene.waterLevel : 0;
+        a.y = Math.max(atvWaterLvl - 0.08, currentScene.groundHeight(a.x, a.z));
         a.wheelSpin = (a.wheelSpin || 0) - (a.speed / 0.46) * dt;
+        if (currentScene.isDarkWater && currentScene.isDarkWater(a.x, a.z)) {
+          if (a.seated) {
+            a.seated = false;
+            player.x = a.x; player.z = a.z;
+            player.y = Math.max(atvWaterLvl - 0.55, currentScene.groundHeight(a.x, a.z));
+            player.inDarkWater = true;
+            if (typeof showGameToast === 'function') showGameToast('ATV returned to boat — Turn back!');
+          }
+          a.x = a.spawnX !== undefined ? a.spawnX : a.x;
+          a.y = a.spawnY !== undefined ? a.spawnY : a.y;
+          a.z = a.spawnZ !== undefined ? a.spawnZ : a.z;
+          a.speed = 0; a.steerAngle = 0; a.bodyPitch = 0; a.bodyRoll = 0;
+          if (typeof mpWsSend === 'function') {
+            const ai = currentScene.atvs.indexOf(a);
+            mpWsSend({ type: 'vehState', kind: 'atv', idx: ai >= 0 ? ai : 0, x: a.x, y: a.y, z: a.z, yaw: a.yaw || 0, pitch: 0, roll: 0, steerAngle: 0, wheelSpin: a.wheelSpin || 0 });
+          }
+          continue;
+        }
 
         // Smooth terrain pitch & roll tilt
         const rx = Math.cos(a.yaw), rz = -Math.sin(a.yaw);
@@ -11384,20 +11431,26 @@
           j.speed *= 0.42;
         }
 
-        // Don't drive into deep Megalodon ocean
-        if (!currentScene.isDarkWater || !currentScene.isDarkWater(nx, nz)) {
-          j.x = nx; j.z = nz;
-        } else {
-          j.speed = -j.speed * 0.2;
+        j.x = nx; j.z = nz;
+        if (currentScene.isDarkWater && currentScene.isDarkWater(j.x, j.z)) {
+          const jWaterLvl = (currentScene.waterLevel !== undefined) ? currentScene.waterLevel : 0;
+          const dxOut = j.x, dzOut = j.z;
+          player.x = dxOut; player.z = dzOut;
+          player.y = Math.max(jWaterLvl - 0.55, currentScene.groundHeight(dxOut, dzOut));
+          player.inDarkWater = true;
+          resetVehicleToBoat('jeep', true);
+          if (typeof showGameToast === 'function') showGameToast('Jeep returned to boat — Turn back!');
+          return;
         }
       } else {
         j.speed *= Math.max(0, 1.0 - 5.0 * dt);
         j.steerAngle = (j.steerAngle || 0) * Math.max(0, 1.0 - 6.0 * dt);
       }
 
-      // 4-wheel terrain sampling -> smooth natural pitch & roll tilt on hills/slopes!
+      // 4-wheel terrain sampling -> float smoothly on shallow water + natural pitch & roll tilt on hills!
       const cj = Math.cos(j.yaw), sj = Math.sin(j.yaw);
-      const wY = (lx, lz) => currentScene.groundHeight(j.x + lx * cj + lz * sj, j.z - lx * sj + lz * cj);
+      const jWaterLvl = (currentScene.waterLevel !== undefined) ? currentScene.waterLevel : 0;
+      const wY = (lx, lz) => Math.max(jWaterLvl - 0.12, currentScene.groundHeight(j.x + lx * cj + lz * sj, j.z - lx * sj + lz * cj));
       const hFL = wY(-1.50, -2.08);
       const hFR = wY( 1.50, -2.08);
       const hRL = wY(-1.50,  2.00);
@@ -14580,11 +14633,35 @@
         drawBatch(JeepBuilder.turretMesh, turretMat);
       }
 
-      // Pass 4B: Breaching Megalodon Erupting from Deep Dark Water!
+      // Pass 4B: Breaching Megalodon(s) Erupting from Deep Dark Water (local + remote players)!
       if (mega.active && currentScene.megalodonMesh) {
         const wobble = Math.sin(mega.attackTime * 22.0) * 0.08;
         const megaMat = Mat4.trs(mega.x, mega.y, mega.z, -Math.PI * 0.20, mega.yaw, wobble, 1.32);
         for (const p of currentScene.megalodonMesh.parts) drawBatch(p.batch, megaMat);
+      }
+      if (window.__remoteMegas && window.__remoteMegas.length > 0 && currentScene.megalodonMesh) {
+        for (let i = window.__remoteMegas.length - 1; i >= 0; i--) {
+          const rm = window.__remoteMegas[i];
+          rm.attackTime += dt;
+          if (rm.attackTime >= 2.05) { window.__remoteMegas.splice(i, 1); continue; }
+          const sinY = Math.sin(rm.yaw), cosY = Math.cos(rm.yaw);
+          let mx = rm.x, my = rm.y, mz = rm.z;
+          if (rm.attackTime < 0.85) {
+            const riseT = Math.min(1.0, rm.attackTime / 0.72);
+            const ease = 1 - Math.pow(1 - riseT, 2.5);
+            mx = rm.ox + sinY * (ease * 3.4);
+            mz = rm.oz + cosY * (ease * 3.4);
+            my = -7.2 + ease * 8.4;
+          } else {
+            const sinkT = Math.min(1.0, (rm.attackTime - 0.85) / 0.95);
+            mx = rm.ox + sinY * 3.4;
+            mz = rm.oz + cosY * 3.4;
+            my = 1.2 - sinkT * sinkT * 12.0;
+          }
+          const wobble = Math.sin(rm.attackTime * 22.0) * 0.08;
+          const rmMat = Mat4.trs(mx, my, mz, -Math.PI * 0.20, rm.yaw, wobble, 1.32);
+          for (const p of currentScene.megalodonMesh.parts) drawBatch(p.batch, rmMat);
+        }
       }
 
       // Pass 4C: Flying & Stuck Tranquilizer Darts (Gravity-Affected Projectiles!)
@@ -14858,9 +14935,7 @@
       hudTimer += dt;
       if (hudTimer > 0.1) {
         hudTimer = 0;
-        coordsReadout.textContent =
-          `X ${player.x.toFixed(1)}  Y ${player.y.toFixed(1)}  Z ${player.z.toFixed(1)}` +
-          (player.flying ? '  [FLY]' : '');
+        coordsReadout.textContent = player.flying ? '[FLY]' : '';
         if (ipadMapOverlayEl && ipadMapOverlayEl.style.display === 'block') {
           renderIpadMap();
         }
@@ -15088,6 +15163,18 @@
       });
     }
     window.mpBroadcastBossProj = mpBroadcastBossProj;
+
+    window.__remoteMegas = [];
+    function mpBroadcastMega(x, y, z, yaw) {
+      if (mpRole === 'solo') return;
+      mpWsSend({
+        type: 'megaAttack',
+        sceneId: currentScene ? currentScene.id : 'level1',
+        x: Number(x.toFixed(2)), y: Number(y.toFixed(2)), z: Number(z.toFixed(2)),
+        yaw: Number((yaw || 0).toFixed(3))
+      });
+    }
+    window.mpBroadcastMega = mpBroadcastMega;
 
     function mpBroadcastTracker(bossNum) {
       if (mpRole === 'solo') return;
@@ -15361,6 +15448,13 @@
         if (thrownRocks.length > 26) thrownRocks.shift();
         return;
       }
+      if (data.type === 'megaAttack' && data.id !== mpMyId && isMissionScene(currentScene) && (!data.sceneId || data.sceneId === currentScene.id)) {
+        const mx = Number(data.x) || 0, my = Number(data.y) || -7.2, mz = Number(data.z) || 0, myaw = Number(data.yaw) || 0;
+        window.__remoteMegas.push({ ox: mx, x: mx, y: my, z: mz, yaw: myaw, attackTime: 0 });
+        if (window.__remoteMegas.length > 6) window.__remoteMegas.shift();
+        if (Math.hypot(mx - player.x, mz - player.z) < 95 && typeof SFX !== 'undefined' && SFX.playChomp) SFX.playChomp();
+        return;
+      }
       if (data.type === 'bossProj' && mpRole === 'client' && isMissionScene(currentScene)) {
         spawnBossProjectile({
           kind: data.kind,
@@ -15454,6 +15548,8 @@
           r.downed = !!data.downed;
         }
         r.jeepSeat = (typeof data.jeepSeat === 'number') ? data.jeepSeat : -1;
+        r.heliSeat = (typeof data.heliSeat === 'number') ? data.heliSeat : -1;
+        r.atvIdx   = (typeof data.atvIdx   === 'number') ? data.atvIdx   : -1;
         if (Array.isArray(data.cloth) && data.cloth.length === 3) r.cloth = data.cloth;
         if (typeof data.headwear === 'string') r.headwear = data.headwear;
         return;
@@ -15843,17 +15939,32 @@
       if (mpRemotes.size === 0 || !currentScene) return;
       for (const r of mpRemotes.values()) {
         if (r.sceneId !== currentScene.id) continue;
-        // Smooth interpolation for crisp 60fps remote avatars!
-        const lerp = Math.min(1, dt * 12.0);
-        r.x += (r.tx - r.x) * lerp;
-        r.y += (r.ty - r.y) * lerp;
-        r.z += (r.tz - r.z) * lerp;
+        let seated = false;
+        if (r.jeepSeat >= 0 && currentScene.jeep && r.jeepSeat < currentScene.jeep.seats.length) {
+          const sp = getJeepSeatWorldPos(currentScene.jeep, r.jeepSeat);
+          r.x = sp.x; r.y = sp.y - PLAYER_EYE_HEIGHT; r.z = sp.z;
+          seated = true;
+        } else if (r.heliSeat >= 0 && currentScene.heli && r.heliSeat < currentScene.heli.seats.length) {
+          const sp = getHeliSeatWorldPos(currentScene.heli, r.heliSeat);
+          r.x = sp.x; r.y = sp.y - PLAYER_EYE_HEIGHT; r.z = sp.z;
+          seated = true;
+        } else if (r.atvIdx >= 0 && currentScene.atvs && currentScene.atvs[r.atvIdx]) {
+          const av = currentScene.atvs[r.atvIdx];
+          r.x = av.x; r.y = av.y + 1.98 - PLAYER_EYE_HEIGHT; r.z = av.z;
+          seated = true;
+        }
+        if (!seated) {
+          const lerp = Math.min(1, dt * 12.0);
+          r.x += (r.tx - r.x) * lerp;
+          r.y += (r.ty - r.y) * lerp;
+          r.z += (r.tz - r.z) * lerp;
+        }
         let dy = r.tyaw - r.yaw;
         while (dy >  Math.PI) dy -= Math.PI * 2;
         while (dy < -Math.PI) dy += Math.PI * 2;
-        r.yaw += dy * lerp;
-        r.pitch += (r.tpitch - r.pitch) * lerp;
-        PlayerModel.drawRemote(r.x, r.y, r.z, r.yaw, r.pitch, r.bobPhase, r.bobAmount, r.onGround, r.cloth, r.headwear, !!r.downed);
+        r.yaw += dy * Math.min(1, dt * 14.0);
+        r.pitch += (r.tpitch - r.pitch) * Math.min(1, dt * 14.0);
+        PlayerModel.drawRemote(r.x, r.y, r.z, r.yaw, r.pitch, seated ? 0 : r.bobPhase, seated ? 0 : r.bobAmount, seated ? true : r.onGround, r.cloth, r.headwear, !!r.downed);
       }
     }
     window.drawRemotePlayers = drawRemotePlayers;
@@ -15886,6 +15997,8 @@
             onGround: !!player.onGround,
             downed: !!player.downed,
             jeepSeat: (currentScene && currentScene.jeep) ? currentScene.jeep.seatIndex : -1,
+            heliSeat: (currentScene && currentScene.heli) ? currentScene.heli.seatIndex : -1,
+            atvIdx: (currentScene && currentScene.atvs) ? currentScene.atvs.findIndex(a => a.seated) : -1,
             cloth: app.cloth,
             headwear: app.headwear
           });
@@ -15988,7 +16101,7 @@
           }
           rows.sort((a, b) => a.slot - b.slot);
           mpCoordsEl.innerHTML = rows
-            .map(row => `<div style="color:${row.color};">${row.label}: X ${row.x.toFixed(0)} &nbsp;Y ${row.y.toFixed(0)} &nbsp;Z ${row.z.toFixed(0)}</div>`)
+            .map(row => `<div style="color:${row.color};">${row.label}: X ${row.x.toFixed(0)} &nbsp;Z ${row.z.toFixed(0)}</div>`)
             .join('');
           mpCoordsEl.style.display = 'flex';
         } else {
