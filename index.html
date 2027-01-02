@@ -3539,11 +3539,11 @@
         );
       }
 
-      // Framed Dino Field Guide poster on the right wall
+      // Framed Dino Field Guide poster relocated to the open back wall (facing -Z into the lobby!)
       const pCol = [1.14, 1.12, 1.08];
       batches.poster.addQuad(
-        [HX - 0.06, 2.0, -0.9], [HX - 0.06, 2.0, 1.4],
-        [HX - 0.06, 4.1, 1.4], [HX - 0.06, 4.1, -0.9],
+        [8.4, 1.9, HZ - 0.06], [5.4, 1.9, HZ - 0.06],
+        [5.4, 4.1, HZ - 0.06], [8.4, 4.1, HZ - 0.06],
         [0, 1], [1, 1], [1, 0], [0, 0], pCol, pCol, pCol, pCol
       );
 
@@ -10334,7 +10334,7 @@
           const rx = window.__rcRex.x, rz = window.__rcRex.z;
           const rdx = bball.x - rx, rdz = bball.z - rz;
           const rd = Math.hypot(rdx, rdz);
-          const minR = 0.56 + BALL_RADIUS;
+          const minR = 0.36 + BALL_RADIUS;
           if (rd < minR && rd > 0.0001) {
             const nx = rdx / rd, nz = rdz / rd;
             bball.x = rx + nx * minR;
@@ -10986,7 +10986,7 @@
 
       function buildWheel(radius, width) {
         const b = new MeshBatch(textures.flatWhite);
-        const hw = width * 0.5, sides = 12;
+        const hw = width * 0.5, sides = 24;
         for (let i = 0; i < sides; i++) {
           const a0 = (i / sides) * Math.PI * 2;
           const a1 = ((i + 1) / sides) * Math.PI * 2;
@@ -11015,10 +11015,57 @@
         return b;
       }
 
+      function buildStartRing() {
+        const b = new MeshBatch(textures.flatWhite);
+        const rIn = 1.42, rOut = 1.88, segs = 28;
+        const cWht = [0.98, 0.98, 0.98];
+        const cBlk = [0.14, 0.16, 0.20];
+        const cGold = [1.00, 0.86, 0.18];
+        const cRed  = [0.96, 0.26, 0.18];
+        // Flat checkered start-race ring on the floor (y = 0.03)
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2;
+          const a1 = ((i + 1) / segs) * Math.PI * 2;
+          const col = (i % 2 === 0) ? cWht : cRed;
+          b.addQuad(
+            [Math.cos(a0) * rIn,  0.03, Math.sin(a0) * rIn],
+            [Math.cos(a0) * rOut, 0.03, Math.sin(a0) * rOut],
+            [Math.cos(a1) * rOut, 0.03, Math.sin(a1) * rOut],
+            [Math.cos(a1) * rIn,  0.03, Math.sin(a1) * rIn],
+            [0,0],[1,0],[1,1],[0,1], col, col, col, col
+          );
+          const innerCol = (i % 2 === 0) ? cGold : cBlk;
+          b.addQuad(
+            [Math.cos(a0) * (rIn - 0.14), 0.035, Math.sin(a0) * (rIn - 0.14)],
+            [Math.cos(a0) * rIn,          0.035, Math.sin(a0) * rIn],
+            [Math.cos(a1) * rIn,          0.035, Math.sin(a1) * rIn],
+            [Math.cos(a1) * (rIn - 0.14), 0.035, Math.sin(a1) * (rIn - 0.14)],
+            [0,0],[1,0],[1,1],[0,1], innerCol, innerCol, innerCol, innerCol
+          );
+        }
+        // Subtle glowing vertical start-race halo ring hovering above the pad
+        const hY0 = 0.55, hY1 = 0.72, hr = 1.65;
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2;
+          const a1 = ((i + 1) / segs) * Math.PI * 2;
+          const col = (i % 2 === 0) ? cGold : cRed;
+          b.addQuad(
+            [Math.cos(a0) * hr, hY0, Math.sin(a0) * hr],
+            [Math.cos(a1) * hr, hY0, Math.sin(a1) * hr],
+            [Math.cos(a1) * hr, hY1, Math.sin(a1) * hr],
+            [Math.cos(a0) * hr, hY1, Math.sin(a0) * hr],
+            [0,0],[1,0],[1,1],[0,1], col, col, col, col
+          );
+        }
+        b.upload();
+        return b;
+      }
+
       return {
         bodyMesh: buildBody(),
         frontWheel: buildWheel(0.24, 0.22),
-        rearWheel: buildWheel(0.30, 0.28)
+        rearWheel: buildWheel(0.30, 0.28),
+        startRingMesh: buildStartRing()
       };
     })();
 
@@ -14118,12 +14165,12 @@
 
       if (window.__rcRex && window.__rcRex.controlling && currentScene.id === 'lobby') {
         const rr = window.__rcRex;
-        const backDist = 2.05;
+        const backDist = 1.45;
         const cxR = rr.x - Math.sin(rr.yaw) * backDist;
         const czR = rr.z - Math.cos(rr.yaw) * backDist;
         camX = Math.max(currentScene.bounds.minX + 0.15, Math.min(currentScene.bounds.maxX - 0.15, cxR));
         camZ = Math.max(currentScene.bounds.minZ + 0.15, Math.min(currentScene.bounds.maxZ - 0.15, czR));
-        camY = 1.28 + (rr.roarTimer > 0 ? 0.12 : 0);
+        camY = 0.88 + (rr.roarTimer > 0 ? 0.08 : 0);
         camYaw = rr.yaw + Math.PI;
         camPitch = -0.18;
       }
@@ -14318,10 +14365,10 @@
         // Also reflect the RC Toy Race Car inside the mirror for everyone!
         if (currentScene.id === 'lobby' && window.__rcRex && typeof RcCarBuilder !== 'undefined') {
           const rrM = window.__rcRex;
-          const boostHopM = rrM.roarTimer > 0 ? Math.abs(Math.sin((rrM.roarTimer / 0.95) * Math.PI)) * 0.14 : 0;
-          const carMatM = Mat4.trs(rrM.x, boostHopM, rrM.z, rrM.roarTimer > 0.35 ? -0.10 : 0, rrM.yaw, 0, 1.0);
+          const boostHopM = rrM.roarTimer > 0 ? Math.abs(Math.sin((rrM.roarTimer / 0.95) * Math.PI)) * 0.08 : 0;
+          const carMatM = Mat4.trs(rrM.x, boostHopM, rrM.z, rrM.roarTimer > 0.35 ? -0.10 : 0, rrM.yaw, 0, 0.50);
           drawBatch(RcCarBuilder.bodyMesh, carMatM);
-          const spM = rrM.walkPhase * 1.1;
+          const spM = rrM.walkPhase * 1.8;
           for (const [wx, wy, wz, wm] of [[-0.44, 0.24, 0.54, RcCarBuilder.frontWheel], [0.44, 0.24, 0.54, RcCarBuilder.frontWheel], [-0.48, 0.30, -0.44, RcCarBuilder.rearWheel], [0.48, 0.30, -0.44, RcCarBuilder.rearWheel]]) {
             drawBatch(wm, Mat4.multiply(carMatM, Mat4.trs(wx, wy, wz, spM, 0, 0, 1.0)));
           }
@@ -14362,14 +14409,20 @@
         gl.disable(gl.BLEND);
       }
 
-      // Pass 4-0: Low-Poly RC Toy Race Car / Buggy in the Cabin Lobby!
+      // Pass 4-0: Low-Poly RC Toy Race Car / Buggy in the Cabin Lobby (50% scale)!
       if (currentScene.id === 'lobby' && typeof RcCarBuilder !== 'undefined') {
-        const boostHop = rcRex.roarTimer > 0 ? Math.abs(Math.sin((rcRex.roarTimer / 0.95) * Math.PI)) * 0.14 : 0;
-        const carMat = Mat4.trs(rcRex.x, boostHop, rcRex.z, rcRex.roarTimer > 0.35 ? -0.10 : 0, rcRex.yaw, 0, 1.0);
+        const boostHop = rcRex.roarTimer > 0 ? Math.abs(Math.sin((rcRex.roarTimer / 0.95) * Math.PI)) * 0.08 : 0;
+        const carMat = Mat4.trs(rcRex.x, boostHop, rcRex.z, rcRex.roarTimer > 0.35 ? -0.10 : 0, rcRex.yaw, 0, 0.50);
         drawBatch(RcCarBuilder.bodyMesh, carMat);
-        const sp = rcRex.walkPhase * 1.1;
+        const sp = rcRex.walkPhase * 1.8;
         for (const [wx, wy, wz, wm] of [[-0.44, 0.24, 0.54, RcCarBuilder.frontWheel], [0.44, 0.24, 0.54, RcCarBuilder.frontWheel], [-0.48, 0.30, -0.44, RcCarBuilder.rearWheel], [0.48, 0.30, -0.44, RcCarBuilder.rearWheel]]) {
           drawBatch(wm, Mat4.multiply(carMat, Mat4.trs(wx, wy, wz, sp, 0, 0, 1.0)));
+        }
+        // Glowing Start Race Ring near the blank back wall — visible ONLY while controlling the RC Car!
+        if (rcRex.controlling && RcCarBuilder.startRingMesh) {
+          const pulse = 1.0 + Math.sin(worldTime * 3.8) * 0.05;
+          const hoverY = Math.sin(worldTime * 2.6) * 0.04;
+          drawBatch(RcCarBuilder.startRingMesh, Mat4.trs3(6.2, hoverY, 8.4, 0, worldTime * 0.6, 0, pulse, 1.0, pulse));
         }
         // While driving the RC Car POV camera, draw your own explorer standing still at the table!
         if (rcRex.controlling && typeof PlayerModel !== 'undefined') {
