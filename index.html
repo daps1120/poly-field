@@ -12142,7 +12142,10 @@
         }
         if (a.ropeHolding) {
           const wp = getAtvWinchWorldPos(a);
-          if (Math.hypot(player.x - wp.x, player.z - wp.z) > 28.0) a.ropeHolding = false;
+          if (Math.hypot(player.x - wp.x, player.y + 1.05 - wp.y, player.z - wp.z) > 45.0) {
+            a.ropeHolding = false;
+            if (typeof showGameToast === 'function') showGameToast('Rope detached — too far (45m max)!');
+          }
         }
       }
     }
@@ -12343,11 +12346,12 @@
           d.curX = d.x; d.curY = d.y; d.curZ = d.z;
         }
       }
-      // If holding the winch rope while walking too far (>38m), drop the line cleanly
+      // If holding the winch rope while walking too far (>45m), detach & reel back to heli
       if (h.ropeHolding) {
         const wp = getHeliWinchWorldPos(h);
-        if (Math.hypot(player.x - wp.x, player.z - wp.z) > 38.0) {
+        if (Math.hypot(player.x - wp.x, player.y + 1.05 - wp.y, player.z - wp.z) > 45.0) {
           h.ropeHolding = false;
+          if (typeof showGameToast === 'function') showGameToast('Rope detached — too far (45m max)!');
         }
       }
     }
@@ -12625,6 +12629,15 @@
             j.z += nz * over;
             j.speed *= 0.45;
           }
+        }
+      }
+
+      // If holding the Jeep winch rope while walking too far (>45m), detach & reel back to Jeep
+      if (j.ropeHolding) {
+        const wp = getJeepWinchWorldPos(j);
+        if (Math.hypot(player.x - wp.x, player.y + 1.05 - wp.y, player.z - wp.z) > 45.0) {
+          j.ropeHolding = false;
+          if (typeof showGameToast === 'function') showGameToast('Rope detached — too far (45m max)!');
         }
       }
 
