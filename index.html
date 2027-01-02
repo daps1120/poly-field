@@ -1877,6 +1877,10 @@
             <button class="spawner-small-btn" id="btn-instant-sleep-toggle" style="min-width:126px;padding:6px 12px;font-size:12px;opacity:0.72;">1-Hit Sleep: OFF</button>
             <button class="spawner-small-btn" id="btn-boss-dots-toggle" style="min-width:122px;padding:6px 12px;font-size:12px;opacity:0.72;">Boss Dots: OFF</button>
             <button class="spawner-small-btn" id="btn-cheat-money" style="min-width:116px;padding:6px 12px;font-size:12px;border-color:#ffd86b;color:#ffe9a8;">+$100,000</button>
+            <button class="spawner-small-btn" id="btn-wipe-rc-lb" style="display:none;position:relative;overflow:hidden;min-width:168px;padding:6px 12px;font-size:12px;border-color:rgba(255,107,107,0.75);color:#ffd2d2;background:rgba(160,30,30,0.28);">
+              <span id="btn-wipe-rc-lb-fill" style="position:absolute;left:0;top:0;bottom:0;width:0%;background:rgba(235,55,55,0.78);pointer-events:none;"></span>
+              <span id="btn-wipe-rc-lb-lbl" style="position:relative;z-index:1;">Hold 3s: Wipe RC Board</span>
+            </button>
           </div>
         </div>
       </div>
@@ -8667,6 +8671,8 @@
       btnDinos.classList.toggle('hidden', currentScene.id === 'lobby' || !isHostPlayer);
       const cheatsSec = document.getElementById('host-cheats-section');
       if (cheatsSec) cheatsSec.style.display = isHostPlayer ? '' : 'none';
+      const wipeLbBtn = document.getElementById('btn-wipe-rc-lb');
+      if (wipeLbBtn) wipeLbBtn.style.display = (isHostPlayer && currentScene.id === 'lobby') ? '' : 'none';
       const pmh = document.getElementById('pause-minimap-hint');
       if (pmh) pmh.style.display = isHostPlayer ? '' : 'none';
       const vUnRow = document.getElementById('vehicle-unstuck-row');
@@ -14715,13 +14721,23 @@
       if (window.__rcRex && window.__rcRex.controlling && currentScene.id === 'lobby') {
         const rr = window.__rcRex;
         const backDist = 1.45;
-        const cxR = rr.x - Math.sin(rr.yaw) * backDist;
-        const czR = rr.z - Math.cos(rr.yaw) * backDist;
-        camX = Math.max(currentScene.bounds.minX + 0.15, Math.min(currentScene.bounds.maxX - 0.15, cxR));
-        camZ = Math.max(currentScene.bounds.minZ + 0.15, Math.min(currentScene.bounds.maxZ - 0.15, czR));
-        camY = 0.88 + (rr.roarTimer > 0 ? 0.08 : 0);
+        const dirX = -Math.sin(rr.yaw), dirZ = -Math.cos(rr.yaw);
+        const wMinX = currentScene.bounds.minX - 0.85 + 0.18;
+        const wMaxX = currentScene.bounds.maxX + 0.85 - 0.18;
+        const wMinZ = currentScene.bounds.minZ - 0.85 + 0.18;
+        const wMaxZ = currentScene.bounds.maxZ + 0.85 - 0.18;
+        let maxT = backDist;
+        if (dirX < -0.0001) maxT = Math.min(maxT, (wMinX - rr.x) / dirX);
+        if (dirX >  0.0001) maxT = Math.min(maxT, (wMaxX - rr.x) / dirX);
+        if (dirZ < -0.0001) maxT = Math.min(maxT, (wMinZ - rr.z) / dirZ);
+        if (dirZ >  0.0001) maxT = Math.min(maxT, (wMaxZ - rr.z) / dirZ);
+        const effT = Math.max(0.28, maxT);
+        const pullFrac = 1.0 - (effT / backDist);
+        camX = Math.max(wMinX, Math.min(wMaxX, rr.x + dirX * effT));
+        camZ = Math.max(wMinZ, Math.min(wMaxZ, rr.z + dirZ * effT));
+        camY = 0.88 + pullFrac * 0.52 + (rr.roarTimer > 0 ? 0.08 : 0);
         camYaw = rr.yaw + Math.PI;
-        camPitch = -0.18;
+        camPitch = -0.18 - pullFrac * 0.50;
       }
 
       const aspect = canvas.width / Math.max(1, canvas.height);
@@ -16195,6 +16211,48 @@
       }
     }
     window.submitRcScore = submitRcScore;
+    (() => {
+      const btn = document.getElementById('btn-wipe-rc-lb');
+      const fill = document.getElementById('btn-wipe-rc-lb-fill');
+      const lbl = document.getElementById('btn-wipe-rc-lb-lbl');
+      if (!btn) return;
+      let holdRaf = 0, holdStart = 0, holding = false;
+      const cancelHold = () => {
+        holding = false;
+        if (holdRaf) { cancelAnimationFrame(holdRaf); holdRaf = 0; }
+        if (fill) fill.style.width = '0%';
+        if (lbl) lbl.textContent = 'Hold 3s: Wipe RC Board';
+      };
+      const tickHold = () => {
+        if (!holding) return;
+        const pct = Math.min(1, (performance.now() - holdStart) / 3000);
+        if (fill) fill.style.width = (pct * 100).toFixed(1) + '%';
+        if (lbl) lbl.textContent = `Wiping... ${(3 * (1 - pct)).toFixed(1)}s`;
+        if (pct >= 1) {
+          cancelHold();
+          window.__rcLeaderboard = [];
+          saveRcLeaderboard();
+          if (typeof window.__redrawRcLeaderboard === 'function') window.__redrawRcLeaderboard();
+          if (mpRole === 'host') mpWsSend({ type: 'rcLeaderboard', board: [] });
+          if (typeof showGameToast === 'function') showGameToast('RC TRACK leaderboard wiped!');
+          return;
+        }
+        holdRaf = requestAnimationFrame(tickHold);
+      };
+      const startHold = (e) => {
+        e.stopPropagation();
+        if (typeof mpIsHost === 'function' && !mpIsHost()) return;
+        if (!currentScene || currentScene.id !== 'lobby') return;
+        holding = true;
+        holdStart = performance.now();
+        holdRaf = requestAnimationFrame(tickHold);
+      };
+      btn.addEventListener('pointerdown', startHold);
+      btn.addEventListener('pointerup', cancelHold);
+      btn.addEventListener('pointerleave', cancelHold);
+      btn.addEventListener('pointercancel', cancelHold);
+      btn.addEventListener('click', (e) => e.stopPropagation());
+    })();
 
     const titleHostPanelEl = document.getElementById('title-host-panel');
     const hostNameInput = document.getElementById('host-name-input');
