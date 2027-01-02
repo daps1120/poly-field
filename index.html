@@ -10717,10 +10717,10 @@
     let hudTimer = 0;
     let promptMode = 'none';
     const WEAPON_STATS = {
-      1: { speed: 46.0, gravity: 18.0, cooldown: 0.95, adsFov: 58.0, magSize: 4,  maxRange: 55.0  }, // Lv. 1 Dart Pistol (deliberate pace between shots!)
-      2: { speed: 66.0, gravity: 15.0, cooldown: 0.36, adsFov: 48.0, magSize: 6,  maxRange: 95.0  }, // Lv. 2 Scout Carbine
-      3: { speed: 86.0, gravity: 12.5, cooldown: 0.32, adsFov: 34.0, magSize: 8,  maxRange: 155.0 }, // Lv. 3 Ranger Rifle
-      4: { speed: 112.0, gravity: 9.5, cooldown: 0.26, adsFov: 26.0, magSize: 10, maxRange: 240.0 }  // Lv. 4 Apex Tranq Cannon
+      1: { speed: 62.0, gravity: 15.0, cooldown: 0.30, adsFov: 56.0, magSize: 20, maxRange: 85.0,  pellets: 1, spread: 0.0   }, // Rapid-Fire (20 rounds, 0.3s fire rate, 85m range)
+      2: { speed: 58.0, gravity: 16.0, cooldown: 0.90, adsFov: 52.0, magSize: 6,  maxRange: 50.0,  pellets: 4, spread: 0.085 }, // Shotgun (6 shells × 4 spread darts = 24 hits, 0.9s fire rate, 50m range)
+      3: { speed: 86.0, gravity: 12.5, cooldown: 0.32, adsFov: 34.0, magSize: 8,  maxRange: 155.0, pellets: 1, spread: 0.0   }, // Legacy Ranger Rifle
+      4: { speed: 120.0, gravity: 9.0, cooldown: 0.40, adsFov: 13.0, magSize: 10, maxRange: 260.0, pellets: 1, spread: 0.0   }  // Sniper (10 rounds, 0.4s fire rate, 260m range, 2× doubled zoom!)
     };
     let adsHeld = false;
     let wheelHoldTime = 0;
@@ -13987,7 +13987,7 @@
       if (!window.__hasGun || player.downed || vmState.fireCooldown > 0 || vmState.reloading || !isMissionScene(currentScene)) return;
       if (window.__activeHotbarSlot !== 0) return;
       // Gun is put away while driving the Jeep, manning the rear Rope Turret, piloting the Helicopter, or riding an ATV!
-      if (currentScene.jeep && currentScene.jeep.seatIndex === 0) return;
+      if (typeof getActiveJeep === 'function' && getActiveJeep() && getActiveJeep().seatIndex === 0) return;
       if (currentScene.heli && currentScene.heli.seatIndex === 0) return;
       if (typeof getActiveAtv === 'function' && getActiveAtv()) return;
       if (ammoCur <= 0) {
@@ -14025,18 +14025,29 @@
       const sx = player.x + rx * sideOff + fx * 0.85;
       const syPos = eyeY - downOff + fy * 0.85;
       const sz = player.z + rz * sideOff + fz * 0.85;
-      firedDarts.push({
-        x: sx, y: syPos, z: sz,
-        ox: sx, oz: sz,
-        maxRange: stats.maxRange,
-        vx: fx * stats.speed, vy: fy * stats.speed, vz: fz * stats.speed,
-        gravity: stats.gravity,
-        stuck: false,
-        life: 8.5,
-        yaw: player.yaw,
-        pitch: player.pitch
-      });
-      if (firedDarts.length > 48) firedDarts.shift();
+      const pellets = stats.pellets || 1;
+      const spread = stats.spread || 0;
+      for (let p = 0; p < pellets; p++) {
+        const yawOff = spread > 0 ? (Math.random() * 2 - 1) * spread : 0;
+        const pitchOff = spread > 0 ? (Math.random() * 2 - 1) * spread : 0;
+        const pYaw = player.yaw + yawOff;
+        const pPitch = Math.max(-1.52, Math.min(1.52, player.pitch + pitchOff));
+        const pcy = Math.cos(pYaw), psy = Math.sin(pYaw);
+        const pcp = Math.cos(pPitch), psp = Math.sin(pPitch);
+        const pfx = -psy * pcp, pfy = psp, pfz = -pcy * pcp;
+        firedDarts.push({
+          x: sx, y: syPos, z: sz,
+          ox: sx, oz: sz,
+          maxRange: stats.maxRange,
+          vx: pfx * stats.speed, vy: pfy * stats.speed, vz: pfz * stats.speed,
+          gravity: stats.gravity,
+          stuck: false,
+          life: 8.5,
+          yaw: pYaw,
+          pitch: pPitch
+        });
+      }
+      while (firedDarts.length > 96) firedDarts.shift();
       playDartShotSound();
     }
 
@@ -14143,9 +14154,9 @@
               hitLX = lxHit; hitLY = lyHit; hitLZ = lzHit;
               const baseWakeDmg = window.__instantSleepCheat ? 100.0
                 : ((dino.num === 13 || dino.num === 14) ? 36.0
-                : (dino.num === 8 ? 8.0
-                : ((dino.num === 3 || dino.num === 5) ? 4.5
-                : ((dino.num === 10 || dino.num === 4 || dino.num === 7) ? 3.1 : 20.0))));
+                : (dino.num === 8 ? 4.0
+                : ((dino.num === 3 || dino.num === 5) ? 2.25
+                : ((dino.num === 10 || dino.num === 4 || dino.num === 7) ? 1.55 : 20.0))));
               const pCount = (typeof mpGetPlayerCount === 'function') ? mpGetPlayerCount() : 1;
               const wakeDmg = window.__instantSleepCheat ? 100.0 : (baseWakeDmg / pCount);
               dino.wake = Math.max(0, (dino.wake !== undefined ? dino.wake : 100) - wakeDmg);
