@@ -4565,9 +4565,9 @@
           const y0 = Math.cos(a0) * radius, z0 = Math.sin(a0) * radius;
           const y1 = Math.cos(a1) * radius, z1 = Math.sin(a1) * radius;
           const shade = (i % 2 === 0) ? tireCol : treadCol;
-          // Outer round tire tread quad
+          // Outer round tire tread quad (outward winding so wheel is solid from front, back & sides!)
           batch.addQuad(
-            [-hw, y0, z0], [hw, y0, z0], [hw, y1, z1], [-hw, y1, z1],
+            [-hw, y1, z1], [hw, y1, z1], [hw, y0, z0], [-hw, y0, z0],
             [0, 0], [1, 0], [1, 1], [0, 1], shade, shade, shade, shade
           );
           // Outer & inner round sidewall discs
@@ -4591,7 +4591,8 @@
       function buildWheel() {
         const b = new MeshBatch(textures.flatWhite);
         // Round low-poly tire centered at [0,0,0] so steering & spinning look natural!
-        addRoundWheelX(b, 0.76, 0.58, 14, tireBlk, [0.19, 0.19, 0.21], oliveRim);
+        addRoundWheelX(b, 0.76, 0.58, 16, tireBlk, [0.19, 0.19, 0.21], oliveRim);
+        b.doubleSided = true;
         b.upload();
         return b;
       }
@@ -4826,7 +4827,7 @@
           const y1 = Math.cos(a1) * radius, z1 = Math.sin(a1) * radius;
           const tread = (i % 2 === 0) ? tireBlk : black;
           b.addQuad(
-            [-hw, y0, z0], [hw, y0, z0], [hw, y1, z1], [-hw, y1, z1],
+            [-hw, y1, z1], [hw, y1, z1], [hw, y0, z0], [-hw, y0, z0],
             [0, 0], [1, 0], [1, 1], [0, 1], tread, tread, tread, tread
           );
           b.addTri([-hw, 0, 0], [-hw, y1, z1], [-hw, y0, z0], [0.5, 0.5], [1, 0], [0, 1], tireBlk);
@@ -4842,6 +4843,7 @@
           b.addTri([-hx, 0, 0], [-hx, y1, z1], [-hx, y0, z0], [0.5, 0.5], [1, 0], [0, 1], rCol, rCol, rCol);
           b.addTri([ hx, 0, 0], [ hx, y0, z0], [ hx, y1, z1], [0.5, 0.5], [1, 0], [0, 1], rCol, rCol, rCol);
         }
+        b.doubleSided = true;
         b.upload();
         return b;
       }
@@ -6407,7 +6409,7 @@
 
       const tallGrassBatch = new MeshBatch(textures.grass);
       tallGrassBatch.doubleSided = true;
-      tallGrassBatch.alpha = 0.68;
+      tallGrassBatch.alpha = 0.47;
 
       const batches = {
         grass: new MeshBatch(textures.grass),
@@ -9558,8 +9560,9 @@
         triggerRcRexRoar();
         return;
       }
-      // Fire tranquilizer dart in mission (blocked while downed in revive mode!)
+      // Fire tranquilizer dart in mission (hold left-click auto-fires Rapid-Fire gun!)
       if (isMissionScene(currentScene) && !mega.active && !player.downed) {
+        window.__leftFireHeld = true;
         fireDart();
       }
     }
@@ -9573,7 +9576,11 @@
       }
     });
 
+    window.addEventListener('blur', () => { window.__leftFireHeld = false; });
     window.addEventListener('mouseup', (e) => {
+      if (e.button === 0) {
+        window.__leftFireHeld = false;
+      }
       if (e.button === 2) {
         adsHeld = false;
         return;
@@ -11992,10 +11999,15 @@
           const str = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
           const targetSteer = str * 0.48;
           a.steerAngle = (a.steerAngle || 0) + (targetSteer - (a.steerAngle || 0)) * Math.min(1, dt * 10.0);
-          const accel = 24.0;
-          const maxSpd = 21.0;
+          const _towBoss = !!(a.ropeTarget && a.ropeTarget.asleep && a.ropeTarget.num !== 13 && a.ropeTarget.num !== 14);
+          const accel = _towBoss ? 10.5 : 24.0;
+          const maxSpd = _towBoss ? 9.0 : 21.0;
+          if (_towBoss && thr !== 0 && (Date.now() - (a._lastHeavyMsgMs || 0) > 4500)) {
+            a._lastHeavyMsgMs = Date.now();
+            if (typeof showGameToast === 'function') showGameToast("It's really heavy! (Jeep or Heli recommended)");
+          }
           if (thr !== 0) {
-            a.speed = Math.max(-9.5, Math.min(maxSpd, a.speed + thr * accel * dt));
+            a.speed = Math.max(_towBoss ? -4.5 : -9.5, Math.min(maxSpd, a.speed + thr * accel * dt));
           } else {
             a.speed *= Math.exp(-3.8 * dt);
             if (Math.abs(a.speed) < 0.08) a.speed = 0;
@@ -13509,22 +13521,38 @@
       });
     });
 
+    function isLookingAtPoint(tx, ty, tz, maxDist, maxPerp) {
+      const eyeY = player.y + PLAYER_EYE_HEIGHT;
+      const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+      const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+      const fx = -sy * cp, fy = sp, fz = -cy * cp;
+      const vx = tx - player.x, vy = ty - eyeY, vz = tz - player.z;
+      const dist = Math.hypot(vx, vy, vz);
+      if (dist > maxDist) return false;
+      const proj = vx * fx + vy * fy + vz * fz;
+      if (proj < 0.15) return false;
+      const px = vx - fx * proj, py = vy - fy * proj, pz = vz - fz * proj;
+      return Math.hypot(px, py, pz) <= maxPerp;
+    }
+
     function canUseGunRack() {
       if (!currentScene || !isMissionScene(currentScene) || !currentScene.boat || !currentScene.boat.gunRack) return false;
       if (!isPlaying || tabletOpen || trackerOpen || gunRackOpen || transitioning) return false;
+      if (typeof getActiveJeep === 'function' && getActiveJeep()) return false;
+      if (currentScene.heli && currentScene.heli.seatIndex >= 0) return false;
+      if (currentScene.atvs && currentScene.atvs.some(a => a.seated)) return false;
       const gr = currentScene.boat.gunRack;
-      const d = Math.hypot(player.x - gr.x, player.z - gr.z);
-      return d < 4.2 && Math.abs(player.y + 1.4 - gr.y) < 3.0;
+      return isLookingAtPoint(gr.x, gr.y + 0.25, gr.z, 3.6, 1.15);
     }
 
     function canUseTracker() {
       if (!currentScene || !isMissionScene(currentScene) || !currentScene.boat || !currentScene.boat.tracker) return false;
-      if (!isPlaying || tabletOpen || trackerOpen || transitioning) return false;
-      if (currentScene.jeep && currentScene.jeep.seatIndex >= 0) return false;
+      if (!isPlaying || tabletOpen || trackerOpen || gunRackOpen || transitioning) return false;
+      if (typeof getActiveJeep === 'function' && getActiveJeep()) return false;
       if (currentScene.heli && currentScene.heli.seatIndex >= 0) return false;
       if (currentScene.atvs && currentScene.atvs.some(a => a.seated)) return false;
       const tr = currentScene.boat.tracker;
-      return Math.hypot(player.x - tr.x, player.z - tr.z) < 4.2 && Math.abs(player.y - currentScene.boat.deckY) < 2.8;
+      return isLookingAtPoint(tr.x, tr.y + 0.25, tr.z, 3.6, 1.15);
     }
 
     function updateTrackerHUD() {
@@ -14154,9 +14182,9 @@
               hitLX = lxHit; hitLY = lyHit; hitLZ = lzHit;
               const baseWakeDmg = window.__instantSleepCheat ? 100.0
                 : ((dino.num === 13 || dino.num === 14) ? 36.0
-                : (dino.num === 8 ? 4.0
-                : ((dino.num === 3 || dino.num === 5) ? 2.25
-                : ((dino.num === 10 || dino.num === 4 || dino.num === 7) ? 1.55 : 20.0))));
+                : (dino.num === 8 ? 2.0
+                : ((dino.num === 3 || dino.num === 5) ? 1.125
+                : ((dino.num === 10 || dino.num === 4 || dino.num === 7) ? 0.775 : 20.0))));
               const pCount = (typeof mpGetPlayerCount === 'function') ? mpGetPlayerCount() : 1;
               const wakeDmg = window.__instantSleepCheat ? 100.0 : (baseWakeDmg / pCount);
               dino.wake = Math.max(0, (dino.wake !== undefined ? dino.wake : 100) - wakeDmg);
@@ -14366,6 +14394,9 @@
       lastTime = now;
 
       if (vmState.fireCooldown > 0) vmState.fireCooldown = Math.max(0, vmState.fireCooldown - dt);
+      if (window.__leftFireHeld && isPlaying && !tabletOpen && !mega.active && !player.downed && isMissionScene(currentScene) && window.__hasGun && window.__activeHotbarSlot === 0 && TranquilizerViewModel.getWeapon() === 1 && vmState.fireCooldown <= 0 && !vmState.reloading) {
+        fireDart();
+      }
       if (vmState.reloading) {
         vmState.reloadTimer += dt;
         if (vmState.reloadTimer >= vmState.reloadDuration) {
