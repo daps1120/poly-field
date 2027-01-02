@@ -6484,22 +6484,43 @@
         material: 'wood'
       });
 
-      // Solid perimeter boat walls (exact same fence-style collision as the original lobby!)
-      const railH = boatDeckY + 0.95;
-      const wallColTop = boatDeckY + 2.25;
-      addBoatBox(boatX - boatHalfW - 0.4, boatDeckY, boatZ - boatHalfL, boatX - boatHalfW + 0.30, railH, boatZ + boatHalfL, hullWhite, 0.88);
-      addBoatBox(boatX + boatHalfW - 0.30, boatDeckY, boatZ - boatHalfL, boatX + boatHalfW + 0.4, railH, boatZ + boatHalfL, hullWhite, 0.88);
-      // South bow wall
-      addBoatBox(boatX - boatHalfW, boatDeckY, boatZ + boatHalfL - 0.35, boatX + boatHalfW, railH, boatZ + boatHalfL + 0.4, hullWhite, 0.88);
-      // North stern walls leaving full 11m open center boarding ramp gap!
-      addBoatBox(boatX - boatHalfW, boatDeckY, boatZ - boatHalfL - 0.35, boatX - 5.5, railH, boatZ - boatHalfL + 0.30, hullWhite, 0.88);
-      addBoatBox(boatX + 5.5, boatDeckY, boatZ - boatHalfL - 0.35, boatX + boatHalfW, railH, boatZ - boatHalfL + 0.30, hullWhite, 0.88);
-      // Clean non-overlapping solid wall colliders (extend outward & deep so players/vehicles never clip inside or stick!)
-      colliders.push({ isBoatWall: true, minX: boatX - boatHalfW - 1.25, maxX: boatX - boatHalfW + 0.30, minY: boatDeckY - 1.5, maxY: wallColTop, minZ: boatZ - boatHalfL, maxZ: boatZ + boatHalfL, material: 'wood' });
-      colliders.push({ isBoatWall: true, minX: boatX + boatHalfW - 0.30, maxX: boatX + boatHalfW + 1.25, minY: boatDeckY - 1.5, maxY: wallColTop, minZ: boatZ - boatHalfL, maxZ: boatZ + boatHalfL, material: 'wood' });
-      colliders.push({ isBoatWall: true, minX: boatX - boatHalfW + 0.30, maxX: boatX + boatHalfW - 0.30, minY: boatDeckY - 1.5, maxY: wallColTop, minZ: boatZ + boatHalfL - 0.35, maxZ: boatZ + boatHalfL + 1.25, material: 'wood' });
-      colliders.push({ isBoatWall: true, minX: boatX - boatHalfW + 0.30, maxX: boatX - 5.45, minY: boatDeckY - 1.5, maxY: wallColTop, minZ: boatZ - boatHalfL - 1.25, maxZ: boatZ - boatHalfL + 0.30, material: 'wood' });
-      colliders.push({ isBoatWall: true, minX: boatX + 5.45, maxX: boatX + boatHalfW - 0.30, minY: boatDeckY - 1.5, maxY: wallColTop, minZ: boatZ - boatHalfL - 1.25, maxZ: boatZ - boatHalfL + 0.30, material: 'wood' });
+      // Classic wooden post-and-rail fence around boat deck (matches original main lobby fence!)
+      // Collision uses a clean mathematical clamp (zero AABB boxes -> IMPOSSIBLE to get stuck hugging the fence!)
+      const fencePostCol = [0.46, 0.30, 0.17];
+      const fenceRailCol = [0.58, 0.39, 0.22];
+      const fPostH = 1.28;
+      const fxL = boatX - boatHalfW + 0.14;
+      const fxR = boatX + boatHalfW - 0.14;
+      const fzN = boatZ - boatHalfL + 0.14;
+      const fzS = boatZ + boatHalfL - 0.14;
+      // Left & Right side fence posts + double horizontal wooden rails
+      for (let z = fzN; z <= fzS + 0.01; z += 4.0) {
+        const cz = Math.min(z, fzS);
+        addBoatBox(fxL - 0.12, boatDeckY, cz - 0.12, fxL + 0.12, boatDeckY + fPostH, cz + 0.12, fencePostCol, 0.84);
+        addBoatBox(fxR - 0.12, boatDeckY, cz - 0.12, fxR + 0.12, boatDeckY + fPostH, cz + 0.12, fencePostCol, 0.84);
+      }
+      for (const ry of [0.48, 0.96]) {
+        addBoatBox(fxL - 0.07, boatDeckY + ry - 0.08, fzN, fxL + 0.07, boatDeckY + ry + 0.08, fzS, fenceRailCol, 0.90);
+        addBoatBox(fxR - 0.07, boatDeckY + ry - 0.08, fzN, fxR + 0.07, boatDeckY + ry + 0.08, fzS, fenceRailCol, 0.90);
+      }
+      // South bow fence posts + double rails
+      for (let x = fxL; x <= fxR + 0.01; x += 4.2) {
+        const cx = Math.min(x, fxR);
+        addBoatBox(cx - 0.12, boatDeckY, fzS - 0.12, cx + 0.12, boatDeckY + fPostH, fzS + 0.12, fencePostCol, 0.84);
+      }
+      for (const ry of [0.48, 0.96]) {
+        addBoatBox(fxL, boatDeckY + ry - 0.08, fzS - 0.07, fxR, boatDeckY + ry + 0.08, fzS + 0.07, fenceRailCol, 0.90);
+      }
+      // North stern fence posts + double rails (leaving full 11m open boarding ramp gap!)
+      for (const [x0, x1] of [[fxL, boatX - 5.5], [boatX + 5.5, fxR]]) {
+        for (let x = x0; x <= x1 + 0.01; x += 3.6) {
+          const cx = Math.min(x, x1);
+          addBoatBox(cx - 0.12, boatDeckY, fzN - 0.12, cx + 0.12, boatDeckY + fPostH, fzN + 0.12, fencePostCol, 0.84);
+        }
+        for (const ry of [0.48, 0.96]) {
+          addBoatBox(x0, boatDeckY + ry - 0.08, fzN - 0.07, x1, boatDeckY + ry + 0.08, fzN + 0.07, fenceRailCol, 0.90);
+        }
+      }
 
       // Wide Wooden Boarding Ramp sloping down from boat deck to the southern beach!
       const rampEndZ = boatZ - boatHalfL - 12.0;
@@ -9919,6 +9940,26 @@
         }
       }
 
+      // Clean mathematical fence boundary on the Expedition Boat deck (zero AABB snagging!)
+      if (currentScene.boat) {
+        const bt = currentScene.boat;
+        const onDeckBand = (player.y >= bt.deckY - 0.55) &&
+                           (player.x >= bt.x - bt.halfW - 0.4) && (player.x <= bt.x + bt.halfW + 0.4) &&
+                           (player.z >= bt.rampStartZ - 0.2) && (player.z <= bt.z + bt.halfL + 0.4);
+        if (onDeckBand) {
+          const minFX = bt.x - bt.halfW + 0.72;
+          const maxFX = bt.x + bt.halfW - 0.72;
+          const maxFZ = bt.z + bt.halfL - 0.72;
+          const minFZ = bt.rampStartZ + 0.72;
+          if (player.x < minFX) { player.x = minFX; if (player.vx < 0) player.vx = 0; }
+          if (player.x > maxFX) { player.x = maxFX; if (player.vx > 0) player.vx = 0; }
+          if (player.z > maxFZ) { player.z = maxFZ; if (player.vz > 0) player.vz = 0; }
+          if (player.z < minFZ && Math.abs(player.x - bt.x) > 5.05) {
+            player.z = minFZ; if (player.vz < 0) player.vz = 0;
+          }
+        }
+      }
+
       const b = currentScene.bounds;
       if (player.x < b.minX) { player.x = b.minX; if (player.vx < 0) player.vx = 0; }
       if (player.x > b.maxX) { player.x = b.maxX; if (player.vx > 0) player.vx = 0; }
@@ -11385,6 +11426,14 @@
         const gNext = currentScene.groundHeight(clX, clZ);
         const onBoatRamp = !!(currentScene.boat && currentScene.boat.isOnBoat(clX, clZ));
         const slope = (gNext - a.y) / Math.max(0.01, Math.hypot(clX - a.x, clZ - a.z));
+        if (currentScene.boat) {
+          const bt = currentScene.boat;
+          if (a.y >= bt.deckY - 0.5 && clX >= bt.x - bt.halfW - 0.5 && clX <= bt.x + bt.halfW + 0.5 && clZ >= bt.rampStartZ - 0.2 && clZ <= bt.z + bt.halfL + 0.5) {
+            clX = Math.max(bt.x - bt.halfW + 1.25, Math.min(bt.x + bt.halfW - 1.25, clX));
+            clZ = Math.min(bt.z + bt.halfL - 1.25, clZ);
+            if (clZ < bt.rampStartZ + 1.25 && Math.abs(clX - bt.x) > 4.9) clZ = bt.rampStartZ + 1.25;
+          }
+        }
         if (onBoatRamp || slope < 0.65) {
           a.x = clX; a.z = clZ;
         } else {
@@ -11783,6 +11832,14 @@
           j.speed *= 0.42;
         }
 
+        if (currentScene.boat) {
+          const bt = currentScene.boat;
+          if (j.y >= bt.deckY - 0.5 && nx >= bt.x - bt.halfW - 0.5 && nx <= bt.x + bt.halfW + 0.5 && nz >= bt.rampStartZ - 0.2 && nz <= bt.z + bt.halfL + 0.5) {
+            nx = Math.max(bt.x - bt.halfW + 1.85, Math.min(bt.x + bt.halfW - 1.85, nx));
+            nz = Math.min(bt.z + bt.halfL - 1.85, nz);
+            if (nz < bt.rampStartZ + 1.85 && Math.abs(nx - bt.x) > 4.2) nz = bt.rampStartZ + 1.85;
+          }
+        }
         j.x = nx; j.z = nz;
         if (currentScene.isDarkWater && currentScene.isDarkWater(j.x, j.z)) {
           const jWaterLvl = (currentScene.waterLevel !== undefined) ? currentScene.waterLevel : 0;
