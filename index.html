@@ -13255,14 +13255,15 @@
       const inHeli = !!(currentScene.heli && currentScene.heli.seatIndex >= 0);
       const activeAtv = (typeof getActiveAtv === 'function') ? getActiveAtv() : null;
       const inAtv = !!activeAtv;
-      if (isPlaying && !tabletOpen && !transitioning) {
+      // Keep world, vehicles, dark water, basketball & downed timer running live even when paused (multiplayer never freezes!)
+      if (!window.__titleActive && !transitioning) {
         worldTime += dt;
         if (player.downed) {
           player.downedTimer = Math.max(0, (player.downedTimer || 0) - dt);
           if (downedOverlayEl && downedOverlayEl.style.display !== 'flex') downedOverlayEl.style.display = 'flex';
           if (downedTimerEl) downedTimerEl.textContent = player.downedTimer.toFixed(1) + 's';
           if (downedBarFillEl) downedBarFillEl.style.width = ((player.downedTimer / 10.0) * 100).toFixed(1) + '%';
-          if (keys.KeyE) {
+          if (isPlaying && !tabletOpen && keys.KeyE) {
             player.giveUpHold = Math.min(1.1, (player.giveUpHold || 0) + dt);
           } else {
             player.giveUpHold = Math.max(0, (player.giveUpHold || 0) - dt * 2.5);
@@ -13272,7 +13273,9 @@
             completeDownedRespawn();
           }
         } else if (!inJeep && !inHeli && !inAtv) {
-          updatePlayer(dt);
+          if (isPlaying && !tabletOpen) {
+            updatePlayer(dt);
+          }
         } else {
           // Sprint stamina always refills while riding or driving ANY vehicle!
           player.stamina = Math.min(100, (player.stamina !== undefined ? player.stamina : 100) + STAMINA_REGEN * dt);
@@ -13737,6 +13740,10 @@
           player.bobPhase, player.bobAmount,
           player.onGround, bball.held
         );
+        // Also reflect all other players in the lobby inside the mirror!
+        if (!window.__titleActive && typeof drawRemotePlayers === 'function') {
+          drawRemotePlayers(0);
+        }
 
         // Reflected basketball & reset button inside mirror
         if (currentScene.hoop) {
@@ -13850,7 +13857,7 @@
                   animPitch = Math.sin(worldTime * 1.35 + (d.phase || 0)) * 0.025;
                 }
               }
-            } else if (!d.asleep && isPlaying && !tabletOpen && !transitioning) {
+            } else if (!d.asleep && !window.__titleActive && !transitioning) {
               d.attackCooldown = Math.max(0, (d.attackCooldown || 0) - dt);
               d.treeThrowCooldown = Math.max(0, (d.treeThrowCooldown || 0) - dt);
               d.rockThrowCooldown = Math.max(0, (d.rockThrowCooldown || 0) - dt);
