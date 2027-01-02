@@ -6922,7 +6922,7 @@
             { name: 'Driver Seat',     lx: -0.68, ly: 2.75, lz:  0.22 },
             { name: 'Front Passenger', lx:  0.68, ly: 2.75, lz:  0.22 },
             { name: 'Rear Passenger',  lx: -0.68, ly: 2.85, lz:  1.78 },
-            { name: 'Rope Turret',     lx:  0.00, ly: 3.45, lz:  2.75 }
+            { name: 'Rope Turret',     lx:  0.00, ly: 3.45, lz:  2.55 }
           ]
         } : null,
         heli: (!window.__missionLoadout || window.__missionLoadout.bringHeli) ? (() => {
@@ -9895,10 +9895,8 @@
       if (inJeep) {
         const j = currentScene.jeep;
         player.inDarkWater = !!currentScene.isDarkWater(j.x, j.z);
-        player.x = j.x; player.z = j.z;
       } else if (activeAtv) {
         player.inDarkWater = !!currentScene.isDarkWater(activeAtv.x, activeAtv.z);
-        player.x = activeAtv.x; player.z = activeAtv.z;
       }
 
       if (mega.active) {
@@ -11645,16 +11643,6 @@
       b.upload();
       return b;
     })();
-    // Glowing red-orange Horn Laser bolt for #4 Triceratops (Level 2 boss!)
-    const hornLaserMesh = (() => {
-      const b = new MeshBatch(textures.flatWhite);
-      const outer = [1.00, 0.22, 0.12];
-      const core  = [1.00, 0.92, 0.45];
-      b.addBox(0, 0, 0, 0.26, 0.26, 3.60, outer, 1, 1.0);
-      b.addBox(0, 0, 0, 0.12, 0.12, 3.80, core,  1, 1.0);
-      b.upload();
-      return b;
-    })();
     const bossProjectiles = [];
 
     function spawnBossProjectile(p, fromNet = false) {
@@ -11690,33 +11678,41 @@
       }, false);
     }
 
-    function launchHornLasers(d, targetPos) {
-      if (!targetPos || !isMissionScene(currentScene)) return;
-      const yaw = d.yaw || 0;
-      const fx = Math.sin(yaw), fz = Math.cos(yaw);
-      const rx = Math.cos(yaw), rz = -Math.sin(yaw);
-      const sc = d.scale || 3.0;
-      const baseX = d.x + fx * (sc * 1.15);
-      const baseY = d.y + Math.max(2.0, (d.colH || 4.0) * 0.68);
-      const baseZ = d.z + fz * (sc * 1.15);
-      const tx = targetPos.x, ty = (targetPos.y !== undefined ? targetPos.y : 0) + 1.2, tz = targetPos.z;
-      const spd = 62.0;
-      for (const side of [-0.55 * sc * 0.5, 0.55 * sc * 0.5]) {
-        const sx = baseX + rx * side;
-        const sz = baseZ + rz * side;
-        const dx = tx - sx, dy = ty - baseY, dz = tz - sz;
-        const dist = Math.hypot(dx, dy, dz) || 1;
-        spawnBossProjectile({
-          kind: 'laser',
-          x: sx, y: baseY, z: sz,
-          vx: (dx / dist) * spd,
-          vy: (dy / dist) * spd,
-          vz: (dz / dist) * spd,
-          yaw: Math.atan2(dx, dz),
-          pitch: -Math.asin(Math.max(-1, Math.min(1, dy / dist))),
-          rot: 0,
-          life: 3.5
-        }, false);
+    // #4 Triceratops Jump-Slam Rock Burst: launches a ring of rocks into the air that deal damage as they fall back down!
+    function launchSlamRockBurst(d, targetPos) {
+      if (!isMissionScene(currentScene)) return;
+      const count = 9;
+      const baseAngle = targetPos ? Math.atan2(targetPos.x - d.x, targetPos.z - d.z) : (d.yaw || 0);
+      const spawnR = Math.max(2.0, (d.colR || 2.5) * 0.85);
+      for (let i = 0; i < count; i++) {
+        const isAimed = (i === 0 && !!targetPos);
+        const ang = isAimed ? baseAngle : (baseAngle + (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25);
+        const sx = d.x + Math.sin(ang) * spawnR;
+        const sy = d.y + 0.8;
+        const sz = d.z + Math.cos(ang) * spawnR;
+        let outSpd = 6.5 + Math.random() * 11.5;
+        let vy = 14.0 + Math.random() * 7.5;
+        if (isAimed) {
+          const dist = Math.hypot(targetPos.x - sx, targetPos.z - sz);
+          vy = 18.0;
+          const flightApprox = 2.0 * vy / 18.0;
+          outSpd = Math.max(4.0, Math.min(22.0, dist / Math.max(0.8, flightApprox)));
+        }
+        const rk = {
+          x: sx, y: sy, z: sz,
+          vx: Math.sin(ang) * outSpd,
+          vy: vy,
+          vz: Math.cos(ang) * outSpd,
+          rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6,
+          vrx: 4.5 + Math.random() * 3.5,
+          vrz: (Math.random() - 0.5) * 6.0,
+          life: 6.0,
+          hit: false,
+          onlyFallHit: true
+        };
+        thrownRocks.push(rk);
+        if (thrownRocks.length > 26) thrownRocks.shift();
+        if (typeof window.mpBroadcastRock === 'function') window.mpBroadcastRock(rk);
       }
     }
 
@@ -11725,22 +11721,20 @@
         const p = bossProjectiles[i];
         p.life -= dt;
         if (p.life <= 0) { bossProjectiles.splice(i, 1); continue; }
-        if (p.kind === 'acid') {
-          p.vy -= 14.0 * dt;
-          p.rot = (p.rot || 0) + dt * 8.0;
-        }
+        p.vy -= 14.0 * dt;
+        p.rot = (p.rot || 0) + dt * 8.0;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.z += p.vz * dt;
-        const hitRad = p.kind === 'laser' ? 1.85 : 2.15;
-        const dmg = p.kind === 'laser' ? 22 : 20;
+        const hitRad = 2.15;
+        const dmg = 20;
         // Hit local player directly
         if (!player.downed && Math.hypot(p.x - player.x, p.y - (player.y + 1.1), p.z - player.z) <= hitRad) {
           applyPlayerDamage(dmg);
           bossProjectiles.splice(i, 1);
           continue;
         }
-        // Hit ground terrain (acid bursts on ground, laser ends cleanly)
+        // Hit ground terrain (acid bursts on ground)
         const gy = currentScene.groundHeight ? currentScene.groundHeight(p.x, p.z) : 0;
         if (p.y < gy + 0.15) {
           bossProjectiles.splice(i, 1);
@@ -11759,7 +11753,8 @@
         r.z += r.vz * dt;
         r.rx += r.vrx * dt;
         r.rz += r.vrz * dt;
-        if (!r.hit && currentScene.heli) {
+        const canHit = !r.hit && (!r.onlyFallHit || r.vy < 0);
+        if (canHit && currentScene.heli) {
           const h = currentScene.heli;
           const distH = Math.hypot(r.x - h.x, r.y - (h.y + 1.8), r.z - h.z);
           if (distH <= 4.1) {
@@ -11769,7 +11764,7 @@
             continue;
           }
         }
-        if (!r.hit && currentScene.jeep && currentScene.jeep.seatIndex >= 0) {
+        if (canHit && currentScene.jeep && currentScene.jeep.seatIndex >= 0) {
           const j = currentScene.jeep;
           if (Math.hypot(r.x - j.x, r.y - (j.y + 1.6), r.z - j.z) <= 3.1) {
             r.hit = true;
@@ -11778,7 +11773,7 @@
             continue;
           }
         }
-        if (!r.hit && currentScene.atvs) {
+        if (canHit && currentScene.atvs) {
           let hitAtv = false;
           for (const a of currentScene.atvs) {
             if (a.seated && Math.hypot(r.x - a.x, r.y - (a.y + 1.1), r.z - a.z) <= 2.3) {
@@ -11789,7 +11784,7 @@
           }
           if (hitAtv) { thrownRocks.splice(i, 1); continue; }
         }
-        if (!r.hit && Math.hypot(r.x - player.x, r.y - (player.y + 1.0), r.z - player.z) <= 1.65) {
+        if (canHit && Math.hypot(r.x - player.x, r.y - (player.y + 1.0), r.z - player.z) <= 1.65) {
           r.hit = true;
           applyPlayerDamage(25);
           thrownRocks.splice(i, 1);
@@ -11800,6 +11795,7 @@
           r.y = gy + 0.45;
           r.vx *= 0.4; r.vz *= 0.4; r.vy = 0;
           r.vrx *= 0.3; r.vrz *= 0.3;
+          if (r.onlyFallHit) r.hit = true;
         }
       }
     }
@@ -13714,9 +13710,9 @@
             cashInCapturedDino(d, di);
             continue;
           }
-          // Slow wake meter regeneration: 25% of previous rate (+0.55%/sec)
+          // Slow wake meter regeneration: 50% slower than previous rate (+0.275%/sec)
           if (d.wake !== undefined && d.wake < 100) {
-            d.wake = Math.min(100, d.wake + 0.55 * dt);
+            d.wake = Math.min(100, d.wake + 0.275 * dt);
             const wasAsleep = !!d.asleep;
             d.asleep = (d.wake < 30);
             const rW = Math.round(d.wake);
@@ -13968,13 +13964,13 @@
                 d.targetYaw = Math.atan2(dxP, dzP);
               }
 
-              // #4 Triceratops (Level 2 boss): twin glowing Horn Lasers!
-              d.hornLaserCooldown = Math.max(0, (d.hornLaserCooldown || 0) - dt);
-              if (d.num === 4 && d.provoked && d.hornLaserCooldown <= 0 && distToPlayer > 10 && distToPlayer < 120) {
-                const aimPos = (tgtIsLocal && currentScene.heli && currentScene.heli.seatIndex >= 0) ? currentScene.heli
-                  : ((tgtIsLocal && currentScene.jeep && currentScene.jeep.seatIndex >= 0) ? currentScene.jeep : { x: tgtX, y: tgtY, z: tgtZ });
-                launchHornLasers(d, aimPos);
-                d.hornLaserCooldown = 3.2 + Math.random() * 1.1;
+              // #4 Triceratops (Level 2 boss): jumps high into the air & slams down, launching falling rocks!
+              d.jumpSlamCooldown = Math.max(0, (d.jumpSlamCooldown || 0) - dt);
+              if (d.num === 4 && d.provoked && d.animState !== 'jumpSlam' && d.animState !== 'digRock' && d.jumpSlamCooldown <= 0 && distToPlayer > 6 && distToPlayer < 85) {
+                d.animState = 'jumpSlam';
+                d.stateTimer = 1.25;
+                d.jumpPeak = 8.5 + (d.scale || 2.0) * 1.1;
+                d.targetYaw = Math.atan2(dxP, dzP);
               }
 
               // #7 Iguanodon (Level 2 fast boss): shoots glowing neon-green Acid Spit while fleeing or fighting!
@@ -14015,7 +14011,7 @@
               }
 
               // Proximity provocation for #8 Pachy (<14m), #3 Stego / #5 Anky (<13m), and #4 Triceratops (<18m)
-              if (isFighter && d.animState !== 'flee' && d.animState !== 'digRock' && d.animState !== 'charge' && d.animState !== 'tailSwing' && d.animState !== 'seekTree' && d.animState !== 'approachPlayer') {
+              if (isFighter && d.animState !== 'flee' && d.animState !== 'digRock' && d.animState !== 'jumpSlam' && d.animState !== 'charge' && d.animState !== 'tailSwing' && d.animState !== 'seekTree' && d.animState !== 'approachPlayer') {
                 const aggroDist = (d.num === 8) ? 14.0 : (d.num === 4 ? 18.0 : 13.0);
                 if (distToPlayer < aggroDist && !player.flying) {
                   d.provoked = true;
@@ -14037,7 +14033,14 @@
 
               d.stateTimer -= dt;
               if (d.stateTimer <= 0) {
-                if (d.animState === 'digRock') {
+                if (d.animState === 'jumpSlam') {
+                  const aimPos = (tgtIsLocal && currentScene.heli && currentScene.heli.seatIndex >= 0) ? currentScene.heli
+                    : ((tgtIsLocal && currentScene.jeep && currentScene.jeep.seatIndex >= 0) ? currentScene.jeep : { x: tgtX, y: tgtY, z: tgtZ });
+                  launchSlamRockBurst(d, aimPos);
+                  d.jumpSlamCooldown = 4.6 + Math.random() * 1.6;
+                  d.animState = (distToPlayer <= 28) ? 'charge' : 'walk';
+                  d.stateTimer = 2.4;
+                } else if (d.animState === 'digRock') {
                   const rockTarget = heliAirborne ? heliObj
                     : ((currentScene.jeep && currentScene.jeep.seatIndex >= 0) ? currentScene.jeep : player);
                   launchRockProjectile(d, rockTarget);
@@ -14271,6 +14274,14 @@
                     d.attackCooldown = 1.9;
                   }
                 }
+              } else if (d.animState === 'jumpSlam') {
+                // High parabolic jump & slam tilt for #4 Triceratops!
+                const tJump = Math.max(0, Math.min(1, 1.0 - (Math.max(0, d.stateTimer || 0) / 1.25)));
+                const peak = d.jumpPeak || 10.0;
+                stepBob = 4.0 * tJump * (1.0 - tJump) * peak;
+                animPitch = (tJump < 0.5 ? -0.34 : 0.42) * Math.sin(tJump * Math.PI);
+                animYawOff = 0;
+                animRoll = Math.sin(tJump * Math.PI * 2.0) * 0.04;
               } else if (d.animState === 'digRock') {
                 // Distinct nose-down ground-digging bob & shudder while pulling up a rock!
                 const tDig = worldTime * 14.0 + d.phase;
@@ -14700,14 +14711,10 @@
           drawBatch(waterBallMesh, wm);
         }
       }
-      // Pass 4D-5: Magical Boss Projectiles (Acid Spit for #7, Twin Horn Lasers for #4!)
+      // Pass 4D-5: Magical Boss Projectiles (Acid Spit for #7 Iguanodon)
       if (bossProjectiles.length > 0 && isMissionScene(currentScene)) {
         for (const p of bossProjectiles) {
-          if (p.kind === 'laser') {
-            drawBatch(hornLaserMesh, Mat4.trs(p.x, p.y, p.z, p.pitch || 0, p.yaw || 0, 0, 1.0));
-          } else {
-            drawBatch(acidSpitMesh, Mat4.trs(p.x, p.y, p.z, p.rot || 0, p.rot * 0.8 || 0, 0, 1.0));
-          }
+          drawBatch(acidSpitMesh, Mat4.trs(p.x, p.y, p.z, p.rot || 0, (p.rot || 0) * 0.8, 0, 1.0));
         }
       }
 
@@ -15026,7 +15033,8 @@
       mpWsSend({
         type: 'rockThrow',
         x: Number(rk.x.toFixed(2)), y: Number(rk.y.toFixed(2)), z: Number(rk.z.toFixed(2)),
-        vx: Number(rk.vx.toFixed(2)), vy: Number(rk.vy.toFixed(2)), vz: Number(rk.vz.toFixed(2))
+        vx: Number(rk.vx.toFixed(2)), vy: Number(rk.vy.toFixed(2)), vz: Number(rk.vz.toFixed(2)),
+        fallOnly: rk.onlyFallHit ? 1 : 0
       });
     }
     window.mpBroadcastRock = mpBroadcastRock;
@@ -15310,9 +15318,10 @@
           vx: Number(data.vx) || 0, vy: Number(data.vy) || 0, vz: Number(data.vz) || 0,
           rx: 0, ry: 0, rz: 0,
           vrx: 5.2, vrz: 1.8,
-          life: 6.0, hit: false
+          life: 6.0, hit: false,
+          onlyFallHit: !!data.fallOnly
         });
-        if (thrownRocks.length > 16) thrownRocks.shift();
+        if (thrownRocks.length > 26) thrownRocks.shift();
         return;
       }
       if (data.type === 'bossProj' && mpRole === 'client' && isMissionScene(currentScene)) {
