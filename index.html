@@ -11354,7 +11354,7 @@
       function buildStartRing() {
         return buildVerticalRing([0.20, 0.96, 0.56], [1.00, 0.88, 0.18]); // Bright green & gold checkpoint gate
       }
-      const finishRingMesh = buildVerticalRing([0.98, 0.24, 0.18], [0.98, 0.98, 0.98]); // Checkered red & white finish gate
+      const finishRingMesh = buildVerticalRing([0.98, 0.98, 0.98], [0.06, 0.06, 0.08]); // Checkered white & black finish gate
 
       return {
         bodyMesh: buildBody(),
@@ -15001,7 +15001,7 @@
           const cps = getRcCheckpoints();
           const curCp = cps[rcRex.raceStage] || cps[0];
           const pulse = 1.0 + Math.sin(worldTime * 4.0) * 0.04;
-          const ringMesh = (rcRex.raceStage === 3 && RcCarBuilder.finishRingMesh) ? RcCarBuilder.finishRingMesh : RcCarBuilder.startRingMesh;
+          const ringMesh = (rcRex.raceStage === cps.length - 1 && RcCarBuilder.finishRingMesh) ? RcCarBuilder.finishRingMesh : RcCarBuilder.startRingMesh;
           drawBatch(ringMesh, Mat4.trs3(curCp.x, 0.0, curCp.z, 0, curCp.yaw, 0, pulse, pulse, pulse));
         }
         // While driving the RC Car POV camera, draw your own explorer standing still at the table!
